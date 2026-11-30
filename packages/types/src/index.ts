@@ -458,6 +458,10 @@ export interface TenantSummary {
   shared_ip?: boolean
   /** Pending trial extension requests awaiting the operator. */
   pending_trial_requests?: number
+  /** Sales ever recorded (0 = never started). */
+  sale_count?: number
+  /** Pending "Close pharmacy" or scheduled deletion. */
+  closing?: { kind: "delete" | "close"; scheduled_purge_at: string } | null
 }
 
 // Shift summary for the shift report screen

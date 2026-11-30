@@ -1,5 +1,5 @@
 import { inArray, sql } from "drizzle-orm"
-import { dbAdmin, organization, staff_profile, subscription } from "@pharmatrack/db"
+import { dbAdmin, organization, staff_profile, subscription, tenant_deletion } from "@pharmatrack/db"
 import { effectiveSubscriptionStatus } from "@/lib/billing/subscription-status"
 import { computeHealth, type Health, type HealthLevel } from "./health"
 import { platformBilling, platformDaily, tenantRollups, type TenantRollup } from "./queries"
@@ -27,7 +27,10 @@ export const SETUP_STAGES: readonly SetupStage[] = ["no_products", "no_prices", 
 
 export async function buildOverview() {
   const db = dbAdmin()
+  // Pharmacies being closed or deleted are off the operator's radar: no
+  // health, digest, insights or activation emails for them.
   const orgs = await db.select({ id: organization.id, name: organization.name, createdAt: organization.createdAt }).from(organization)
+    .where(sql`NOT EXISTS (SELECT 1 FROM ${tenant_deletion} d WHERE d.organization_id = ${organization.id})`)
   const ids = orgs.map((o) => o.id)
   const [subs, staffCounts, rollups, billing, daily, notes, setup] = await Promise.all([
     ids.length ? db.select().from(subscription).where(inArray(subscription.organization_id, ids)) : Promise.resolve([]),

@@ -5,11 +5,12 @@ import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ArrowLeft, Loader2, Trash2 } from "lucide-react"
+import { ArrowLeft, Ban, Loader2, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { PaymentPeriodDialog } from "@/components/platform/PaymentPeriodDialog"
+import { ClosePharmacyDialog } from "@/components/platform/ClosePharmacyDialog"
 import { AddonsAdminPanel } from "@/components/platform/AddonsAdminPanel"
 import { PreviousTrialsPanel, TrialRequestsPanel, type PreviousTrial, type TrialRequest } from "@/components/platform/TrialSignalsPanel"
 import { daysLeft, endOfNairobiDay, nairobiDay } from "@/lib/billing/period"
@@ -39,7 +40,9 @@ interface TenantDetail {
     owner_email: string | null; owner_name: string | null; registration_number: string | null
   }
   branch_count: number; staff_count: number; plans: Plan[]; payments: Payment[]
-  deletion: { scheduled_purge_at: string; requested_at: string } | null
+  deletion: { scheduled_purge_at: string; requested_at: string; kind?: "delete" | "close"; notified_at?: string | null } | null
+  /** "Close pharmacy" is offered only at zero. */
+  sale_count?: number
   previous_trials: PreviousTrial[]
   trial_requests: TrialRequest[]
   messaging: { sms_enabled: boolean; whatsapp_enabled: boolean; provider_ready: { sms: boolean; whatsapp: boolean } }
@@ -186,6 +189,8 @@ export default function TenantDetailPage() {
     finally { setActingOn(null) }
   }
 
+  const [closing, setClosing] = useState(false)
+
   async function scheduleDeletion() {
     setScheduling(true)
     try {
@@ -210,7 +215,7 @@ export default function TenantDetailPage() {
       const res = await fetch(`/api/platform/tenants/${orgId}/deletion`, { method: "DELETE" })
       const json = (await res.json()) as { error?: string }
       if (!res.ok) throw new Error(json.error ?? "Failed")
-      toast.success("Deletion cancelled — access restored")
+      toast.success(data?.deletion?.kind === "close" ? "Pharmacy reopened — staff can sign in again" : "Deletion cancelled — access restored")
       await qc.invalidateQueries({ queryKey: ["tenant", orgId] })
       await qc.invalidateQueries({ queryKey: ["tenants"] })
     } catch (err) { toast.error(err instanceof Error ? err.message : "Error") }
@@ -408,7 +413,30 @@ export default function TenantDetailPage() {
       <section className="mt-6 rounded-xl border border-[var(--pt-red)]/40 bg-[var(--pt-red-50)] p-5">
         <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--pt-red)] mb-2">Danger zone</h2>
 
-        {data.deletion ? (
+        {data.deletion?.kind === "close" ? (
+          <div>
+            <p className="text-sm text-[var(--pt-text)] font-medium">
+              🔒 Closed on {new Date(data.deletion.requested_at).toLocaleDateString("en-KE", { day: "numeric", month: "long", year: "numeric" })}.
+              Deleted for good on{" "}
+              <strong>{new Date(data.deletion.scheduled_purge_at).toLocaleDateString("en-KE", { day: "numeric", month: "long", year: "numeric" })}</strong>
+              {" "}({daysUntil(data.deletion.scheduled_purge_at)}).
+            </p>
+            <p className="text-sm text-[var(--pt-text-secondary)] mt-1 mb-3">
+              Staff can&apos;t sign in and its devices are unpaired. {data.deletion.notified_at ? "The owner was emailed." : "The owner wasn't emailed."}
+              {" "}Reopening restores sign-in; tills and phones pair again from Settings → Devices.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" onClick={cancelDeletion} disabled={cancelling} className="gap-1.5">
+                {cancelling && <Loader2 size={14} className="animate-spin" />} Reopen pharmacy
+              </Button>
+              {!showDelete && (
+                <Button variant="outline" onClick={() => setShowDelete(true)} className="gap-1.5 text-[var(--pt-red)] border-[var(--pt-red)]">
+                  <Trash2 size={15} /> Delete now instead…
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : data.deletion ? (
           <div>
             <p className="text-sm text-[var(--pt-text)] font-medium">
               ⚠️ Scheduled for permanent deletion on{" "}
@@ -438,9 +466,21 @@ export default function TenantDetailPage() {
               (reversible) or <strong>delete permanently now</strong>.
             </p>
             {!showDelete && (
-              <Button variant="outline" onClick={() => setShowDelete(true)} className="gap-1.5 text-[var(--pt-red)] border-[var(--pt-red)]">
-                <Trash2 size={15} /> Delete tenant…
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {data.sale_count === 0 && (
+                  <Button variant="outline" onClick={() => setClosing(true)} className="gap-1.5 text-[var(--pt-red)] border-[var(--pt-red)]">
+                    <Ban size={15} /> Close pharmacy…
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => setShowDelete(true)} className="gap-1.5 text-[var(--pt-red)] border-[var(--pt-red)]">
+                  <Trash2 size={15} /> Delete tenant…
+                </Button>
+              </div>
+            )}
+            {data.sale_count === 0 && !showDelete && (
+              <p className="text-xs text-[var(--pt-text-tertiary)] mt-2">
+                Never made a sale. <strong>Close</strong> locks staff out now and deletes it in 7 days (reopen any time before then).
+              </p>
             )}
           </>
         )}
@@ -468,6 +508,18 @@ export default function TenantDetailPage() {
       </section>
       </div>
       )}
+      <ClosePharmacyDialog
+        tenants={[{ id: orgId, name: data?.tenant.name ?? "" }]}
+        open={closing}
+        onClose={() => setClosing(false)}
+        onDone={(ids) => {
+          setClosing(false)
+          if (ids.length) {
+            void qc.invalidateQueries({ queryKey: ["tenant", orgId] })
+            void qc.invalidateQueries({ queryKey: ["tenants"] })
+          }
+        }}
+      />
       {dialog && (
         dialog.mode === "confirm"
           ? <PaymentPeriodDialog mode="confirm" claim={dialog.claim} orgId={orgId} sub={sub} onClose={() => setDialog(null)} onDone={() => { setDialog(null); void refresh() }} />

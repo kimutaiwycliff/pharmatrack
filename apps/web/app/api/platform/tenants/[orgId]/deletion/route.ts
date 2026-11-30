@@ -3,6 +3,7 @@ import { z } from "zod"
 import { eq } from "drizzle-orm"
 import { organization, subscription, tenant_deletion } from "@pharmatrack/db"
 import { getPlatformContext } from "@/lib/platform"
+import { reopenTenant } from "@/lib/platform/close"
 
 // 30-day soft-delete grace window. The tenant is blocked (subscription set to
 // 'cancelled') while scheduled; a cron purges after this. Cancelling restores it.
@@ -53,24 +54,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   return NextResponse.json({ ok: true, scheduled_purge_at: purgeAt.toISOString() })
 }
 
-// Cancel a scheduled deletion and restore the tenant's previous access.
+// Cancel a scheduled deletion / reopen a closed pharmacy and restore its previous access.
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params
   const ctx = await getPlatformContext()
   if (!ctx) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   const { db, user: actor } = ctx
 
-  const [existing] = await db.select().from(tenant_deletion).where(eq(tenant_deletion.organization_id, orgId)).limit(1)
-  if (!existing) return NextResponse.json({ error: "No scheduled deletion" }, { status: 404 })
-
-  await db.transaction(async (tx) => {
-    if (existing.prev_subscription_status) {
-      await tx.update(subscription)
-        .set({ status: existing.prev_subscription_status, updated_at: new Date() })
-        .where(eq(subscription.organization_id, orgId))
-    }
-    await tx.delete(tenant_deletion).where(eq(tenant_deletion.organization_id, orgId))
-  })
+  // Restores the subscription and lifts any "Close pharmacy" login bans.
+  if (!(await reopenTenant(db, orgId))) return NextResponse.json({ error: "No scheduled deletion" }, { status: 404 })
 
   console.warn(`[platform] deletion cancelled for tenant ${orgId} by ${actor.email ?? actor.id}`)
   return NextResponse.json({ ok: true })

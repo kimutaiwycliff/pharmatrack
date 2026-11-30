@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { randomBytes } from "node:crypto"
 import { and, eq, inArray, sql } from "drizzle-orm"
-import { dbAdmin, organization, branch, subscription, plan, member, user, audit_log, trial_extension_request } from "@pharmatrack/db"
+import { dbAdmin, organization, branch, subscription, plan, member, user, audit_log, trial_extension_request, sale, tenant_deletion } from "@pharmatrack/db"
 import { auth } from "@/lib/auth/server"
 import { getPlatformContext } from "@/lib/platform"
 import { AccountExistsError, provisionTenant } from "@/lib/provisioning"
@@ -39,6 +39,15 @@ export async function GET() {
         .where(and(inArray(trial_extension_request.organization_id, ids), eq(trial_extension_request.status, "pending")))
         .groupBy(trial_extension_request.organization_id)
     : []
+  // Sales so far (never started = 0) and any pending close / deletion.
+  const saleCounts = ids.length
+    ? await db.select({ org: sale.organization_id, n: sql<number>`count(*)::int` }).from(sale).where(inArray(sale.organization_id, ids)).groupBy(sale.organization_id)
+    : []
+  const pendingDeletion = ids.length
+    ? await db.select().from(tenant_deletion).where(inArray(tenant_deletion.organization_id, ids))
+    : []
+  const salesMap = new Map(saleCounts.map((r) => [r.org, r.n]))
+  const delMap = new Map(pendingDeletion.map((d) => [d.organization_id, d]))
   const dupFlags = await duplicateFlagsForOrgs(ids)
   const ownerMap = new Map<string, string>()
   for (const o of owners) if (!ownerMap.has(o.org)) ownerMap.set(o.org, o.email)
@@ -63,6 +72,11 @@ export async function GET() {
       // Only the signup network (IP) matches — informational, never blocking.
       shared_ip: dupFlags.get(o.id)?.ipOnly ?? false,
       pending_trial_requests: extMap.get(o.id) ?? 0,
+      sale_count: salesMap.get(o.id) ?? 0,
+      closing: (() => {
+        const d = delMap.get(o.id)
+        return d ? { kind: d.kind, scheduled_purge_at: d.scheduled_purge_at } : null
+      })(),
     }
   })
   return NextResponse.json({ tenants })

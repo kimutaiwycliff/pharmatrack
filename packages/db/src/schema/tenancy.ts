@@ -102,6 +102,28 @@ export const tenant_deletion = pgTable("tenant_deletion", {
   requested_by: text("requested_by").references(() => user.id),
   prev_subscription_status: text("prev_subscription_status"),
   reason: text("reason"),
+  // Migration 048: "close" = never-started tenant closed from the console
+  // (staff locked out at once, short grace); "delete" = the 30-day schedule.
+  kind: text("kind").$type<"delete" | "close">().notNull().default("delete"),
+  notified_at: timestamp("notified_at", { withTimezone: true }),
+})
+
+// Migration 048: permanent record of every closed / deleted tenant. No FK on
+// organization_id so it outlives the purge. Operator-only (RLS, no policy).
+export const closed_tenant = pgTable("closed_tenant", {
+  organization_id: text("organization_id").primaryKey(),
+  name: text("name").notNull(),
+  owner_email: text("owner_email"),
+  signed_up_at: timestamp("signed_up_at", { withTimezone: true }),
+  kind: text("kind").$type<"delete" | "close">().notNull(),
+  reason: text("reason"),
+  closed_at: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+  closed_by: text("closed_by"),
+  closed_by_email: text("closed_by_email"),
+  scheduled_purge_at: timestamp("scheduled_purge_at", { withTimezone: true }),
+  reopened_at: timestamp("reopened_at", { withTimezone: true }),
+  purged_at: timestamp("purged_at", { withTimezone: true }),
+  freed_accounts: integer("freed_accounts"),
 })
 
 // Per-tenant M-Pesa Daraja config (migration 016). Secrets are stored ENCRYPTED

@@ -22,6 +22,8 @@ async function cleanup() {
   for (const orgId of [T1, T2]) {
     // trial_grant has no FK to organization (survives purge) — delete explicitly.
     await admin.delete(s.trial_grant).where(eq(s.trial_grant.organization_id, orgId))
+    // closed_tenant has no FK either (the record outlives the purge).
+    await admin.delete(s.closed_tenant).where(eq(s.closed_tenant.organization_id, orgId))
     await admin.delete(s.trial_extension_request).where(eq(s.trial_extension_request.organization_id, orgId))
     await admin.delete(s.sync_issue).where(eq(s.sync_issue.organization_id, orgId))
     await admin.delete(s.device_request).where(eq(s.device_request.organization_id, orgId))
@@ -55,6 +57,7 @@ async function seed(orgId: string, tag: string) {
   // stopped by RLS (not by the one-pending-per-org unique index).
   await admin.insert(s.trial_extension_request).values({ organization_id: orgId, message: `${tag}-please`, status: tag === "B" ? "declined" : "pending" })
   await admin.insert(s.trial_grant).values({ organization_id: orgId, email_canonical: `owner-${tag.toLowerCase()}@rls.test`, source: "signup", trial_days: 14, granted: true })
+  await admin.insert(s.closed_tenant).values({ organization_id: orgId, name: `${tag} closed record`, kind: "close", reason: "rls test" })
   await admin.insert(s.user).values({ id: `rls-user-${orgId}`, name: `${tag} owner`, email: `rls-user-${tag.toLowerCase()}@rls.test`, emailVerified: true, createdAt: new Date(), updatedAt: new Date() })
   await admin.insert(s.reminder_digest).values({ organization_id: orgId, user_id: `rls-user-${orgId}`, digest_date: "2026-10-16", appointment_count: 1, email_status: "sent" })
   await admin.insert(s.user_activity_day).values({ organization_id: orgId, user_id: `rls-user-${orgId}`, day: "2026-10-23", logins: 1, pings: 3, sources: ["web"] })
@@ -159,6 +162,21 @@ async function run() {
       bad("trial_grant: tenant insert succeeded (should be blocked)")
     } catch {
       ok("trial_grant: tenant insert blocked")
+    }
+  }
+
+  // closed_tenant (migration 048) is operator-only: no tenant session may read or write ANY row.
+  {
+    const visible = await withTenant({ organizationId: T1, role: "owner" }, (db: any) => db.select().from(s.closed_tenant))
+    const total = (await admin.select().from(s.closed_tenant)).length
+    visible.length === 0 && total >= 2
+      ? ok(`closed_tenant: tenant session sees 0 of ${total} rows (operator-only)`)
+      : bad(`closed_tenant: tenant session sees ${visible.length} rows (total ${total})`)
+    try {
+      await withTenant({ organizationId: T1, role: "owner" }, (db: any) => db.insert(s.closed_tenant).values({ organization_id: "sneaky", name: "x", kind: "close" }))
+      bad("closed_tenant: tenant insert succeeded (should be blocked)")
+    } catch {
+      ok("closed_tenant: tenant insert blocked")
     }
   }
 
