@@ -9,9 +9,11 @@ export interface OfflineSale {
   shiftId: string | null
   items: CartItem[]
   discount: number
-  paymentMethod: "cash" | "mpesa" | "split"
+  paymentMethod: "cash" | "mpesa" | "card" | "split"
   amountTendered: number | null
   mpesaReference: string | null
+  /** Card only: approval code / last 4 (optional). Absent on sales queued before card existed. */
+  cardReference?: string | null
   cashAmount: number | null
   mpesaAmount: number | null
   customerPhone: string | null

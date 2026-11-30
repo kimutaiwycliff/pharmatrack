@@ -9,6 +9,9 @@ import { ProductSearch } from "@/components/pos/ProductSearch"
 import { CashModal } from "@/components/pos/CashModal"
 import { MpesaModal } from "@/components/pos/MpesaModal"
 import { SplitModal } from "@/components/pos/SplitModal"
+import { CardModal } from "@/components/pos/CardModal"
+import { usePaymentOptions } from "@/lib/payments/usePaymentOptions"
+import { PAY_KEYS } from "@/lib/payments/methods"
 import { ReceiptModal } from "@/components/pos/ReceiptModal"
 import { FirstSaleCelebration, PosCoach } from "@/components/onboarding/PosCoach"
 import { NewProductDialog } from "@/components/inventory/NewProductDialog"
@@ -16,7 +19,7 @@ import { useCartStore, cartTotal, formatKES } from "@/lib/store/cartStore"
 import { useSessionStore } from "@/lib/store/sessionStore"
 import { useUIStore } from "@/lib/store/uiStore"
 import { useActiveShift } from "@/lib/hooks/useActiveShift"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { useOnline } from "@/lib/offline/useOnline"
 import { queueOfflineSale } from "@/lib/offline/db"
 import { postJson } from "@/lib/api/fetcher"
@@ -34,13 +37,15 @@ import { useStationRole, useStationStatus, type StationOrder } from "@/lib/cashi
 import { MyOrdersStrip } from "@/components/cashier-station/MyOrdersStrip"
 import { OrderSlipModal } from "@/components/cashier-station/OrderSlipModal"
 
-type PayModal = "cash" | "mpesa" | "split" | null
+type PayModal = "cash" | "mpesa" | "card" | "split" | null
 
 interface SaleParams {
-  paymentMethod: "cash" | "mpesa" | "split"
+  paymentMethod: "cash" | "mpesa" | "card" | "split"
   amountTendered: number | null
   changeGiven: number | null
   mpesaReference: string | null
+  /** Card only: the terminal's approval code / last 4 (optional). */
+  cardReference?: string | null
   cashAmount?: number
   mpesaAmount?: number
   customerPhone?: string | null
@@ -80,16 +85,9 @@ export default function PosPage() {
   const tillActive = useTillActive()
   const tillDevice = useTillStore((s) => s.device)
   const tillBranchInfo = useTillStore((s) => s.branch)
-  // Whether STK push is offered (plan includes it + tenant configured M-Pesa).
-  const { data: mpesaAvail } = useQuery<{ available: boolean }>({
-    queryKey: ["mpesaAvailable"],
-    queryFn: async () => {
-      const r = await fetch("/api/mpesa/available")
-      return r.ok ? (r.json() as Promise<{ available: boolean }>) : { available: false }
-    },
-    staleTime: 5 * 60_000,
-  })
-  const stkAvailable = mpesaAvail?.available ?? false
+  // Whether STK push is offered (plan includes it + tenant configured M-Pesa),
+  // and which ways to pay the owner accepts (Settings → Payments).
+  const { stkAvailable, methods } = usePaymentOptions()
   // A registered till keeps its shift on this computer (lib/till); only a plain browser uses the server shift.
   const { data: shift } = useActiveShift(tillActive ? null : (profile?.id ?? ""))
   // Sell from the branch the open shift belongs to — that's where the cash
@@ -165,6 +163,7 @@ export default function PosPage() {
         paymentMethod: params.paymentMethod,
         amountTendered: params.amountTendered,
         mpesaReference: params.mpesaReference,
+        cardReference: params.cardReference ?? null,
         cashAmount: params.cashAmount ?? null,
         mpesaAmount: params.mpesaAmount ?? null,
         customerPhone: params.customerPhone ?? null,
@@ -200,6 +199,7 @@ export default function PosPage() {
         amount_tendered: params.amountTendered,
         change_given: params.changeGiven,
         mpesa_reference: params.mpesaReference,
+        card_reference: params.cardReference ?? null,
         cash_amount: params.cashAmount ?? null,
         mpesa_amount: params.mpesaAmount ?? null,
         mpesa_checkout_request_id: params.mpesaCheckoutRequestId ?? null,
@@ -243,9 +243,10 @@ export default function PosPage() {
   // Registered till: every sale (online or not) is recorded on this computer
   // first and uploads a few seconds later — same rules as the Android app.
   async function submitTillSale(params: {
-    paymentMethod: "cash" | "mpesa" | "split"
+    paymentMethod: "cash" | "mpesa" | "card" | "split"
     amountTendered: number | null
     mpesaReference: string | null
+    cardReference?: string | null
     cashAmount?: number
     mpesaAmount?: number
     customerPhone?: string | null
@@ -267,7 +268,9 @@ export default function PosPage() {
         ? { method: "cash", tenderedCents: cents(params.amountTendered) }
         : params.paymentMethod === "mpesa"
           ? { method: "mpesa", reference: params.mpesaReference, verified }
-          : { method: "split", cashCents: cents(params.cashAmount), mpesaCents: cents(params.mpesaAmount), reference: params.mpesaReference, verified }
+          : params.paymentMethod === "card"
+            ? { method: "card", reference: params.cardReference ?? null }
+            : { method: "split", cashCents: cents(params.cashAmount), mpesaCents: cents(params.mpesaAmount), reference: params.mpesaReference, verified }
     const input: CommitSaleInput = {
       cashierId: till.staff.id, shiftClientId: till.shift.client_id, lines: cartToLines(items), payment,
       discountCents: cents(discount), customerPhone: params.customerPhone ?? null,
@@ -386,7 +389,9 @@ export default function PosPage() {
         if (!submitting) void sendToCashierRef.current()
         return
       }
-      const pay = !showPay ? null : e.key === "F8" ? "cash" : e.key === "F9" ? "mpesa" : e.key === "F4" ? "split" : null
+      const keyed = (Object.keys(PAY_KEYS) as (keyof typeof PAY_KEYS)[]).find((m) => PAY_KEYS[m] === e.key)
+      // A switched-off method's key does nothing (its button isn't there either).
+      const pay = showPay && keyed && methods[keyed] ? keyed : null
       if (e.key === "F2") {
         e.preventDefault()
         const el = document.getElementById("pos-search") as HTMLInputElement | null
@@ -406,7 +411,7 @@ export default function PosPage() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [payModal, receiptData, newProductOpen, items.length, submitting, slip, deskMode, showPay])
+  }, [payModal, receiptData, newProductOpen, items.length, submitting, slip, deskMode, showPay, methods])
 
   const handleBarcodeNotFound = useCallback((barcode: string) => {
     setNotFoundBarcode(barcode)
@@ -436,6 +441,7 @@ export default function PosPage() {
         <CartPanel
           cashierName={profile.full_name}
           onPay={handlePay}
+          methods={methods}
           submitting={submitting}
           onSend={deskMode ? () => void sendToCashier() : undefined}
           showPay={showPay}
@@ -488,6 +494,7 @@ export default function PosPage() {
           <CartPanel
             cashierName={profile.full_name}
             onPay={handlePay}
+            methods={methods}
             submitting={submitting}
             onClose={() => setCartOpen(false)}
             onSend={deskMode ? () => void sendToCashier() : undefined}
@@ -530,6 +537,22 @@ export default function PosPage() {
             mpesaReference: ref,
             mpesaViaPrompt: how.viaPrompt,
             mpesaCheckoutRequestId: how.checkoutRequestId,
+          })
+        }
+      />
+      <CardModal
+        key={payModal === "card" ? "card-open" : "card-closed"}
+        open={payModal === "card"}
+        total={total}
+        submitting={submitting}
+        onClose={() => setPayModal(null)}
+        onConfirm={(code) =>
+          submitSale({
+            paymentMethod: "card",
+            amountTendered: total,
+            changeGiven: 0,
+            mpesaReference: null,
+            cardReference: code,
           })
         }
       />

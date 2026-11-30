@@ -50,6 +50,7 @@ export async function syncOfflineSales(): Promise<SyncResult> {
           amount_tendered: s.amountTendered,
           change_given: null,
           mpesa_reference: s.mpesaReference,
+          card_reference: s.cardReference ?? null,
           cash_amount: s.cashAmount,
           mpesa_amount: s.mpesaAmount,
           customer_name: null,

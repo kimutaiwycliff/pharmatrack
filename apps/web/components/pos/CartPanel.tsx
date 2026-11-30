@@ -1,11 +1,13 @@
 "use client"
 
-import { ShoppingCart, AlertTriangle, ChevronDown, Send } from "lucide-react"
+import { ShoppingCart, AlertTriangle, ChevronDown, Send, Banknote, Smartphone, CreditCard, SplitSquareHorizontal } from "lucide-react"
+import { DEFAULT_PAYMENT_METHODS, type PaymentMethodSettings } from "@pharmatrack/core"
+import { PAY_KEYS } from "@/lib/payments/methods"
 import { Button } from "@/components/ui/button"
 import { useCartStore, cartSubtotal, cartTotal, formatKES } from "@/lib/store/cartStore"
 import { CartLine } from "./CartLine"
 
-type PayModal = "cash" | "mpesa" | "split"
+type PayModal = "cash" | "mpesa" | "card" | "split"
 
 interface Props {
   receiptNumber?: string
@@ -18,9 +20,21 @@ interface Props {
    *  the order to the cashier. Pay buttons show only with `showPay`. */
   onSend?: () => void
   showPay?: boolean
+  /** The pharmacy's accepted ways to pay; defaults to the pre-setting buttons. */
+  methods?: PaymentMethodSettings
 }
 
-export function CartPanel({ receiptNumber, cashierName, onPay, submitting, onClose, onSend, showPay = true }: Props) {
+const PAY_GRID: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-2 sm:grid-cols-4" }
+
+const PAY_BUTTONS = [
+  { method: "cash", label: "CASH", icon: Banknote, primary: false },
+  { method: "mpesa", label: "M-PESA", icon: Smartphone, primary: true },
+  { method: "card", label: "CARD", icon: CreditCard, primary: false },
+  { method: "split", label: "SPLIT", icon: SplitSquareHorizontal, primary: false },
+] as const
+
+export function CartPanel({ receiptNumber, cashierName, onPay, submitting, onClose, onSend, showPay = true, methods = DEFAULT_PAYMENT_METHODS }: Props) {
+  const payButtons = PAY_BUTTONS.filter((b) => methods[b.method]).map((b) => ({ ...b, key: PAY_KEYS[b.method] }))
   const items = useCartStore((s) => s.items)
   const discount = useCartStore((s) => s.discount)
   const setDiscount = useCartStore((s) => s.setDiscount)
@@ -150,38 +164,28 @@ export function CartPanel({ receiptNumber, cashierName, onPay, submitting, onClo
         </div>
       )}
 
-      {/* Payment buttons */}
+      {/* Payment buttons — only the ways to pay the owner accepts (Settings → Payments) */}
       {showPay && (
-      <div id="pos-pay" className="px-4 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] grid grid-cols-3 gap-2.5 shrink-0">
-        <Button
-          variant="outline"
-          onClick={() => onPay("cash")}
-          aria-keyshortcuts="F8"
-          disabled={!hasItems || submitting}
-          className="h-14 flex-col gap-1 text-sm font-bold"
-        >
-          <span className="text-lg">💵</span>
-          <span>CASH <kbd className="hidden lg:inline ml-1 text-[10px] font-semibold opacity-60">F8</kbd></span>
-        </Button>
-        <Button
-          onClick={() => onPay("mpesa")}
-          aria-keyshortcuts="F9"
-          disabled={!hasItems || submitting}
-          className="h-14 flex-col gap-1 text-sm font-bold bg-[var(--pt-green)] hover:bg-[var(--pt-green-600)] text-white"
-        >
-          <span className="font-black text-base tracking-tight">M·P</span>
-          <span>M-PESA <kbd className="hidden lg:inline ml-1 text-[10px] font-semibold opacity-70">F9</kbd></span>
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => onPay("split")}
-          aria-keyshortcuts="F4"
-          disabled={!hasItems || submitting}
-          className="h-14 flex-col gap-1 text-sm font-bold"
-        >
-          <span className="text-lg">⚡</span>
-          <span>SPLIT <kbd className="hidden lg:inline ml-1 text-[10px] font-semibold opacity-60">F4</kbd></span>
-        </Button>
+      <div
+        id="pos-pay"
+        className={`px-4 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] grid gap-2.5 shrink-0 ${PAY_GRID[payButtons.length] ?? "grid-cols-2"}`}
+      >
+        {payButtons.map((b) => (
+          <Button
+            key={b.method}
+            variant={b.primary ? "default" : "outline"}
+            onClick={() => onPay(b.method)}
+            aria-keyshortcuts={b.key}
+            disabled={!hasItems || submitting}
+            className={`h-14 flex-col gap-1 text-sm font-bold ${b.primary ? "bg-[var(--pt-green)] hover:bg-[var(--pt-green-600)] text-white" : ""}`}
+          >
+            <b.icon size={18} aria-hidden />
+            <span>
+              {payButtons.length === 1 ? `${b.label} · ${formatKES(total)}` : b.label}
+              <kbd className={`hidden lg:inline ml-1 text-[10px] font-semibold ${b.primary ? "opacity-70" : "opacity-60"}`}>{b.key}</kbd>
+            </span>
+          </Button>
+        ))}
       </div>
       )}
     </div>

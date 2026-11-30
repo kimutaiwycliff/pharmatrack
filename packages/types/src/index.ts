@@ -2,7 +2,7 @@
 // packages/db (infra/migrations/*.sql).
 
 export type UserRole = "owner" | "manager" | "pharmacist" | "cashier"
-export type PaymentMethod = "cash" | "mpesa" | "split"
+export type PaymentMethod = "cash" | "mpesa" | "card" | "split"
 export type SaleStatus = "completed" | "voided"
 export type ControlledTransactionType = "sale" | "adjustment" | "return"
 

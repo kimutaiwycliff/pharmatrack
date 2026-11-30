@@ -26,3 +26,7 @@ export function methodBadgeClass(method: string): string {
     default: return "bg-[var(--pt-muted-strong)] text-[var(--pt-text-secondary)]"
   }
 }
+
+/** Till keyboard shortcuts per payment method. F8/F9/F4 predate card; F10
+ *  (not F5–F7, which browsers keep for reload/address bar/caret browsing). */
+export const PAY_KEYS = { cash: "F8", mpesa: "F9", card: "F10", split: "F4" } as const
