@@ -342,7 +342,7 @@ new migration files — if you added migrations, `rsync` `infra/` to the box fir
 ## Notes
 
 - The **worker** (`apps/worker/server.js`) is a small dependency-free scheduler
-  that calls three idempotent, `CRON_SECRET`-guarded endpoints on an interval:
+  that calls idempotent, `CRON_SECRET`-guarded endpoints on an interval:
   `/api/cron/appointment-reminders` (default hourly, override with
   `REMINDER_INTERVAL_MS`), `/api/cron/subscription-expiry` (default every 6h,
   override with `SUBSCRIPTION_SWEEP_INTERVAL_MS`) — flips `trialing`/`active`
@@ -352,6 +352,10 @@ new migration files — if you added migrations, `rsync` `infra/` to the box fir
   `/api/cron/subscription-reminders` (default daily, override with
   `SUBSCRIPTION_REMINDER_INTERVAL_MS`) — emails the tenant owner a polite
   reminder 7 days and again 1 day before their trial/subscription lapses.
+  It also calls `/api/cron/purge-tenants` (default daily, override with
+  `PURGE_TENANTS_INTERVAL_MS`), which permanently deletes tenants whose
+  "Schedule deletion" grace window has passed — irreversible, so the first
+  run after a long gap purges every overdue tenant at once.
   All targets are controlled by `CRON_TARGET_URL` in `.env`. It's the future
   home for a BullMQ worker; no queue jobs run yet.
 - RLS is the tenant boundary. Before shipping schema changes, keep `make test-rls`
