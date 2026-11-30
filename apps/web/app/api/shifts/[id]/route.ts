@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
-import { and, eq, inArray } from "drizzle-orm"
-import { withTenant, shift, sale, payment, user, staff_profile } from "@pharmatrack/db"
+import { and, eq } from "drizzle-orm"
+import { withTenant, shift, sale, user, staff_profile } from "@pharmatrack/db"
+import { addChannels, emptyChannels } from "@pharmatrack/core"
+import { loadSaleChannels } from "@/lib/payments/channels"
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { serializeShift } from "@/lib/shifts/serialize"
 
@@ -24,24 +26,18 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const sales = await db.select({ id: sale.id, total_amount: sale.total_amount, payment_method: sale.payment_method })
       .from(sale).where(and(eq(sale.shift_id, id), eq(sale.status, "completed")))
 
-    const totals = sales.reduce((acc, s) => {
-      acc.count += 1; acc.total += Number(s.total_amount)
-      if (s.payment_method === "split") acc.split += Number(s.total_amount)
-      return acc
-    }, { count: 0, total: 0, cash: 0, mpesa: 0, split: 0 })
-
     // Real per-method totals from the payment table - correctly includes the
     // cash/mpesa portions of split-tender sales (sale.payment_method alone
-    // can't tell you how much of a split sale was cash).
-    const saleIds = sales.map((s) => s.id)
-    if (saleIds.length > 0) {
-      const payRows = await db.select({ method: payment.method, amount: payment.amount })
-        .from(payment).where(inArray(payment.sale_id, saleIds))
-      for (const p of payRows) {
-        if (p.method === "cash") totals.cash += Number(p.amount)
-        if (p.method === "mpesa") totals.mpesa += Number(p.amount)
-      }
+    // can't tell you how much of a split sale was cash), and card.
+    const channels = await loadSaleChannels(db, sales)
+    let paid = emptyChannels()
+    let total = 0, split = 0
+    for (const s of sales) {
+      total += Number(s.total_amount)
+      if (s.payment_method === "split") split += Number(s.total_amount)
+      paid = addChannels(paid, channels.get(s.id) ?? emptyChannels())
     }
+    const totals = { count: sales.length, total, split, cash: paid.cash / 100, mpesa: paid.mpesa / 100, card: paid.card / 100 }
 
     const mapped = serializeShift(found.row)
     const variance = mapped.closing_cash != null ? mapped.closing_cash - (mapped.opening_float + totals.cash) : null
@@ -51,7 +47,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         ...mapped,
         profiles: { full_name: found.full_name ?? "—", role: found.role ?? "cashier" },
         sale_count: totals.count, total_sales: totals.total,
-        cash_sales: totals.cash, mpesa_sales: totals.mpesa, split_sales: totals.split, variance,
+        cash_sales: totals.cash, mpesa_sales: totals.mpesa, card_sales: totals.card, split_sales: totals.split, variance,
       },
     })
   })
