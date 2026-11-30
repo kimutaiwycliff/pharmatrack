@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { Building2, GitBranch, User, Palette, Syringe, CreditCard, Smartphone, ShieldCheck, TabletSmartphone, Printer, ReceiptText, Puzzle } from "lucide-react"
+import { Building2, GitBranch, User, Palette, Syringe, CreditCard, Wallet, ShieldCheck, TabletSmartphone, Printer, ReceiptText, Puzzle } from "lucide-react"
 import { hasFeature, type Feature, type Capability } from "@pharmatrack/core"
 import { OrgSettingsForm } from "@/components/settings/OrgSettingsForm"
 import { BranchList } from "@/components/settings/BranchList"
@@ -9,6 +9,7 @@ import { ProfileSettingsForm } from "@/components/settings/ProfileSettingsForm"
 import { AppointmentServiceList, SERVICES_MANAGE_KEY } from "@/components/settings/AppointmentServiceList"
 import { BillingPanel } from "@/components/settings/BillingPanel"
 import { AddonsPanel, ADDONS_KEY, type AddonsResponse } from "@/components/settings/AddonsPanel"
+import { PaymentMethodsCard } from "@/components/settings/PaymentMethodsCard"
 import { MpesaSettings } from "@/components/settings/MpesaSettings"
 import { RolePermissionsPanel } from "@/components/settings/RolePermissionsPanel"
 import { DevicesPanel } from "@/components/settings/DevicesPanel"
@@ -52,7 +53,8 @@ const TABS: { key: Tab; label: string; icon: React.ElementType; group: string; a
   // This till's own printer + scanner (saved on the device) — anyone at the till.
   { key: "hardware",   group: "Devices", label: "Printer & scanner", icon: Printer },
   { key: "services",   group: "Pharmacy", label: "Services",     icon: Syringe, anyOf: ["appointment_services.manage", "appointments.manage"] },
-  { key: "payments",   group: "Pharmacy", label: "Payments",     icon: Smartphone, anyOf: ["settings.organization"], requiresFeature: "mpesa_stk" },
+  // Ways to pay: every plan. The M-Pesa STK setup inside stays Growth+.
+  { key: "payments",   group: "Pharmacy", label: "Payments",     icon: Wallet, anyOf: ["settings.organization"] },
   { key: "billing",    group: "Billing", label: "Billing",      icon: CreditCard, anyOf: ["billing.manage"] },
   // Paid add-ons (ADR-021) — only listed when this deploy offers one.
   { key: "addons",     group: "Billing", label: "Add-ons",      icon: Puzzle, anyOf: ["billing.manage", "branches.manage", "settings.organization"] },
@@ -186,7 +188,17 @@ export default function SettingsPage() {
           <AppointmentServiceList services={services} canManage={canManageServices} />
         )
       ) : tab === "payments" ? (
-        <MpesaSettings />
+        <div className="space-y-6">
+          <PaymentMethodsCard />
+          {hasFeature(planCode, "mpesa_stk") ? (
+            <MpesaSettings />
+          ) : (
+            <p className="text-[13px] text-[var(--pt-text-secondary)] rounded-xl border border-dashed border-[var(--pt-border)] p-4">
+              Want M-Pesa to pop up on the customer&apos;s phone with the amount filled in? That comes with the Growth plan (Settings → Billing).
+              Until then, cashiers confirm M-Pesa payments by entering the code from the customer&apos;s message.
+            </p>
+          )}
+        </div>
       ) : tab === "billing" ? (
         <BillingPanel />
       ) : tab === "addons" ? (

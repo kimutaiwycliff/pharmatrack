@@ -16,7 +16,8 @@ import { postJson } from "@/lib/api/fetcher"
 import { formatKES } from "@/lib/store/cartStore"
 import { useOnline } from "@/lib/offline/useOnline"
 import type { StationOrder } from "@/lib/cashier-station/client"
-import { CardModal } from "./CardModal"
+import { CardModal } from "@/components/pos/CardModal"
+import { usePaymentOptions } from "@/lib/payments/usePaymentOptions"
 
 // The cashier station (ADR-021): open orders for the branch, oldest first.
 // Scan the slip (or type its number), check the lines, take payment — paying
@@ -43,14 +44,8 @@ export function CashierStation({ branch, shiftId, cashierName }: { branch: Branc
     return () => window.clearInterval(id)
   }, [])
 
-  const { data: mpesaAvail } = useQuery<{ available: boolean }>({
-    queryKey: ["mpesaAvailable"],
-    queryFn: async () => {
-      const r = await fetch("/api/mpesa/available")
-      return r.ok ? (r.json() as Promise<{ available: boolean }>) : { available: false }
-    },
-    staleTime: 5 * 60_000,
-  })
+  // STK availability + the ways to pay the owner accepts (Settings → Payments).
+  const { stkAvailable, methods } = usePaymentOptions()
 
   const queueKey = ["stationQueue", branch.id]
   const { data: queue, isLoading } = useQuery<{ orders: StationOrder[] }>({
@@ -223,11 +218,11 @@ export function CashierStation({ branch, shiftId, cashierName }: { branch: Branc
               <div className="flex justify-between items-baseline"><span className="font-semibold">To pay</span><span className="text-2xl font-bold tabular-nums">{formatKES(total)}</span></div>
               {open && (
                 <>
-                  <div className="grid grid-cols-4 gap-2">
-                    <Button onClick={() => setPay("cash")} disabled={busy || !online}><Banknote size={16} className="mr-1" />Cash</Button>
-                    <Button onClick={() => setPay("mpesa")} disabled={busy || !online}><Smartphone size={16} className="mr-1" />M-Pesa</Button>
-                    <Button onClick={() => setPay("card")} disabled={busy || !online}><CreditCard size={16} className="mr-1" />Card</Button>
-                    <Button onClick={() => setPay("split")} disabled={busy || !online} variant="outline"><SplitSquareHorizontal size={16} className="mr-1" />Split</Button>
+                  <div className={`grid gap-2 ${["grid-cols-1", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-4"][[methods.cash, methods.mpesa, methods.card, methods.split].filter(Boolean).length]}`}>
+                    {methods.cash && <Button onClick={() => setPay("cash")} disabled={busy || !online}><Banknote size={16} className="mr-1" />Cash</Button>}
+                    {methods.mpesa && <Button onClick={() => setPay("mpesa")} disabled={busy || !online}><Smartphone size={16} className="mr-1" />M-Pesa</Button>}
+                    {methods.card && <Button onClick={() => setPay("card")} disabled={busy || !online}><CreditCard size={16} className="mr-1" />Card</Button>}
+                    {methods.split && <Button onClick={() => setPay("split")} disabled={busy || !online} variant="outline"><SplitSquareHorizontal size={16} className="mr-1" />Split</Button>}
                   </div>
                   <button onClick={() => void cancelOrder()} className="text-xs text-[var(--pt-text-secondary)] underline">Cancel this order</button>
                 </>
@@ -240,15 +235,15 @@ export function CashierStation({ branch, shiftId, cashierName }: { branch: Branc
       <CashModal key={pay === "cash" ? "c1" : "c0"} open={pay === "cash"} total={total} submitting={busy} onClose={() => setPay(null)}
         onConfirm={(tendered, change) => void collect({ payment_method: "cash", amount_tendered: tendered, change_given: change })} />
       <MpesaModal key={pay === "mpesa" ? "m1" : "m0"} open={pay === "mpesa"} total={total} submitting={busy} online={online}
-        stkAvailable={mpesaAvail?.available ?? false} onClose={() => setPay(null)}
+        stkAvailable={stkAvailable} onClose={() => setPay(null)}
         onConfirm={(ref, how) => void collect({
           payment_method: "mpesa", amount_tendered: total, change_given: 0,
           mpesa_reference: ref, mpesa_checkout_request_id: how.checkoutRequestId ?? null,
         })} />
-      <CardModal key={pay === "card" ? "k1" : "k0"} open={pay === "card"} total={total} submitting={busy} onClose={() => setPay(null)}
+      <CardModal key={pay === "card" ? "k1" : "k0"} open={pay === "card"} total={total} submitting={busy} onClose={() => setPay(null)} requireCode
         onConfirm={(code) => void collect({ payment_method: "card", card_reference: code })} />
       <SplitModal key={pay === "split" ? "s1" : "s0"} open={pay === "split"} total={total} submitting={busy} online={online}
-        stkAvailable={mpesaAvail?.available ?? false} onClose={() => setPay(null)}
+        stkAvailable={stkAvailable} onClose={() => setPay(null)}
         onConfirm={(cashAmt, mpesaAmt, ref, how) => void collect({
           payment_method: "split", amount_tendered: cashAmt, change_given: 0, cash_amount: cashAmt, mpesa_amount: mpesaAmt,
           mpesa_reference: ref, mpesa_checkout_request_id: how.checkoutRequestId ?? null,

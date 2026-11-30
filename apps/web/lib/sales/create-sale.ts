@@ -62,7 +62,9 @@ export const saleSchema = z.object({
   shift_id: zUuid().nullable(),
   items: z.array(cartItemSchema).min(1),
   discount_amount: z.number().nonnegative().default(0),
-  payment_method: z.enum(["cash", "mpesa", "split"]),
+  payment_method: z.enum(["cash", "mpesa", "card", "split"]),
+  // Card only: the terminal's approval code / last 4 (optional, manual confirm).
+  card_reference: z.string().trim().max(40).nullable().optional(),
   amount_tendered: z.number().nonnegative().nullable(),
   change_given: z.number().nonnegative().nullable(),
   mpesa_reference: z.string().nullable(),
@@ -86,12 +88,8 @@ export const saleSchema = z.object({
 })
 export type SaleInput = z.infer<typeof saleSchema>
 
-/** What createSale records: a till sale (SaleInput), or a cashier-station
- *  collect (ADR-021), which may also be paid by card. */
-export type SaleData = Omit<SaleInput, "payment_method"> & {
-  payment_method: SaleInput["payment_method"] | "card"
-  card_reference?: string | null
-}
+/** What createSale records: a till sale or a cashier-station collect (ADR-021). */
+export type SaleData = SaleInput
 
 /** A price fixed when an order was sent: per line, in item order. */
 export interface LockedPricing {

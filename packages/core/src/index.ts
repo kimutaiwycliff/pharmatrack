@@ -1,5 +1,6 @@
 export * from "./money"
 export * from "./paymentChannels"
+export * from "./paymentMethods"
 export * from "./entitlements"
 export * from "./phone"
 export * from "./csv"

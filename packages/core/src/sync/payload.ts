@@ -53,7 +53,9 @@ export interface SalePayload {
   items: SaleLinePayload[]
   discount_amount: number
   total_amount: number
-  payment_method: "cash" | "mpesa" | "split"
+  payment_method: "cash" | "mpesa" | "card" | "split"
+  /** Card only: the terminal's approval code / last 4, when the cashier typed one. */
+  card_reference?: string | null
   cash_amount: number | null
   mpesa_amount: number | null
   mpesa_reference: string | null
@@ -96,6 +98,7 @@ export interface CartLineInput {
 export type PaymentInput =
   | { method: "cash"; tenderedCents: number }
   | { method: "mpesa"; reference: string | null; verified: boolean }
+  | { method: "card"; reference: string | null }
   | { method: "split"; cashCents: number; mpesaCents: number; reference: string | null; verified: boolean }
 
 export interface BuildSaleArgs {
@@ -215,6 +218,19 @@ export function buildSalePayload(a: BuildSaleArgs): SalePayload {
       mpesa_amount: null,
       mpesa_reference: p.reference?.trim() || null,
       mpesa_verified: p.verified,
+      amount_tendered: toKes(totalCents),
+      change_given: 0,
+    }
+  }
+  if (p.method === "card") {
+    return {
+      ...common,
+      payment_method: "card",
+      card_reference: p.reference?.trim() || null,
+      cash_amount: null,
+      mpesa_amount: null,
+      mpesa_reference: null,
+      mpesa_verified: true,
       amount_tendered: toKes(totalCents),
       change_given: 0,
     }

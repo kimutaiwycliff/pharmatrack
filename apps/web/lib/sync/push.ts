@@ -222,7 +222,11 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
     if (cash > 0) pays.push({ sale_id: saleId, method: "cash", amount: cash.toFixed(2) })
     if (mpesa > 0) pays.push({ sale_id: saleId, method: "mpesa", amount: mpesa.toFixed(2), mpesa_receipt: it.mpesa_reference ?? null })
   } else {
-    pays.push({ sale_id: saleId, method: it.payment_method, amount: total.toFixed(2), mpesa_receipt: it.mpesa_reference ?? null })
+    pays.push({
+      sale_id: saleId, method: it.payment_method, amount: total.toFixed(2),
+      mpesa_receipt: it.payment_method === "mpesa" ? (it.mpesa_reference ?? null) : null,
+      reference: it.payment_method === "card" ? (it.card_reference ?? null) : null,
+    })
   }
   await db.insert(payment).values(pays)
 
