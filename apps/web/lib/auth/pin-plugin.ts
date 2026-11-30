@@ -58,6 +58,10 @@ export function pinLogin(): BetterAuthPlugin {
 
           const user = await ctx.context.internalAdapter.findUserById(sp.user_id)
           if (!user) throw invalid
+          // A closed / banned account (platform "Close pharmacy") can't start a session by PIN either.
+          if ((user as { banned?: boolean | null }).banned) {
+            throw new APIError("FORBIDDEN", { message: "This account has been closed. Contact PharmaTrack support." })
+          }
 
           const session = await ctx.context.internalAdapter.createSession(user.id)
           if (!session) throw new APIError("INTERNAL_SERVER_ERROR", { message: "Could not start session" })

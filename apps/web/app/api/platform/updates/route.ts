@@ -5,7 +5,7 @@ import { audit_log, org_settings, platform_tenant_note } from "@pharmatrack/db"
 import { getPlatformContext } from "@/lib/platform"
 import { buildOverview } from "@/lib/insights/overview"
 import { ownerContact } from "@/lib/notifications/billing"
-import { sendEmail } from "@/lib/notifications/email"
+import { platformReplyTo, sendEmail } from "@/lib/notifications/email"
 import { CAMPAIGN_ID, campaignEmail, campaignGroup, type CampaignGroup, type CampaignStage } from "@/lib/notifications/campaign"
 
 // Platform → Send an update: the one-off setup-guide email to pharmacy owners.
@@ -13,7 +13,7 @@ import { CAMPAIGN_ID, campaignEmail, campaignGroup, type CampaignGroup, type Cam
 // send also lands in the follow-up log with a "follow up on" date two days
 // out, so non-responders show under "Follow-ups due" for a WhatsApp nudge.
 
-const REPLY_TO = () => process.env.PLATFORM_REPLY_TO?.trim() || "kimutaiwycliff90@gmail.com"
+const REPLY_TO = platformReplyTo
 const APP_URL = () => (process.env.NEXT_PUBLIC_APP_URL ?? "https://pharmatrack.co.ke").replace(/\/$/, "")
 const ACTION = `campaign.${CAMPAIGN_ID}`
 

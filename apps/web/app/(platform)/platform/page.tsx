@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useQuery } from "@tanstack/react-query"
-import { Plus, Building2, Download, Search, CalendarClock, ChevronRight, Mail } from "lucide-react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { Plus, Building2, Download, Search, CalendarClock, ChevronRight, Mail, Ban } from "lucide-react"
+import { ClosePharmacyDialog } from "@/components/platform/ClosePharmacyDialog"
 import { ProvisionDialog } from "@/components/platform/ProvisionDialog"
 import { DailyBars } from "@/components/platform/insights/charts"
 import { ago, Card, change, Delta, HealthBadge, Kpi, kesShort, Sparkline } from "@/components/platform/insights/ui"
@@ -43,7 +44,7 @@ interface InsightsResponse {
   tenants: Record<string, TenantOverview>
 }
 
-type Filter = "all" | "attention" | "healthy" | "new" | "trials" | "followups" | "setup"
+type Filter = "all" | "attention" | "healthy" | "new" | "trials" | "followups" | "setup" | "never" | "closing"
 type Sort = "attention" | "active" | "sales" | "profit" | "stock" | "newest"
 const followUpLabel = (ymd: string) => new Date(`${ymd}T12:00:00+03:00`).toLocaleDateString("en-KE", { day: "numeric", month: "short" })
 const ATTENTION = new Set<HealthLevel>(["slipping", "at_risk", "never_started", "inactive"])
@@ -52,8 +53,20 @@ const STAGE_LABEL: Record<SetupStage, string> = {
   no_products: "No products yet", no_prices: "Products, no prices", no_stock: "Priced, no stock", no_sale: "Stocked, no sale yet", selling: "Selling",
 }
 
+/** "Closed · deletes in 5 days" / "Deleting in 12 days". */
+function ClosingBadge({ closing, now }: { closing: NonNullable<TenantSummary["closing"]>; now: number }) {
+  const days = Math.max(0, Math.ceil((new Date(closing.scheduled_purge_at).getTime() - now) / 86_400_000))
+  const when = days === 0 ? "today" : `in ${days} day${days === 1 ? "" : "s"}`
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-[var(--pt-red-50)] text-[var(--pt-red)] border-[var(--pt-red)]/30 whitespace-nowrap">
+      <Ban size={11} aria-hidden /> {closing.kind === "close" ? `Closed · deletes ${when}` : `Deleting ${when}`}
+    </span>
+  )
+}
+
 export default function PlatformTenantsPage() {
   const router = useRouter()
+  const qc = useQueryClient()
   const [provision, setProvision] = useState(false)
   const [filter, setFilter] = useState<Filter>("all")
   // With filter "setup": one stage, or null for every pharmacy not selling yet.
@@ -81,7 +94,16 @@ export default function PlatformTenantsPage() {
 
   const [now] = useState(() => Date.now())
   const today = useMemo(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date(now)), [now])
-  const rows = useMemo(() => tenants.map((t) => ({ t, i: insights?.tenants[t.id] })), [tenants, insights])
+  const allRows = useMemo(() => tenants.map((t) => ({ t, i: insights?.tenants[t.id] })), [tenants, insights])
+  // Pharmacies being closed / deleted are off the radar: only the "Closing" filter shows them.
+  const rows = useMemo(() => allRows.filter((r) => !r.t.closing), [allRows])
+  const closingRows = useMemo(() => allRows.filter((r) => !!r.t.closing), [allRows])
+  // Never started: no sale ever, signed up at least `neverDays` ago.
+  const [neverDays, setNeverDays] = useState(14)
+  const isNeverStarted = (r: (typeof rows)[number]) =>
+    (r.t.sale_count ?? 1) === 0 && now - new Date(r.t.created_at).getTime() >= neverDays * 86_400_000
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [closeOpen, setCloseOpen] = useState(false)
   const isTrialEnding = (r: (typeof rows)[number]) => {
     const end = r.t.subscription?.status === "trialing" ? r.t.subscription.trial_ends_at : null
     return !!end && new Date(end).getTime() - now <= 7 * 86_400_000 && new Date(end).getTime() >= now
@@ -96,10 +118,13 @@ export default function PlatformTenantsPage() {
     trials: rows.filter(isTrialEnding).length,
     followups: rows.filter(followUpDue).length,
     setup: rows.filter((r) => r.i && r.i.setupStage !== "selling").length,
+    never: rows.filter(isNeverStarted).length,
+    closing: closingRows.length,
   }
 
-  const shown = rows
+  const shown = (filter === "closing" ? closingRows : rows)
     .filter((r) => {
+      if (filter === "never") return isNeverStarted(r)
       if (filter === "attention") return !!r.i && ATTENTION.has(r.i.health.level)
       if (filter === "healthy") return r.i?.health.level === "healthy"
       if (filter === "new") return r.i?.health.level === "new"
@@ -129,7 +154,18 @@ export default function PlatformTenantsPage() {
   const p = insights?.platform
   const chips: Array<[Filter, string]> = [
     ["all", "All"], ["attention", "Needs attention"], ["healthy", "Healthy"], ["new", "Getting started"], ["trials", "Trials ending"], ["followups", "Follow-ups due"], ["setup", "Stuck in setup"],
+    ["never", "Never started"], ...(counts.closing > 0 ? [["closing", "Closing"] as [Filter, string]] : []),
   ]
+  const selecting = filter === "never"
+  const shownIds = shown.map((r) => r.t.id)
+  const selectedShown = shownIds.filter((id) => selected.has(id))
+  const toggle = (id: string) => setSelected((prev) => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+  const toggleAll = () => setSelected(selectedShown.length === shownIds.length ? new Set() : new Set(shownIds))
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -199,7 +235,7 @@ export default function PlatformTenantsPage() {
       <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-3">
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Filter pharmacies">
           {chips.map(([k, label]) => (
-            <button key={k} role="radio" aria-checked={filter === k} onClick={() => { setFilter(k); setStage(null) }}
+            <button key={k} role="radio" aria-checked={filter === k} onClick={() => { setFilter(k); setStage(null); setSelected(new Set()) }}
               className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium border transition-colors ${filter === k ? "bg-[var(--pt-text)] text-[var(--pt-surface)] border-[var(--pt-text)]" : "border-[var(--pt-border)] text-[var(--pt-text-secondary)] hover:bg-[var(--pt-muted)]"}`}>
               {label}
               <span className={`text-xs tabular-nums ${filter === k ? "opacity-80" : "text-[var(--pt-text-tertiary)]"}`}>{counts[k]}</span>
@@ -224,6 +260,26 @@ export default function PlatformTenantsPage() {
         </div>
       </div>
 
+      {selecting && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-muted)] px-4 py-2.5 text-sm">
+          <span className="text-[var(--pt-text-secondary)]">No sales ever, signed up at least</span>
+          <select value={neverDays} onChange={(e) => { setNeverDays(Number(e.target.value)); setSelected(new Set()) }} aria-label="Signed up at least"
+            className="h-8 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 text-sm">
+            {[7, 14, 30, 60, 90].map((d) => <option key={d} value={d}>{d} days ago</option>)}
+          </select>
+          <span className="lg:ml-auto text-[var(--pt-text-secondary)]">{selectedShown.length} selected</span>
+          <button onClick={() => setCloseOpen(true)} disabled={selectedShown.length === 0}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--pt-red)] text-white text-sm font-semibold disabled:opacity-40 hover:opacity-90 transition-opacity">
+            <Ban size={14} /> Close {selectedShown.length || ""} {selectedShown.length === 1 ? "pharmacy" : "pharmacies"}
+          </button>
+        </div>
+      )}
+      {filter === "closing" && (
+        <p className="mb-3 text-sm text-[var(--pt-text-secondary)]">
+          Closed or scheduled for deletion. Staff of closed pharmacies can&apos;t sign in. Open one to reopen it or delete it now.
+        </p>
+      )}
+
       {/* Pharmacies */}
       <div className="bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] overflow-hidden">
         {isLoading ? (
@@ -247,14 +303,18 @@ export default function PlatformTenantsPage() {
           {/* Phones: one card per pharmacy (the table needs a wide screen) */}
           <ul className="sm:hidden divide-y divide-[var(--pt-border)]">
             {shown.map(({ t, i }) => (
-              <li key={t.id}>
-                <Link href={`/platform/${t.id}`} className="block px-4 py-3.5 active:bg-[var(--pt-muted)]">
+              <li key={t.id} className={selecting ? "flex items-start" : undefined}>
+                {selecting && (
+                  <input type="checkbox" checked={selected.has(t.id)} onChange={() => toggle(t.id)} aria-label={`Select ${t.name}`}
+                    className="mt-4 ml-4 h-5 w-5 shrink-0 accent-[var(--pt-red)]" />
+                )}
+                <Link href={`/platform/${t.id}`} className="block flex-1 min-w-0 px-4 py-3.5 active:bg-[var(--pt-muted)]">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-semibold truncate">{t.name}</p>
                       <p className="text-[11px] text-[var(--pt-text-tertiary)] truncate">{t.owner_email ?? t.email ?? "—"}</p>
                     </div>
-                    {i && <HealthBadge level={i.health.level} label={i.health.label} />}
+                    {t.closing ? <ClosingBadge closing={t.closing} now={now} /> : i && <HealthBadge level={i.health.level} label={i.health.label} />}
                   </div>
                   {i?.health.reasons[0] && <p className="text-xs text-[var(--pt-text-secondary)] mt-1.5">{i.health.reasons[0]}</p>}
                   <div className="flex items-center justify-between gap-2 mt-2 text-xs text-[var(--pt-text-secondary)]">
@@ -274,6 +334,13 @@ export default function PlatformTenantsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--pt-border)] bg-[var(--pt-muted)] text-[11px] font-semibold text-[var(--pt-text-secondary)] uppercase tracking-wide">
+                  {selecting && (
+                    <th className="pl-5 py-3 w-8">
+                      <input type="checkbox" checked={shownIds.length > 0 && selectedShown.length === shownIds.length}
+                        ref={(el) => { if (el) el.indeterminate = selectedShown.length > 0 && selectedShown.length < shownIds.length }}
+                        onChange={toggleAll} aria-label="Select all shown" className="h-4 w-4 accent-[var(--pt-red)]" />
+                    </th>
+                  )}
                   <th className="px-5 py-3 text-left">Pharmacy</th>
                   <th className="px-3 py-3 text-left">Health</th>
                   <th className="px-3 py-3 text-left hidden md:table-cell">Last active</th>
@@ -288,7 +355,12 @@ export default function PlatformTenantsPage() {
               <tbody>
                 {shown.map(({ t, i }) => (
                   <tr key={t.id} onClick={() => router.push(`/platform/${t.id}`)}
-                    className="border-b border-[var(--pt-border)] last:border-b-0 hover:bg-[var(--pt-muted)]/70 transition-colors cursor-pointer">
+                    className={`border-b border-[var(--pt-border)] last:border-b-0 hover:bg-[var(--pt-muted)]/70 transition-colors cursor-pointer ${selected.has(t.id) && selecting ? "bg-[var(--pt-red-50)]" : ""}`}>
+                    {selecting && (
+                      <td className="pl-5 py-3.5" onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" checked={selected.has(t.id)} onChange={() => toggle(t.id)} aria-label={`Select ${t.name}`} className="h-4 w-4 accent-[var(--pt-red)]" />
+                      </td>
+                    )}
                     <td className="px-5 py-3.5 max-w-[260px]">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Link href={`/platform/${t.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold hover:text-[var(--pt-green-600)] truncate">{t.name}</Link>
@@ -306,20 +378,20 @@ export default function PlatformTenantsPage() {
                       </p>
                     </td>
                     <td className="px-3 py-3.5">
-                      {i ? (
+                      {t.closing ? <ClosingBadge closing={t.closing} now={now} /> : i ? (
                         <div title={i.health.reasons.join(" · ") || i.health.label}>
                           <HealthBadge level={i.health.level} label={i.health.label} />
                           {i.health.reasons[0] && <p className="text-[11px] text-[var(--pt-text-tertiary)] mt-1 max-w-[180px] truncate">{i.health.reasons[0]}</p>}
                         </div>
                       ) : <span className="inline-block w-20 h-5 rounded-full bg-[var(--pt-muted-strong)] animate-pulse" />}
                     </td>
-                    <td className="px-3 py-3.5 text-[var(--pt-text-secondary)] whitespace-nowrap hidden md:table-cell">{i ? ago(i.lastActiveAt, now) : "…"}</td>
+                    <td className="px-3 py-3.5 text-[var(--pt-text-secondary)] whitespace-nowrap hidden md:table-cell">{i ? ago(i.lastActiveAt, now) : t.closing ? "—" : "…"}</td>
                     <td className="px-3 py-3.5 text-right whitespace-nowrap">
-                      <p className="font-semibold tabular-nums">{i ? kesShort(i.revenue30 ?? 0) : "…"}</p>
+                      <p className="font-semibold tabular-nums">{i ? kesShort(i.revenue30 ?? 0) : t.closing ? "—" : "…"}</p>
                       {i && (i.revenue30 || i.revenuePrev30) ? <Delta value={change(i.revenue30 ?? 0, i.revenuePrev30 ?? 0)} /> : null}
                     </td>
-                    <td className="px-3 py-3.5 text-right tabular-nums whitespace-nowrap hidden lg:table-cell">{i ? kesShort(i.profit30 ?? 0) : "…"}</td>
-                    <td className="px-3 py-3.5 text-right tabular-nums whitespace-nowrap hidden xl:table-cell text-[var(--pt-text-secondary)]">{i ? kesShort(i.stockCost ?? 0) : "…"}</td>
+                    <td className="px-3 py-3.5 text-right tabular-nums whitespace-nowrap hidden lg:table-cell">{i ? kesShort(i.profit30 ?? 0) : t.closing ? "—" : "…"}</td>
+                    <td className="px-3 py-3.5 text-right tabular-nums whitespace-nowrap hidden xl:table-cell text-[var(--pt-text-secondary)]">{i ? kesShort(i.stockCost ?? 0) : t.closing ? "—" : "…"}</td>
                     <td className="px-3 py-3.5 hidden lg:table-cell">{i?.spark30 ? <Sparkline values={i.spark30} /> : null}</td>
                     <td className="px-3 py-3.5 hidden sm:table-cell">
                       <div className="flex flex-col items-start gap-1">
@@ -361,6 +433,20 @@ export default function PlatformTenantsPage() {
       </details>
 
       {provision && <ProvisionDialog open={provision} onOpenChange={setProvision} />}
+      <ClosePharmacyDialog
+        key={closeOpen ? "close-open" : "close-closed"}
+        open={closeOpen}
+        tenants={shown.filter((r) => selected.has(r.t.id)).map((r) => ({ id: r.t.id, name: r.t.name }))}
+        onClose={() => setCloseOpen(false)}
+        onDone={(ids) => {
+          setCloseOpen(false)
+          setSelected((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
+          if (ids.length) {
+            void qc.invalidateQueries({ queryKey: ["tenants"] })
+            void qc.invalidateQueries({ queryKey: ["platform-insights"] })
+          }
+        }}
+      />
     </div>
   )
 }

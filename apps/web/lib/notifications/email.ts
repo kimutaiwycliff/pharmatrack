@@ -1,5 +1,8 @@
 export type SendResult = { status: "sent" | "skipped" | "failed"; error?: string }
 
+/** Where owners' replies to operator emails (campaigns, closing notices) go. */
+export const platformReplyTo = (): string => process.env.PLATFORM_REPLY_TO?.trim() || "kimutaiwycliff90@gmail.com"
+
 /**
  * Send an email via Resend. Degrades gracefully: if not configured it returns
  * `skipped` (logged).

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { asc, desc, eq, sql } from "drizzle-orm"
-import { organization, org_settings, subscription, plan, branch, staff_profile, subscription_payment, tenant_deletion, audit_log, trial_extension_request } from "@pharmatrack/db"
+import { organization, org_settings, subscription, plan, branch, staff_profile, subscription_payment, tenant_deletion, audit_log, trial_extension_request, sale } from "@pharmatrack/db"
 import { zUuid } from "@/lib/api/validation"
 import { getPlatformContext } from "@/lib/platform"
 import { smsConfigured } from "@/lib/notifications/sms"
@@ -45,6 +45,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     : []
 
   const [del] = await db.select().from(tenant_deletion).where(eq(tenant_deletion.organization_id, orgId)).limit(1)
+  // "Close pharmacy" is offered only when nothing was ever sold.
+  const [saleRow] = await db.select({ n: sql<number>`count(*)::int` }).from(sale).where(eq(sale.organization_id, orgId))
   const [owner, previousTrials, trialRequests] = await Promise.all([
     ownerContact(orgId),
     duplicateSignalsForOrg(orgId),
@@ -67,7 +69,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     staff_count: sc?.n ?? 0,
     plans: plans.map((p) => ({ ...p, price_kes: Number(p.price_kes) })),
     payments: payments.map((p) => ({ ...p, amount_kes: Number(p.amount_kes) })),
-    deletion: del ? { scheduled_purge_at: del.scheduled_purge_at, requested_at: del.requested_at } : null,
+    deletion: del ? { scheduled_purge_at: del.scheduled_purge_at, requested_at: del.requested_at, kind: del.kind, notified_at: del.notified_at } : null,
+    sale_count: saleRow?.n ?? 0,
     // Other trial_grant rows sharing this tenant's email / Google / reg. no. / IP.
     previous_trials: previousTrials,
     trial_requests: trialRequests.map((r) => ({
@@ -128,7 +131,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ error: "The name you typed doesn't match this tenant" }, { status: 400 })
   }
 
-  const freed = await purgeTenant(db, orgId)
+  const freed = await purgeTenant(db, orgId, { id: actor.id, email: actor.email ?? null })
   console.warn(`[platform] tenant "${org.name}" (${orgId}) PURGED IMMEDIATELY by ${actor.email ?? actor.id}; freed ${freed} account(s)`)
   return NextResponse.json({ ok: true, tenant: org.name, freed_accounts: freed })
 }
