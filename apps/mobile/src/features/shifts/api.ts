@@ -21,6 +21,8 @@ export interface ShiftListRow {
   total_sales: number
   cash_sales: number
   mpesa_sales: number
+  /** Servers with card support send this; older ones don't. */
+  card_sales?: number
 }
 
 export interface ShiftDetail extends Omit<ShiftListRow, "branch_name"> {

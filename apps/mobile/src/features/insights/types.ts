@@ -43,6 +43,8 @@ export interface SalesReport {
     totalRevenue: number
     totalCash: number
     totalMpesa: number
+    /** Absent from servers / local reports older than card support. */
+    totalCard?: number
     totalDiscount: number
     transactionCount: number
     totalCost: number

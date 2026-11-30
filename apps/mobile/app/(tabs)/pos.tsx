@@ -15,7 +15,7 @@ import { useStaffStore } from "../../src/store/staff"
 import { flushCartPersistence, useCartStore } from "../../src/store/cart"
 import { commitLocalSale } from "../../src/repo/sales"
 import { getCurrentStaff } from "../../src/lib/local-auth"
-import { fetchMpesaAvailability, type MpesaAvailability } from "../../src/lib/mpesa"
+import { fetchMpesaAvailability, rememberedPaymentMethods, type MpesaAvailability } from "../../src/lib/mpesa"
 import { useSessionStore } from "../../src/store/session"
 import { useShiftStore } from "../../src/store/shift"
 import { confirmSignOut } from "../../src/lib/auth-client"
@@ -45,7 +45,8 @@ const CART_PANEL_WIDTH = 400
 // M-Pesa availability: each try is time-limited; failures retry with backoff.
 const MPESA_CHECK_TIMEOUT_MS = 15_000
 const MPESA_RETRY_DELAYS_MS = [2_000, 8_000, 30_000]
-const UNCHECKED: MpesaAvailability = { available: false, planAllowed: false, configured: false, failed: true }
+// A check that hasn't succeeded yet: no STK, the owner's last known methods.
+const unchecked = (): MpesaAvailability => ({ available: false, planAllowed: false, configured: false, failed: true, methods: rememberedPaymentMethods() })
 
 /** Wait one frame so a just-set spinner paints before the synchronous SQLite commit blocks the JS thread. */
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
@@ -122,7 +123,7 @@ export default function Pos() {
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
     const check = async (attempt: number) => {
-      const result = await withTimeout(fetchMpesaAvailability(), MPESA_CHECK_TIMEOUT_MS).catch(() => UNCHECKED)
+      const result = await withTimeout(fetchMpesaAvailability(), MPESA_CHECK_TIMEOUT_MS).catch(() => unchecked())
       if (!alive) return
       setMpesaAvailability(result)
       const delay = MPESA_RETRY_DELAYS_MS[attempt]
@@ -139,8 +140,10 @@ export default function Pos() {
   // M-Pesa/Split are only offered when the tenant's plan+config allow STK
   // push at all; while loading they stay hidden and the sheet says why.
   const mpesaOffered = mpesaAvailability?.available ?? false
+  // Owner's accepted ways to pay; remembered on the phone for offline selling.
+  const acceptedMethods = useMemo(() => mpesaAvailability?.methods ?? rememberedPaymentMethods(), [mpesaAvailability])
   // Offline before the first check: say it'll be checked online, not "Checking…".
-  const mpesaNote = mpesaUnavailableNote(mpesaAvailability ?? (isOnline ? null : UNCHECKED), OFFLINE_EDITION)
+  const mpesaNote = mpesaUnavailableNote(mpesaAvailability ?? (isOnline ? null : unchecked()), OFFLINE_EDITION)
 
   const onHardwareScan = useCallback((event: BarcodeScanEvent) => {
     void addScanned(event.raw)
@@ -319,6 +322,13 @@ export default function Pos() {
       )
     })
 
+  const onCard = (approvalCode: string | null) =>
+    oneCheckout(async () => {
+      if (useCartStore.getState().items.length === 0) return
+      const total = cartTotals(useCartStore.getState().items).total
+      await commitOnline({ method: "card", reference: approvalCode }, { label: "Card", paidCents: total, changeCents: 0, mpesaReference: null })
+    })
+
   const onSplit = (cashCents: number, mpesaCents: number, reference: string | null) =>
     oneCheckout(async () => {
       if (useCartStore.getState().items.length === 0) return
@@ -483,6 +493,7 @@ export default function Pos() {
         open={payOpen}
         onClose={() => setPayOpen(false)}
         mpesaOffered={mpesaOffered}
+        accepted={acceptedMethods}
         mpesaNote={mpesaNote}
         isOnline={isOnline}
         committing={committing}
@@ -490,6 +501,7 @@ export default function Pos() {
         onCash={onCash}
         onMpesa={onMpesa}
         onTill={onTill}
+        onCard={onCard}
         onSplit={onSplit}
       />
       <PosMenu open={menuOpen} onClose={() => setMenuOpen(false)} actions={menuActions} />
