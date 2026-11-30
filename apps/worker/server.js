@@ -1,6 +1,6 @@
 // PharmaTrack worker — minimal background scheduler.
 //
-// Drives three CRON_SECRET-guarded, idempotent cron endpoints on the web app
+// Drives CRON_SECRET-guarded, idempotent cron endpoints on the web app
 // by calling them on a fixed interval: appointment-reminders (day-before
 // reminders), subscription-expiry (flips trialing/active → past_due →
 // suspended once trial_ends_at / current_period_end has passed, so tenant
@@ -39,6 +39,13 @@ const DIGEST_URL = `${TARGET.replace(/\/$/, "")}/api/cron/platform-digest`
 // answers "disabled" until ACTIVATION_EMAILS_ENABLED=1 on the web app.
 const ACTIVATION_INTERVAL_MS = Number(process.env.ACTIVATION_INTERVAL_MS || 60 * 60 * 1000)
 const ACTIVATION_URL = `${TARGET.replace(/\/$/, "")}/api/cron/activation-emails`
+
+// Daily: permanently purge tenants whose deletion grace window has passed
+// (Settings → platform → "Schedule deletion"). Until this was wired in, the
+// endpoint existed but nothing called it, so scheduled tenants were never
+// removed. Idempotent: a tenant is gone after its first successful purge.
+const PURGE_TENANTS_INTERVAL_MS = Number(process.env.PURGE_TENANTS_INTERVAL_MS || 24 * 60 * 60 * 1000)
+const PURGE_TENANTS_URL = `${TARGET.replace(/\/$/, "")}/api/cron/purge-tenants`
 
 // Every 5 minutes: mark cashier-station orders past their hold time as expired
 // (ADR-021). Holds already stop counting at expiry; this tidies the queue.
@@ -90,6 +97,7 @@ const runSubscriptionReminders = () => runTick("subscription-reminder", SUBSCRIP
 const runPlatformDigest = () => runTick("platform-digest", DIGEST_URL)
 const runActivationEmails = () => runTick("activation-emails", ACTIVATION_URL)
 const runExpireOrders = () => runTick("expire-orders", EXPIRE_ORDERS_URL)
+const runPurgeTenants = () => runTick("purge-tenants", PURGE_TENANTS_URL)
 
 log("info", "worker started", {
   reminderTarget: REMINDER_URL, reminderIntervalMs: INTERVAL_MS,
@@ -98,6 +106,7 @@ log("info", "worker started", {
   digestTarget: DIGEST_URL, digestIntervalMs: DIGEST_INTERVAL_MS,
   activationTarget: ACTIVATION_URL, activationIntervalMs: ACTIVATION_INTERVAL_MS,
   expireOrdersTarget: EXPIRE_ORDERS_URL, expireOrdersIntervalMs: EXPIRE_ORDERS_INTERVAL_MS,
+  purgeTenantsTarget: PURGE_TENANTS_URL, purgeTenantsIntervalMs: PURGE_TENANTS_INTERVAL_MS,
 })
 
 // Run once each on boot (web is gated by depends_on: service_healthy), then on interval.
@@ -107,12 +116,14 @@ runSubscriptionReminders()
 runPlatformDigest()
 runActivationEmails()
 runExpireOrders()
+runPurgeTenants()
 const timer = setInterval(runReminders, INTERVAL_MS)
 const subscriptionTimer = setInterval(runSubscriptionSweep, SUBSCRIPTION_INTERVAL_MS)
 const subscriptionReminderTimer = setInterval(runSubscriptionReminders, REMINDER_SWEEP_INTERVAL_MS)
 const digestTimer = setInterval(runPlatformDigest, DIGEST_INTERVAL_MS)
 const activationTimer = setInterval(runActivationEmails, ACTIVATION_INTERVAL_MS)
 const expireOrdersTimer = setInterval(runExpireOrders, EXPIRE_ORDERS_INTERVAL_MS)
+const purgeTenantsTimer = setInterval(runPurgeTenants, PURGE_TENANTS_INTERVAL_MS)
 
 function shutdown(signal) {
   log("info", "shutting down", { signal })
@@ -122,6 +133,7 @@ function shutdown(signal) {
   clearInterval(expireOrdersTimer)
   clearInterval(digestTimer)
   clearInterval(activationTimer)
+  clearInterval(purgeTenantsTimer)
   process.exit(0)
 }
 process.on("SIGTERM", () => shutdown("SIGTERM"))
