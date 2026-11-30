@@ -4,7 +4,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { Clock, X, TrendingUp, Banknote, Smartphone, AlertTriangle, Power, Loader2 } from "lucide-react"
+import { Clock, X, TrendingUp, Banknote, Smartphone, CreditCard, AlertTriangle, Power, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSessionStore, useCan } from "@/lib/store/sessionStore"
@@ -23,6 +23,8 @@ interface ShiftRow {
   total_sales: number
   cash_sales: number
   mpesa_sales: number
+  /** Absent from servers older than the payment-channel fix. */
+  card_sales?: number
   variance: number | null
   profiles: { full_name: string; role: string }
 }
@@ -226,6 +228,9 @@ export function ShiftSummarySheet({ shiftId, onClose }: Props) {
                   <StatCard icon={TrendingUp} label="Transactions" value={String(shift.sale_count)} />
                   <StatCard icon={Banknote} label="Cash Sales" value={formatKES(shift.cash_sales)} />
                   <StatCard icon={Smartphone} label="M-Pesa Sales" value={formatKES(shift.mpesa_sales)} />
+                  {(shift.card_sales ?? 0) > 0 && (
+                    <StatCard icon={CreditCard} label="Card Sales" value={formatKES(shift.card_sales ?? 0)} />
+                  )}
                 </div>
               </div>
 

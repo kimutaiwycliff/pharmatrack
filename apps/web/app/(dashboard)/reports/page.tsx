@@ -17,6 +17,8 @@ import { useUrlParams } from "@/lib/hooks/useUrlParams"
 import { LoadError } from "@/components/LoadError"
 import { DateRangePresets } from "@/components/DateRangePresets"
 import { rangeFor } from "@/lib/sales/ranges"
+import { PaymentMix } from "@/components/sales/PaymentMix"
+import { CHANNEL_META, methodBadgeClass, methodLabel } from "@/lib/payments/methods"
 import { StationReport, type StationReportData } from "@/components/cashier-station/StationReport"
 
 /** Y-axis money: "500", "1.2k", "45k" — "(v/1000).toFixed(0)k" showed 0k 0k 0k for small takings. */
@@ -29,19 +31,23 @@ interface SalesReport {
     totalRevenue: number
     totalCash: number
     totalMpesa: number
+    /** Absent from servers older than the payment-channel fix. */
+    totalCard?: number
+    totalUnallocated?: number
     totalSplit: number
     totalDiscount: number
     transactionCount: number
     totalCost: number
     totalProfit: number
   }
-  dailyChart: Array<{ date: string; revenue: number; cash: number; mpesa: number; count: number }>
+  dailyChart: Array<{ date: string; revenue: number; cash: number; mpesa: number; card?: number; unallocated?: number; count: number }>
   byCashier: Array<{ name: string; revenue: number; count: number }>
   topProducts: Array<{ name: string; qty: number; revenue: number; cost: number; profit: number; margin: number | null }>
   transactions: Array<{
     id: string; receipt_number: string; created_at: string
     payment_method: string; total_amount: number; discount_amount: number
     cashier: string; branch: string; item_count: number
+    paid_cash?: number; paid_mpesa?: number; paid_card?: number
     /** Cashier-station pharmacies only: who served at the order desk. */
     sold_by?: string
   }>
@@ -143,11 +149,13 @@ function SalesTab({ from, to, branchId }: { from: string; to: string; branchId: 
   const { summary, dailyChart, byCashier, topProducts, transactions, station } = data
   const cols = ["Receipt", "Date", "Cashier", ...(station ? ["Sold by"] : []), "Payment", "Items", "Discount", "Total"]
   const maxRevenue = Math.max(...(topProducts.map(p => p.revenue)), 1)
+  const hasCard = dailyChart.some((d) => (d.card ?? 0) > 0)
+  const hasUnallocated = dailyChart.some((d) => (d.unallocated ?? 0) > 0)
 
   return (
     <div className="space-y-6">
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <KpiCard icon={TrendingUp} label="Total Revenue" value={formatKES(summary.totalRevenue)} sub={`${summary.transactionCount} transactions`} />
         <KpiCard
           icon={Wallet}
@@ -155,19 +163,28 @@ function SalesTab({ from, to, branchId }: { from: string; to: string; branchId: 
           value={formatKES(summary.totalProfit)}
           sub={summary.totalRevenue > 0 ? `${((summary.totalProfit / summary.totalRevenue) * 100).toFixed(1)}% margin` : undefined}
         />
-        <KpiCard icon={DollarSign} label="Cash" value={formatKES(summary.totalCash)} color="blue" />
-        <KpiCard icon={ShoppingBag} label="M-Pesa" value={formatKES(summary.totalMpesa)} color="green" />
         <KpiCard icon={AlertTriangle} label="Discounts Given" value={formatKES(summary.totalDiscount)} color="amber" />
       </div>
+
+      {/* Where the money came in — real split amounts, card included */}
+      <PaymentMix values={{ cash: summary.totalCash, mpesa: summary.totalMpesa, card: summary.totalCard, unallocated: summary.totalUnallocated }} />
 
       {/* Daily chart */}
       {dailyChart.length > 0 && (
         <div className="bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-[14px] font-bold">Daily Revenue</h3>
+            <div className="flex items-center gap-4">
+            <button
+              onClick={() => exportCSV(dailyChart as unknown as Record<string, unknown>[], `daily-revenue-${from}-${to}.csv`)}
+              className="flex items-center gap-1.5 text-[12px] text-[var(--pt-text-secondary)] hover:text-[var(--pt-text)] transition-colors"
+            >
+              <Download size={13} /> CSV
+            </button>
             <button onClick={() => refetch()} aria-label="Refresh" title="Refresh" className="p-2 -m-2 text-[var(--pt-text-tertiary)] hover:text-[var(--pt-text)] transition-colors">
               <RefreshCw size={14} />
             </button>
+            </div>
           </div>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={dailyChart} barGap={2}>
@@ -175,8 +192,10 @@ function SalesTab({ from, to, branchId }: { from: string; to: string; branchId: 
               <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={d => d.slice(5)} />
               <YAxis tick={{ fontSize: 11 }} tickFormatter={axisKES} />
               <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="cash" name="Cash" fill="#60a5fa" radius={[3, 3, 0, 0]} stackId="a" />
-              <Bar dataKey="mpesa" name="M-Pesa" fill="#22c55e" radius={[3, 3, 0, 0]} stackId="a" />
+              <Bar dataKey="cash" name={CHANNEL_META.cash.label} fill={CHANNEL_META.cash.color} stackId="a" />
+              <Bar dataKey="mpesa" name={CHANNEL_META.mpesa.label} fill={CHANNEL_META.mpesa.color} stackId="a" />
+              {hasCard && <Bar dataKey="card" name={CHANNEL_META.card.label} fill={CHANNEL_META.card.color} stackId="a" />}
+              {hasUnallocated && <Bar dataKey="unallocated" name={CHANNEL_META.unallocated.label} fill={CHANNEL_META.unallocated.color} stackId="a" />}
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -278,12 +297,8 @@ function SalesTab({ from, to, branchId }: { from: string; to: string; branchId: 
                   <td className="px-3 py-2.5 text-[12px]">{t.cashier}</td>
                   {station && <td className="px-3 py-2.5 text-[12px] text-[var(--pt-text-secondary)]">{t.sold_by || "—"}</td>}
                   <td className="px-3 py-2.5">
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                      t.payment_method === "mpesa" ? "bg-green-50 text-green-700 dark:text-green-300"
-                        : t.payment_method === "cash" ? "bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300"
-                        : "bg-purple-50 text-purple-700"
-                    }`}>
-                      {t.payment_method.toUpperCase()}
+                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${methodBadgeClass(t.payment_method)}`}>
+                      {methodLabel(t.payment_method)}
                     </span>
                   </td>
                   <td className="px-3 py-2.5 text-center text-[12px]">{t.item_count}</td>

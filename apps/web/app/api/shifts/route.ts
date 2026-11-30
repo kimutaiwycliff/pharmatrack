@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { and, asc, desc, eq, gte, lte, inArray, isNull } from "drizzle-orm"
 import { withTenant, shift, sale, payment, user, staff_profile, branch, audit_log } from "@pharmatrack/db"
+import { addChannels, emptyChannels, type ChannelCents } from "@pharmatrack/core"
+import { loadSaleChannels } from "@/lib/payments/channels"
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { zUuid } from "@/lib/api/validation"
 import { serializeShift } from "@/lib/shifts/serialize"
@@ -61,46 +63,33 @@ export async function GET(request: NextRequest) {
     const pageRows = all.slice(offset, offset + limit)
     const shiftIds = pageRows.map((r) => r.row.id)
 
-    const salesByShift: Record<string, { count: number; total: number; cash: number; mpesa: number }> = {}
+    type ShiftTotals = { count: number; total: number; paid: ChannelCents }
+    const salesByShift: Record<string, ShiftTotals> = {}
     if (shiftIds.length > 0) {
-      const sales = await db.select({ id: sale.id, shift_id: sale.shift_id, total_amount: sale.total_amount })
+      const sales = await db.select({ id: sale.id, shift_id: sale.shift_id, total_amount: sale.total_amount, payment_method: sale.payment_method })
         .from(sale).where(and(inArray(sale.shift_id, shiftIds), eq(sale.status, "completed")))
-      const saleToShift = new Map<string, string>()
+      // Real per-method totals from the payment table - correctly includes
+      // the cash/mpesa portions of split-tender sales, and card.
+      const channels = await loadSaleChannels(db, sales)
       for (const s of sales) {
         if (!s.shift_id) continue
-        saleToShift.set(s.id, s.shift_id)
-        const e = salesByShift[s.shift_id] ?? { count: 0, total: 0, cash: 0, mpesa: 0 }
+        const e = (salesByShift[s.shift_id] ??= { count: 0, total: 0, paid: emptyChannels() })
         e.count += 1
         e.total += Number(s.total_amount)
-        salesByShift[s.shift_id] = e
-      }
-
-      // Real per-method totals from the payment table - correctly includes
-      // the cash/mpesa portions of split-tender sales, unlike filtering on
-      // sale.payment_method (which is just "cash"|"mpesa"|"split").
-      const saleIds = sales.map((s) => s.id)
-      if (saleIds.length > 0) {
-        const payRows = await db.select({ sale_id: payment.sale_id, method: payment.method, amount: payment.amount })
-          .from(payment).where(inArray(payment.sale_id, saleIds))
-        for (const p of payRows) {
-          const shiftId = saleToShift.get(p.sale_id)
-          const e = shiftId ? salesByShift[shiftId] : undefined
-          if (!e) continue
-          if (p.method === "cash") e.cash += Number(p.amount)
-          if (p.method === "mpesa") e.mpesa += Number(p.amount)
-        }
+        e.paid = addChannels(e.paid, channels.get(s.id) ?? emptyChannels())
       }
     }
 
     const shifts = pageRows.map(({ row, full_name, role, branch_name }) => {
-      const t = salesByShift[row.id] ?? { count: 0, total: 0, cash: 0, mpesa: 0 }
+      const t = salesByShift[row.id] ?? { count: 0, total: 0, paid: emptyChannels() }
+      const cash = t.paid.cash / 100
       const mapped = serializeShift(row)
-      const variance = mapped.closing_cash != null ? mapped.closing_cash - (mapped.opening_float + t.cash) : null
+      const variance = mapped.closing_cash != null ? mapped.closing_cash - (mapped.opening_float + cash) : null
       return {
         ...mapped,
         branch_name: branch_name ?? null,
         profiles: { full_name: full_name ?? "—", role: role ?? "cashier" },
-        sale_count: t.count, total_sales: t.total, cash_sales: t.cash, mpesa_sales: t.mpesa, variance,
+        sale_count: t.count, total_sales: t.total, cash_sales: cash, mpesa_sales: t.paid.mpesa / 100, card_sales: t.paid.card / 100, variance,
       }
     })
 

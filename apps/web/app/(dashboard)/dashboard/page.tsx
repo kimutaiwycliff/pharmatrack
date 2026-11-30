@@ -8,6 +8,7 @@ import {
 } from "recharts"
 import { TrendingUp, ShoppingCart, CreditCard, Smartphone, AlertTriangle, PackageX, Clock } from "lucide-react"
 import { formatKES } from "@/lib/store/cartStore"
+import { CHANNEL_META } from "@/lib/payments/methods"
 import { useBranchScope } from "@/lib/hooks/useBranchScope"
 import { useCan } from "@/lib/store/sessionStore"
 import { ClientsToCallCard } from "@/components/dashboard/ClientsToCallCard"
@@ -21,12 +22,17 @@ interface DashboardData {
     todayTransactions: number
     todayAvgBasket: number
     mpesaRate: number
+    /** Absent from servers older than the payment-channel fix. */
+    cardRate?: number
   }
+  /** Today's takings by payment method (KES). */
+  paymentMix?: { cash: number; mpesa: number; card: number; unallocated: number }
   chartData: Array<{
     date: string
     total: number
     cash: number
     mpesa: number
+    card?: number
     transactions: number
   }>
   topProducts: Array<{
@@ -101,6 +107,12 @@ function timeStr(dateStr: string) {
   return new Date(dateStr).toLocaleTimeString("en-KE", {
     hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi",
   })
+}
+
+/** "of today's takings · Card 12%" — card only once a pharmacy takes it. */
+function mixSub(data: DashboardData | undefined): string {
+  const card = data?.kpis.cardRate ?? 0
+  return card > 0 ? `of today's takings · Card ${card.toFixed(0)}%` : "of today's takings"
 }
 
 const PAYMENT_ICON: Record<string, string> = {
@@ -187,7 +199,7 @@ export default function DashboardPage() {
               icon={Smartphone}
               label="M-Pesa Rate"
               value={`${(data?.kpis.mpesaRate ?? 0).toFixed(1)}%`}
-              sub="of today's revenue"
+              sub={mixSub(data)}
               iconClass="bg-[var(--pt-green-50)] text-[var(--pt-green-600)]"
             />
           </>
@@ -255,8 +267,11 @@ export default function DashboardPage() {
                   iconSize={8}
                   wrapperStyle={{ fontSize: 11, paddingTop: 12 }}
                 />
-                <Bar dataKey="cash" name="Cash" fill="#22c55e" radius={[3, 3, 0, 0]} stackId="a" />
-                <Bar dataKey="mpesa" name="M-Pesa" fill="#16a34a" radius={[3, 3, 0, 0]} stackId="a" />
+                <Bar dataKey="cash" name={CHANNEL_META.cash.label} fill={CHANNEL_META.cash.color} stackId="a" />
+                <Bar dataKey="mpesa" name={CHANNEL_META.mpesa.label} fill={CHANNEL_META.mpesa.color} stackId="a" />
+                {data?.chartData.some((d) => (d.card ?? 0) > 0) && (
+                  <Bar dataKey="card" name={CHANNEL_META.card.label} fill={CHANNEL_META.card.color} stackId="a" />
+                )}
               </BarChart>
             </ResponsiveContainer>
           )}

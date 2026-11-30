@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { and, desc, eq, gte, inArray, lt, asc, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { withTenant, sale, sale_item, product, product_batch, product_stock, user, branch, org_addon, staff_profile, role_permission } from "@pharmatrack/db"
-import { resolvePermissions } from "@pharmatrack/core"
+import { addChannels, emptyChannels, resolvePermissions, type ChannelCents } from "@pharmatrack/core"
 import { stationReport } from "@/lib/cashier-station/report"
+import { loadSaleChannels } from "@/lib/payments/channels"
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { requireFeatureApi } from "@/lib/entitlements"
 import { forbidden } from "@/lib/api-auth"
@@ -11,6 +12,12 @@ import { forbidden } from "@/lib/api-auth"
 const TZ_OFFSET_MS = 3 * 60 * 60 * 1000
 function toNairobiDate(d: Date): string {
   return new Date(d.getTime() + TZ_OFFSET_MS).toISOString().slice(0, 10)
+}
+
+/** Per-transaction amounts by channel, so the CSV export says where each sale's money went. */
+function paidColumns(ch: ChannelCents | undefined) {
+  const c = ch ?? emptyChannels()
+  return { paid_cash: c.cash / 100, paid_mpesa: c.mpesa / 100, paid_card: c.card / 100 }
 }
 
 // Who served at the order desk (ADR-021): a second join on user.
@@ -72,27 +79,32 @@ export async function GET(request: NextRequest) {
         ;(itemsBySale[it.sale_id] ??= []).push(it)
       }
 
-      const byDay: Record<string, { revenue: number; cash: number; mpesa: number; count: number }> = {}
+      // Where the money came in, from the payment rows (exact split amounts,
+      // card included) — see packages/core/src/paymentChannels.ts.
+      const channelsBySale = await loadSaleChannels(db, sales)
+      const kes = (c: number) => c / 100
+
+      // revenue in KES (as before); channel amounts in cents until output.
+      type Day = { revenue: number; count: number } & ChannelCents
+      const byDay: Record<string, Day> = {}
       const byCashier: Record<string, { name: string; revenue: number; count: number }> = {}
-      let totalRevenue = 0, totalCash = 0, totalMpesa = 0, totalDiscount = 0, transactionCount = 0
-      const totalSplit = 0
+      let totalRevenue = 0, totalDiscount = 0, transactionCount = 0
+      let paid = emptyChannels()
 
       for (const s of sales) {
         const amt = Number(s.total_amount), disc = Number(s.discount_amount)
+        const ch = channelsBySale.get(s.id) ?? emptyChannels()
         const day = toNairobiDate(s.created_at)
-        if (!byDay[day]) byDay[day] = { revenue: 0, cash: 0, mpesa: 0, count: 0 }
-        byDay[day].revenue += amt; byDay[day].count++
-        if (s.payment_method === "cash" || s.payment_method === "split") byDay[day].cash += amt
-        if (s.payment_method === "mpesa" || s.payment_method === "split") byDay[day].mpesa += amt
+        const d = (byDay[day] ??= { revenue: 0, count: 0, ...emptyChannels() })
+        d.revenue += amt; d.count++
+        Object.assign(d, addChannels(d, ch))
 
         const cashierName = s.cashier_name ?? "Unknown"
         if (!byCashier[cashierName]) byCashier[cashierName] = { name: cashierName, revenue: 0, count: 0 }
         byCashier[cashierName].revenue += amt; byCashier[cashierName].count++
 
         totalRevenue += amt; totalDiscount += disc; transactionCount++
-        if (s.payment_method === "cash") totalCash += amt
-        else if (s.payment_method === "mpesa") totalMpesa += amt
-        else if (s.payment_method === "split") { totalCash += amt / 2; totalMpesa += amt / 2 }
+        paid = addChannels(paid, ch)
       }
 
       // Top products with cost & profit. Cost basis: the cost snapshotted on the
@@ -114,7 +126,10 @@ export async function GET(request: NextRequest) {
       const topProducts = Object.values(itemTotals).sort((a, b) => b.revenue - a.revenue).slice(0, 10)
         .map((p) => ({ name: p.name, qty: p.qty, revenue: p.revenue, cost: p.cost, profit: p.profit, margin: p.costKnown && p.revenue > 0 ? p.profit / p.revenue : null }))
 
-      const dailyChart = Object.entries(byDay).sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date, ...v }))
+      const dailyChart = Object.entries(byDay).sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({
+        date, revenue: v.revenue, count: v.count,
+        cash: kes(v.cash), mpesa: kes(v.mpesa), card: kes(v.card), unallocated: kes(v.unallocated),
+      }))
 
       // Cashier station (ADR-021): only for pharmacies that have (or had) the
       // add-on — everyone else gets exactly the report they always did.
@@ -137,7 +152,13 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json({
         station,
-        summary: { totalRevenue, totalCash, totalMpesa, totalSplit, totalDiscount, transactionCount, totalCost, totalProfit },
+        summary: {
+          totalRevenue, totalDiscount, transactionCount, totalCost, totalProfit,
+          totalCash: kes(paid.cash), totalMpesa: kes(paid.mpesa), totalCard: kes(paid.card), totalUnallocated: kes(paid.unallocated),
+          // Kept for older Android builds that still read it; split money is
+          // now inside totalCash / totalMpesa at its real amounts.
+          totalSplit: 0,
+        },
         dailyChart,
         byCashier: Object.values(byCashier).sort((a, b) => b.revenue - a.revenue),
         topProducts,
@@ -145,6 +166,7 @@ export async function GET(request: NextRequest) {
           id: s.id, receipt_number: s.receipt_number, created_at: s.created_at, payment_method: s.payment_method,
           total_amount: Number(s.total_amount), discount_amount: Number(s.discount_amount),
           cashier: s.cashier_name ?? "—", branch: s.branch_name ?? "—", item_count: (itemsBySale[s.id] ?? []).length,
+          ...paidColumns(channelsBySale.get(s.id)),
           ...(station && { sold_by: s.sold_by_name ?? "" }),
         })),
       })

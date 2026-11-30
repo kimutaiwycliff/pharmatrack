@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { and, desc, eq, gte, lte } from "drizzle-orm"
 import { withTenant, sale, sale_item, product_stock } from "@pharmatrack/db"
+import { addChannels, channelsTotal, emptyChannels, type ChannelCents } from "@pharmatrack/core"
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
+import { loadSaleChannels } from "@/lib/payments/channels"
 import { mergeAcrossBranches, resolveBranchScope } from "@/lib/inventory/aggregate"
 
 // Nairobi is UTC+3
@@ -47,21 +49,31 @@ export async function GET(request: NextRequest) {
     const todayRevenue = todaySales.reduce((sum, s) => sum + Number(s.total_amount), 0)
     const todayTransactions = todaySales.length
     const todayAvgBasket = todayTransactions > 0 ? todayRevenue / todayTransactions : 0
-    const todayMpesa = todaySales.filter((s) => s.payment_method === "mpesa" || s.payment_method === "split").reduce((sum, s) => sum + Number(s.total_amount), 0)
-    const mpesaRate = todayRevenue > 0 ? (todayMpesa / todayRevenue) * 100 : 0
+    // Money by channel from the payment rows: a split sale counts only its
+    // real M-Pesa part toward the M-Pesa share (it used to count in full),
+    // and card sales get their own bucket.
+    const channels = await loadSaleChannels(db, sales)
+    const today = todaySales.reduce((acc, s) => addChannels(acc, channels.get(s.id) ?? emptyChannels()), emptyChannels())
+    const todayPaid = channelsTotal(today)
+    const share = (c: number) => (todayPaid > 0 ? (c / todayPaid) * 100 : 0)
+    const mpesaRate = share(today.mpesa)
+    const paymentMix = { cash: today.cash / 100, mpesa: today.mpesa / 100, card: today.card / 100, unallocated: today.unallocated / 100 }
 
-    // Chart — group by Nairobi date
-    const byDate: Record<string, { date: string; total: number; cash: number; mpesa: number; transactions: number }> = {}
-    for (const d of last7) byDate[d] = { date: d, total: 0, cash: 0, mpesa: 0, transactions: 0 }
+    // Chart — group by Nairobi date (channel sums in cents, KES on output)
+    const byDate: Record<string, { total: number; transactions: number; paid: ChannelCents }> = {}
+    for (const d of last7) byDate[d] = { total: 0, transactions: 0, paid: emptyChannels() }
     for (const s of sales) {
       const d = nairobiDate(new Date(s.created_at).getTime())
-      if (!byDate[d]) continue
-      byDate[d].total += Number(s.total_amount)
-      byDate[d].transactions += 1
-      if (s.payment_method === "cash") byDate[d].cash += Number(s.total_amount)
-      if (s.payment_method === "mpesa" || s.payment_method === "split") byDate[d].mpesa += Number(s.total_amount)
+      const e = byDate[d]
+      if (!e) continue
+      e.total += Number(s.total_amount)
+      e.transactions += 1
+      e.paid = addChannels(e.paid, channels.get(s.id) ?? emptyChannels())
     }
-    const chartData = Object.values(byDate)
+    const chartData = last7.map((date) => {
+      const e = byDate[date]!
+      return { date, total: e.total, transactions: e.transactions, cash: e.paid.cash / 100, mpesa: e.paid.mpesa / 100, card: e.paid.card / 100 }
+    })
 
     const recentTransactions = sales.slice(0, 8).map((s) => ({
       id: s.id, receipt_number: s.receipt_number, total_amount: Number(s.total_amount),
@@ -108,7 +120,8 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({
-      kpis: { todayRevenue, todayTransactions, todayAvgBasket, mpesaRate },
+      kpis: { todayRevenue, todayTransactions, todayAvgBasket, mpesaRate, cardRate: share(today.card) },
+      paymentMix,
       chartData, topProducts, recentTransactions, alerts: { outOfStock, lowStock, expiring },
     })
   })
