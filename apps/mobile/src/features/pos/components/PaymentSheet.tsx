@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons"
-import { formatKES } from "@pharmatrack/core"
+import { formatKES, type PaymentMethodSettings } from "@pharmatrack/core"
 import { useEffect, useRef, useState } from "react"
 import { StyleSheet, View } from "react-native"
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue } from "react-native-reanimated"
@@ -15,7 +15,7 @@ import { changeCents, quickCashOptions } from "../logic/quickCash"
 
 // "till" = M-Pesa paid to the shop's till/paybill and keyed in by hand —
 // works offline, uploaded with mpesa_verified=false for the owner to check.
-type Method = "cash" | "mpesa" | "till" | "split"
+type Method = "cash" | "mpesa" | "till" | "card" | "split"
 
 const OFFLINE_EDITION = env.EXPO_PUBLIC_OFFLINE_MODE
 const MPESA_CODE_RE = /^[A-Z0-9]{10}$/i
@@ -26,6 +26,8 @@ export interface PaymentSheetProps {
   items: CartItem[]
   /** Tenant plan + config allow STK push (fetched by the POS, retried). */
   mpesaOffered: boolean
+  /** The ways to pay the owner accepts (Settings → Payments); remembered offline. */
+  accepted: PaymentMethodSettings
   /** Why M-Pesa prompts / Split aren't offered (null when they are). */
   mpesaNote?: string | null
   isOnline: boolean
@@ -36,6 +38,7 @@ export interface PaymentSheetProps {
   onCash: (tenderedCents: number) => unknown
   onMpesa: (reference: string | null) => unknown
   onTill: (code: string | null) => unknown
+  onCard: (approvalCode: string | null) => unknown
   onSplit: (cashCents: number, mpesaCents: number, reference: string | null) => unknown
 }
 
@@ -57,7 +60,9 @@ export function PaymentSheet(p: PaymentSheetProps) {
   const m = useMotion()
   const total = cartTotals(p.items).total
   const rx = needsPrescriptionCheck(p.items)
-  const [method, setMethod] = useState<Method>("cash")
+  const methods = availableMethods(p)
+  const [method, setMethod] = useState<Method>(methods[0]?.id ?? "cash")
+  const [cardCode, setCardCode] = useState("")
   const [tender, setTender] = useState<Tender>({ digits: "", exactCents: null })
   const [rxSeen, setRxSeen] = useState(false)
   const [tillCode, setTillCode] = useState("")
@@ -66,15 +71,6 @@ export function PaymentSheet(p: PaymentSheetProps) {
   const rxOk = !rx.required || rxSeen
   const tendered = tenderCents(tender)
   const change = changeCents(tendered, total)
-
-  const methods: MethodOption[] = OFFLINE_EDITION
-    ? [{ id: "cash", label: "Cash" }]
-    : [
-        { id: "cash", label: "Cash" },
-        ...(p.mpesaOffered ? [{ id: "mpesa" as const, label: "M-Pesa", disabled: !p.isOnline }] : []),
-        { id: "till", label: "Till/Paybill" },
-        ...(p.mpesaOffered ? [{ id: "split" as const, label: "Split", disabled: !p.isOnline }] : []),
-      ]
 
   function recordTill() {
     const code = tillCode.trim().toUpperCase()
@@ -141,12 +137,12 @@ export function PaymentSheet(p: PaymentSheetProps) {
       ) : null}
 
       {methods.length > 1 ? <MethodTabs methods={methods} value={method} onChange={setMethod} /> : null}
-      {!OFFLINE_EDITION && p.mpesaOffered && !p.isOnline ? (
+      {!OFFLINE_EDITION && p.accepted.mpesa && p.mpesaOffered && !p.isOnline ? (
         <Text variant="caption" tone="warning">
           M-Pesa prompts and Split need internet — use Till/Paybill for M-Pesa paid to the shop.
         </Text>
       ) : null}
-      {!OFFLINE_EDITION && !p.mpesaOffered && p.mpesaNote ? (
+      {!OFFLINE_EDITION && p.accepted.mpesa && !p.mpesaOffered && p.mpesaNote ? (
         <Text variant="caption" tone="secondary">
           {p.mpesaNote}
         </Text>
@@ -156,6 +152,37 @@ export function PaymentSheet(p: PaymentSheetProps) {
       {method === "cash" ? (
         <Animated.View key="cash" entering={m.fadeIn} exiting={m.fadeOut}>
           <CashEntry total={total} tender={tender} onTender={setTender} label="Cash received" />
+        </Animated.View>
+      ) : null}
+
+      {method === "card" ? (
+        <Animated.View key="card" entering={m.fadeIn} exiting={m.fadeOut} style={styles.section}>
+          <Text variant="body">
+            Charge <Text variant="bodyStrong">{formatKES(total)}</Text> on the card terminal, then record it here.
+          </Text>
+          <TextField
+            label="Approval code (optional)"
+            inSheet
+            placeholder="e.g. 042317"
+            autoCapitalize="characters"
+            maxLength={40}
+            value={cardCode}
+            onChangeText={setCardCode}
+            helper="It's on the terminal slip. Only record the payment once the slip prints."
+          />
+          {!rxOk ? (
+            <Text variant="caption" tone="warning" align="center">
+              {RX_HINT}
+            </Text>
+          ) : null}
+          <Button
+            title="Card approved"
+            size="lg"
+            onPress={() => p.onCard(cardCode.trim() || null)}
+            loading={p.committing}
+            disabled={!rxOk || cardCode.trim().length === 1}
+            accessibilityHint={rxOk ? undefined : RX_HINT}
+          />
         </Animated.View>
       ) : null}
 
@@ -211,6 +238,22 @@ export function PaymentSheet(p: PaymentSheetProps) {
 }
 
 type MethodOption = { id: Method; label: string; disabled?: boolean }
+
+/** The tabs this till offers: the owner's accepted methods, where M-Pesa
+ *  prompts and Split also need STK (plan + config) and a connection. */
+function availableMethods(p: Pick<PaymentSheetProps, "accepted" | "mpesaOffered" | "isOnline">): MethodOption[] {
+  if (OFFLINE_EDITION) return [{ id: "cash", label: "Cash" }]
+  const a = p.accepted
+  const list: MethodOption[] = [
+    ...(a.cash ? [{ id: "cash" as const, label: "Cash" }] : []),
+    ...(a.mpesa && p.mpesaOffered ? [{ id: "mpesa" as const, label: "M-Pesa", disabled: !p.isOnline }] : []),
+    ...(a.mpesa ? [{ id: "till" as const, label: "Till/Paybill" }] : []),
+    ...(a.card ? [{ id: "card" as const, label: "Card" }] : []),
+    ...(a.split && p.mpesaOffered ? [{ id: "split" as const, label: "Split", disabled: !p.isOnline }] : []),
+  ]
+  // Five segments on a phone: shorten the longest label so it fits.
+  return list.length >= 5 ? list.map((o) => (o.id === "till" ? { ...o, label: "Till" } : o)) : list
+}
 
 const TABS_PAD = 4
 

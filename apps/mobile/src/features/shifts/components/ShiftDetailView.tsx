@@ -108,7 +108,7 @@ export function ShiftDetailView({ shiftId }: { shiftId: string }) {
           <FigureRow label={`Total (${s.sale_count} ${s.sale_count === 1 ? "sale" : "sales"})`} cents={totalCents} strong />
           <FigureRow label="Cash" cents={cashCents} />
           <FigureRow label="M-Pesa" cents={mpesaCents} />
-          {otherCents > 0 ? <FigureRow label="Card and other" cents={otherCents} /> : null}
+          {otherCents > 0 ? <FigureRow label={s.card_sales != null && kesToCents(s.card_sales) === otherCents ? "Card" : "Card and other"} cents={otherCents} /> : null}
           {splitCents > 0 ? (
             <Text variant="caption" tone="secondary">
               Includes split-payment sales worth {formatKES(splitCents)} — their cash and M-Pesa parts are counted above.

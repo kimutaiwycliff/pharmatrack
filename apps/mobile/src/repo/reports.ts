@@ -1,4 +1,5 @@
 import { and, eq, gte, lte, desc, isNotNull, sql, type SQL } from "drizzle-orm"
+import { localSaleChannels } from "../features/insights/logic/channels"
 import { db } from "../db/database"
 import { sales, saleItems, products, productBatches, staff } from "../db/schema"
 
@@ -72,20 +73,23 @@ export async function getLocalDashboard(branchId: string) {
 
   const todaySales = recentSales.filter((s) => s.createdAt >= todayStart.getTime())
   const todayRevenueCents = todaySales.reduce((sum, s) => sum + s.totalAmountCents, 0)
-  const mpesaCount = todaySales.filter((s) => s.paymentMethod === "mpesa" || s.paymentMethod === "split").length
+  // Share of today's money paid by M-Pesa (a ratio; the dashboard shows it as %).
+  const todayMpesaCents = todaySales.reduce((sum, s) => sum + localSaleChannels(s).mpesa, 0)
 
-  const chartMap = new Map<string, { total: number; cash: number; mpesa: number; transactions: number }>()
+  const chartMap = new Map<string, { total: number; cash: number; mpesa: number; card: number; transactions: number }>()
   for (const s of recentSales) {
     const key = dateKey(s.createdAt)
-    const entry = chartMap.get(key) ?? { total: 0, cash: 0, mpesa: 0, transactions: 0 }
+    const entry = chartMap.get(key) ?? { total: 0, cash: 0, mpesa: 0, card: 0, transactions: 0 }
+    const ch = localSaleChannels(s)
     entry.total += s.totalAmountCents
-    if (s.paymentMethod === "cash") entry.cash += s.totalAmountCents
-    if (s.paymentMethod === "mpesa" || s.paymentMethod === "split") entry.mpesa += s.totalAmountCents
+    entry.cash += ch.cash
+    entry.mpesa += ch.mpesa
+    entry.card += ch.card
     entry.transactions += 1
     chartMap.set(key, entry)
   }
   const chartData = Array.from(chartMap.entries()).map(([date, v]) => ({
-    date, total: v.total / 100, cash: v.cash / 100, mpesa: v.mpesa / 100, transactions: v.transactions,
+    date, total: v.total / 100, cash: v.cash / 100, mpesa: v.mpesa / 100, card: v.card / 100, transactions: v.transactions,
   })).sort((a, b) => a.date.localeCompare(b.date))
 
   const todayItems = todaySales.length > 0 ? await itemsBySale(and(eq(sales.branchId, branchId), gte(sales.createdAt, todayStart.getTime()))) : new Map<string, CostedItem[]>()
@@ -125,7 +129,7 @@ export async function getLocalDashboard(branchId: string) {
       todayRevenue: todayRevenueCents / 100,
       todayTransactions: todaySales.length,
       todayAvgBasket: todaySales.length > 0 ? todayRevenueCents / 100 / todaySales.length : 0,
-      mpesaRate: todaySales.length > 0 ? mpesaCount / todaySales.length : 0,
+      mpesaRate: todayRevenueCents > 0 ? todayMpesaCents / todayRevenueCents : 0,
     },
     chartData, topProducts, recentTransactions,
     alerts: { outOfStock, lowStock, expiring },
@@ -196,11 +200,14 @@ export async function getLocalReport(opts: { type: "sales" | "inventory" | "fina
 
   // sales report
   const totalRevenue = rows.reduce((s, r) => s + r.totalAmountCents, 0)
-  const totalCash = rows.filter((r) => r.paymentMethod === "cash").reduce((s, r) => s + r.totalAmountCents, 0)
-  const totalMpesa = rows.filter((r) => r.paymentMethod === "mpesa").reduce((s, r) => s + r.totalAmountCents, 0)
+  // By channel, split sales included at their real cash/M-Pesa parts.
+  const channels = rows.map(localSaleChannels)
+  const totalCash = channels.reduce((s, c) => s + c.cash, 0)
+  const totalMpesa = channels.reduce((s, c) => s + c.mpesa, 0)
+  const totalCard = channels.reduce((s, c) => s + c.card, 0)
   const totalDiscount = rows.reduce((s, r) => s + r.discountAmountCents, 0)
 
-  const dailyMap = new Map<string, { revenue: number; cash: number; mpesa: number; count: number }>()
+  const dailyMap = new Map<string, { revenue: number; cash: number; mpesa: number; card: number; count: number }>()
   const cashierMap = new Map<string, { revenue: number; count: number }>()
   const productMap = new Map<string, { name: string; qty: number; revenue: number; cost: number }>()
   let totalCostCents = 0
@@ -217,10 +224,12 @@ export async function getLocalReport(opts: { type: "sales" | "inventory" | "fina
 
   for (const s of rows) {
     const dKey = dateKey(s.createdAt)
-    const dEntry = dailyMap.get(dKey) ?? { revenue: 0, cash: 0, mpesa: 0, count: 0 }
+    const dEntry = dailyMap.get(dKey) ?? { revenue: 0, cash: 0, mpesa: 0, card: 0, count: 0 }
+    const ch = localSaleChannels(s)
     dEntry.revenue += s.totalAmountCents
-    if (s.paymentMethod === "cash") dEntry.cash += s.totalAmountCents
-    if (s.paymentMethod === "mpesa") dEntry.mpesa += s.totalAmountCents
+    dEntry.cash += ch.cash
+    dEntry.mpesa += ch.mpesa
+    dEntry.card += ch.card
     dEntry.count += 1
     dailyMap.set(dKey, dEntry)
 
@@ -250,12 +259,12 @@ export async function getLocalReport(opts: { type: "sales" | "inventory" | "fina
 
   return {
     summary: {
-      totalRevenue: totalRevenue / 100, totalCash: totalCash / 100, totalMpesa: totalMpesa / 100,
+      totalRevenue: totalRevenue / 100, totalCash: totalCash / 100, totalMpesa: totalMpesa / 100, totalCard: totalCard / 100,
       totalDiscount: totalDiscount / 100, transactionCount: rows.length,
       totalCost: totalCostCents / 100, totalProfit: (totalRevenue - totalCostCents) / 100,
     },
     dailyChart: Array.from(dailyMap.entries()).map(([date, v]) => ({
-      date, revenue: v.revenue / 100, cash: v.cash / 100, mpesa: v.mpesa / 100, count: v.count,
+      date, revenue: v.revenue / 100, cash: v.cash / 100, mpesa: v.mpesa / 100, card: v.card / 100, count: v.count,
     })).sort((a, b) => a.date.localeCompare(b.date)),
     byCashier: Array.from(cashierMap.entries()).map(([name, v]) => ({ name, revenue: v.revenue / 100, count: v.count })),
     topProducts: Array.from(productMap.entries()).map(([, v]) => ({

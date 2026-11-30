@@ -31,6 +31,7 @@ export function SalesSummary({ report, range, canCost }: { report: SalesReport; 
       : []),
     { key: "cash", label: "Cash", value: kes(summary.totalCash) },
     { key: "mpesa", label: "M-Pesa", value: kes(summary.totalMpesa) },
+    ...((summary.totalCard ?? 0) > 0 ? [{ key: "card", label: "Card", value: kes(summary.totalCard ?? 0) }] : []),
     { key: "discount", label: "Discounts given", value: kes(summary.totalDiscount) },
   ]
 

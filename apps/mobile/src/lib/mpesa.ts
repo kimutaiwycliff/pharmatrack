@@ -1,14 +1,32 @@
 import { apiFetch, REQUEST_TIMEOUT_MS } from "./api-fetch"
 import { env } from "./env"
 import { httpMessage, TIMEOUT_ERROR, userMessage, withTimeout } from "./errors"
+import { kvGetSync, kvSetSync } from "./kv"
+import { DEFAULT_PAYMENT_METHODS, paymentMethodsFrom, type PaymentMethodSettings } from "@pharmatrack/core"
 
 export interface MpesaAvailability {
   available: boolean
   planAllowed: boolean
   configured: boolean
+  /** The ways to pay the owner accepts (Settings → Payments). */
+  methods: PaymentMethodSettings
   /** The check itself failed (no connection, timeout, server error) — worth retrying. */
   failed?: boolean
 }
+
+// The last accepted-methods answer, kept on the phone so an offline till still
+// shows the owner's choice. Before any answer: the defaults (= the old tabs).
+const METHODS_KEY = "payment_methods"
+export function rememberedPaymentMethods(): PaymentMethodSettings {
+  try {
+    const saved = kvGetSync<unknown>(METHODS_KEY)
+    return saved ? paymentMethodsFrom({ payment_methods: saved }) : { ...DEFAULT_PAYMENT_METHODS }
+  } catch {
+    return { ...DEFAULT_PAYMENT_METHODS }
+  }
+}
+const unavailable = (failed: boolean): MpesaAvailability =>
+  ({ available: false, planAllowed: false, configured: false, methods: rememberedPaymentMethods(), ...(failed ? { failed: true } : {}) })
 
 // Mirrors GET /api/mpesa/available (apps/web/app/api/mpesa/available/route.ts)
 // and the web POS's fallback behavior for it (apps/web/app/(pos)/pos/page.tsx's
@@ -20,20 +38,26 @@ export async function fetchMpesaAvailability(): Promise<MpesaAvailability> {
   // ADR-014: no internet at all in the Offline Edition build, so STK push is
   // never possible — same shape the online app already treats as "not
   // available" (Cash-only POS), just skipping the doomed network call.
-  if (env.EXPO_PUBLIC_OFFLINE_MODE) return { available: false, planAllowed: false, configured: false }
+  if (env.EXPO_PUBLIC_OFFLINE_MODE) return unavailable(false)
   try {
     // apiFetch limits the wait for headers; the body read is limited too.
     const res = await apiFetch("/api/mpesa/available")
-    if (!res.ok) return { available: false, planAllowed: false, configured: false, failed: true }
-    const body = (await withTimeout(res.json() as Promise<unknown>, REQUEST_TIMEOUT_MS).catch(() => null)) as Partial<MpesaAvailability> | null
-    if (!body) return { available: false, planAllowed: false, configured: false, failed: true }
+    if (!res.ok) return unavailable(true)
+    const body = (await withTimeout(res.json() as Promise<unknown>, REQUEST_TIMEOUT_MS).catch(() => null)) as (Partial<Omit<MpesaAvailability, "methods">> & { methods?: unknown }) | null
+    if (!body) return unavailable(true)
+    // Older servers send no `methods`: keep what we had (or the defaults).
+    const methods = body.methods ? paymentMethodsFrom({ payment_methods: body.methods }) : rememberedPaymentMethods()
+    if (body.methods) {
+      try { kvSetSync(METHODS_KEY, methods) } catch { /* storage full etc. — still sell */ }
+    }
     return {
-      available: !!body?.available,
-      planAllowed: !!body?.planAllowed,
-      configured: !!body?.configured,
+      available: !!body.available,
+      planAllowed: !!body.planAllowed,
+      configured: !!body.configured,
+      methods,
     }
   } catch {
-    return { available: false, planAllowed: false, configured: false, failed: true }
+    return unavailable(true)
   }
 }
 
