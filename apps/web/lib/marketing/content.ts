@@ -25,7 +25,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Does it really work offline?",
-    a: "Yes — for the whole trading day. Each till keeps your branch's products, prices and its share of the stock on the device, so search, scanning and selling all work with no internet from opening to closing. Sales send themselves when the connection returns (each one only once); a till just needs to connect once before midnight, and a manager can extend that to noon the next day.",
+    a: "Yes — for the whole trading day. Each till keeps your branch's products, prices and stock on the device, so search, scanning and selling all work with no internet from opening to closing. Sales send themselves when the connection returns (each one only once); a till just needs to connect once before midnight, and a manager can extend that to noon the next day.",
   },
   {
     q: "What devices does it run on?",

@@ -23,7 +23,7 @@ export class AllowanceError extends Error {
     public available: number,
     public wanted: number,
   ) {
-    super(available > 0 ? `Only ${available} of ${productName} left on this computer` : `${productName}: none left on this computer`)
+    super(available > 0 ? `Only ${available} of ${productName} in stock` : `${productName} is out of stock`)
     this.name = "AllowanceError"
   }
 }

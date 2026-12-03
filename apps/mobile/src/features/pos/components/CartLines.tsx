@@ -5,7 +5,6 @@ import { StyleSheet, View } from "react-native"
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable"
 import Animated from "react-native-reanimated"
 import { Button, Chip, EmptyState, IconButton, Money, NumericKeypad, PressableScale, QuantityStepper, Sheet, Text } from "../../../components"
-import { env } from "../../../lib/env"
 import { haptics } from "../../../lib/haptics"
 import { keypadNumber } from "../../../lib/keypad"
 import { useMotion } from "../../../lib/motion"
@@ -19,7 +18,6 @@ import { baseQtyInCart, lineCap, lineKey, lineTotals, remainingFor, sellPriceCen
 import { sellByAmount } from "../logic/sellByAmount"
 import { ClinicalBadges } from "./ProductParts"
 
-const OFFLINE_EDITION = env.EXPO_PUBLIC_OFFLINE_MODE
 const LOW_LEFT = 5
 
 type EditMode = "unit" | "amount" | "discount"
@@ -195,8 +193,8 @@ const CartLine = memo(function CartLine({ line, left, cap, discountAllowed, onEd
         {left <= LOW_LEFT ? (
           <Text variant="caption" tone={left === 0 ? "danger" : "warning"} accessibilityLiveRegion="polite">
             {left === 0
-              ? OFFLINE_EDITION ? "No more in stock" : "No more left on this device"
-              : OFFLINE_EDITION ? `Only ${left} more ${line.baseUnit}${left === 1 ? "" : "s"} in stock` : `Only ${left} more ${line.baseUnit}${left === 1 ? "" : "s"} left on this device`}
+              ? "No more in stock"
+              : `Only ${left} more ${line.baseUnit}${left === 1 ? "" : "s"} in stock`}
           </Text>
         ) : null}
       </View>

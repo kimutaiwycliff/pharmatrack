@@ -6,7 +6,6 @@ import { toast } from "sonner"
 import Link from "next/link"
 import { Smartphone, Tablet, Monitor, Loader2, ShieldOff, AlertTriangle, CheckCircle2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { useConfirm } from "@/components/ui/confirm-dialog"
 import { ThisComputerCard } from "@/components/till/ThisComputerCard"
 import { DeviceLockCard } from "@/components/settings/DeviceLockCard"
@@ -15,13 +14,13 @@ import { DEVICE_USES, deviceUseOf, type DeviceUse } from "@pharmatrack/core"
 
 interface DeviceRow {
   id: string; name: string; code: string; branch_name: string | null; platform: string | null; app_version: string | null
-  allocation_percent: number | null; last_seen_at: string | null; last_sync_at: string | null; revoked_at: string | null
+  last_seen_at: string | null; last_sync_at: string | null; revoked_at: string | null
   purpose: "till" | "office"
   /** all | selling | back_office (ADR-018 part 2) */
   access?: string
   /** End of a temporary approval (null = until removed). */
   approved_until?: string | null
-  created_at: string; units_held: number; open_issues: number
+  created_at: string; open_issues: number
 }
 
 const ago = (iso: string | null) => {
@@ -43,8 +42,6 @@ export function DevicesPanel() {
   const [now] = useState(() => Date.now())
   const qc = useQueryClient()
   const confirm = useConfirm()
-  const [editing, setEditing] = useState<string | null>(null)
-  const [share, setShare] = useState("")
   const thisDeviceId = useTillStore((s) => (s.registered ? s.device?.id : null))
   const { data, isLoading } = useQuery<{ devices: DeviceRow[] }>({
     queryKey: ["devices"],
@@ -70,7 +67,6 @@ export function DevicesPanel() {
     const json = (await res.json()) as { error?: string }
     if (!res.ok) { toast.error(json.error ?? "Failed"); return }
     toast.success(ok)
-    setEditing(null)
     void qc.invalidateQueries({ queryKey: ["devices"] })
   }
 
@@ -91,8 +87,8 @@ export function DevicesPanel() {
       <div>
         <h2 className="text-base font-bold">Devices</h2>
         <p className="text-sm text-[var(--pt-text-secondary)] mt-0.5">
-          Phones, tablets and computers registered here can sell offline all day. Each gets its own share of branch stock,
-          so devices can never sell more than you have, and must sync before midnight. To add a phone, sign in on it as an
+          Phones, tablets and computers registered here can sell offline all day. They all sell from the same branch
+          stock and must sync before midnight; anything sold twice while offline shows up in Sync issues for a recount. To add a phone, sign in on it as an
           owner or manager and tap <span className="font-semibold">Register this device</span>; to add a computer, use the
           card below on that computer.
         </p>
@@ -146,7 +142,6 @@ export function DevicesPanel() {
                       <span className={today ? "text-[var(--pt-green-600)] font-semibold" : "text-amber-700 dark:text-amber-300 font-semibold"}>
                         {ago(d.last_sync_at)}
                       </span>
-                      {" "}· holding {d.units_held.toLocaleString()} units
                       {d.app_version ? ` · v${d.app_version}` : ""}
                     </p>
                     <p className="text-xs mt-1 flex items-center gap-1 text-[var(--pt-text-tertiary)]">
@@ -165,22 +160,6 @@ export function DevicesPanel() {
                   </select>
                   <Button variant="ghost" size="sm" className="gap-1.5 text-[var(--pt-red)]" onClick={() => revoke(d)}><ShieldOff size={14} /> Remove</Button>
                 </div>
-                {d.purpose !== "office" && <div className="mt-3 ml-12 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-[var(--pt-text-secondary)]">Stock share:</span>
-                  {editing === d.id ? (
-                    <>
-                      <Input type="number" min={0} max={100} value={share} onChange={(e) => setShare(e.target.value)} placeholder="%" className="h-8 w-20" autoFocus />
-                      <Button size="sm" onClick={() => patch(d.id, { allocation_percent: share === "" ? null : Number(share) }, "Stock share updated — applies at its next sync")}>Save</Button>
-                      <Button size="sm" variant="outline" onClick={() => patch(d.id, { allocation_percent: null }, "Back to automatic")}>Automatic</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
-                    </>
-                  ) : (
-                    <button onClick={() => { setEditing(d.id); setShare(d.allocation_percent == null ? "" : String(d.allocation_percent)) }}
-                      className="font-semibold text-[var(--pt-green-600)] hover:underline">
-                      {d.allocation_percent == null ? "Automatic (by recent sales)" : `${d.allocation_percent}% fixed`}
-                    </button>
-                  )}
-                </div>}
               </div>
             )
           })}

@@ -1,5 +1,5 @@
 # ADR-023 — One shared stock pool for all tills
-**Status:** Accepted (2026-12-03). Step 1 (server) done; steps 2–3 to follow.
+**Status:** Accepted (2026-12-03). Steps 1–3 built; Android picks up steps 2–3 by OTA.
 **Supersedes:** the per-device stock share of the offline sync design
 (Android R1, ADR-016 "same per-device stock share"). Everything else in
 those designs stays.
@@ -47,16 +47,39 @@ rule "never sell more than stock, even offline".
   OTA** for the fix.
 - The `device_stock_allocation` table and wire format stay for compatibility.
 
-### Step 2 — freshness
-Idle tills poll every 5 minutes today; make that about 60 s while the POS is
-open. When an online cart takes the last units a till knows of, check live
-before refusing.
+### Step 2 — freshness (built)
+- **Migration 049:** `product.stock_changed_at` is bumped by a trigger on any
+  `product_batch` change. The product `updated_at` trigger ignores that bump,
+  so product rows aren't re-sent after every sale.
+- **`/api/sync/pull?pool=1`:** no allowance for the till; from a cursor, only
+  products whose stock changed (`stock_mode: "changes"`). `full_stock=1`
+  returns the whole list. Tills ask for it at start-up and every 30 minutes,
+  in case a slow transaction committed behind their cursor. Measured locally:
+  1 stock row instead of 3,464.
+- **`/api/sync/stock?ids=…`:** live pool stock (stock − order holds). An online
+  till about to refuse a sale checks it and replaces its local figure. This
+  replaces the allowance top-up.
+- **Tills** (web/desktop, Android) send `pool=1`, sell from local stock alone
+  (`sellableQty` ignores allowances) and poll every 60 s (was 5 min) through
+  the quiet-till gate, so a sync never interrupts a sale.
 
-### Step 3 — clean-up
-Wording "left in stock" instead of "left on this device"; remove the "Stock
-share" control and the "held" figure from Settings → Devices; update the
-Android oversell help text (OTA); drop `device.allocation_percent` and,
-eventually, the allowance table.
+### Step 3 — clean-up (built)
+- **Wording:** "in stock" / "out of stock" instead of "left on this
+  device/computer"; offline refusals say "as of the last sync".
+- **Settings → Devices:** the "Stock share" control and "holding N units" are
+  gone, and the API no longer reads or writes `allocation_percent`.
+- **Help and site copy:** the oversell help text (web and Android), the device
+  setup text, and the landing page, FAQ and blog no longer promise "its share
+  of the stock / never sells more than you have".
+- **Kept for now:** the `device.allocation_percent` column and the
+  `device_stock_allocation` table. Old Android bundles still use them until
+  the OTA reaches every phone. Drop them in a later migration.
+
+### Rollout
+1. **Deploy (migration 049).** Every till stops refusing because of other
+   tills straight away (step 1). Web and desktop tills get steps 2–3.
+2. **Publish the Android OTA** (JS only, runtime 1.3.0) so phones get pool
+   pulls, 60-second freshness and the new wording.
 
 ## Consequences
 - No more refusals caused by another till holding stock.
@@ -64,5 +87,5 @@ eventually, the allowance table.
   record the sale; the second upload raises an oversell issue for a recount.
 - Offline, a till may show stock another till has already sold; the cashier
   finds the shelf empty.
-- Settings → Devices still shows a stock share and "held" units until step 3.
-  Both are now meaningless; the share setting is ignored.
+- Phones still on the old bundle keep downloading the full stock list every
+  5 minutes and selling from a whole-pool allowance until they take the OTA.

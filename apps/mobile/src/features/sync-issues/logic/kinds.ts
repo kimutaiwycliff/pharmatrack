@@ -43,7 +43,7 @@ export const ISSUE_KINDS: Record<string, IssueKindInfo> = {
     label: "Sold more than the shelf",
     icon: "cube-outline",
     tone: "danger",
-    help: "Stock was removed on the web (e.g. a write-off) while the device was offline and had already sold it. Recount and adjust.",
+    help: "While this till was offline, the same stock was also sold on another till or removed (e.g. a write-off), so the count says more was sold than there was. Count the shelf and adjust.",
     describe: (i) => `${String(i.details.product_name ?? i.product_name ?? "Item")}: ${String(i.details.unbacked)} of ${String(i.details.sold)} sold with no stock left`,
   },
   price_mismatch: {
