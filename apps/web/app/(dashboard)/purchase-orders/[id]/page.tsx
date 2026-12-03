@@ -14,12 +14,13 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { useConfirm } from "@/components/ui/confirm-dialog"
 import { PoStatusBadge } from "@/components/purchasing/PoStatusBadge"
 import { ReceiveDeliveryPanel } from "@/components/purchasing/ReceiveDeliveryPanel"
+import { OrderInvoices, type OrderInvoice } from "@/components/purchasing/OrderInvoices"
 import { useCan } from "@/lib/store/sessionStore"
 import { formatKES } from "@/lib/store/cartStore"
 import type { PurchaseOrderDetail } from "@/lib/purchasing/load"
 import type { PoPdfOrg } from "@/components/purchasing/PurchaseOrderPDF"
 
-type Detail = { order: PurchaseOrderDetail; org: PoPdfOrg }
+type Detail = { order: PurchaseOrderDetail; org: PoPdfOrg; invoices: OrderInvoice[] }
 
 const day = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "numeric", month: "short", year: "numeric" }) : "—"
@@ -280,6 +281,13 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
               </div>
             </div>
           </div>
+
+          <OrderInvoices
+            invoiceNumber={order.invoice_number}
+            invoices={data.invoices ?? []}
+            canEdit={canManage && order.status !== "received" && order.status !== "cancelled"}
+            onSave={(invoice_number) => patch({ invoice_number }, "invoice", "Invoice number saved")}
+          />
 
           {order.notes && <p className="mt-4 text-sm bg-[var(--pt-muted)] rounded-xl px-4 py-3 whitespace-pre-line">{order.notes}</p>}
         </>

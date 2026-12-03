@@ -29,6 +29,7 @@ async function cleanup() {
     await admin.delete(s.device_request).where(eq(s.device_request.organization_id, orgId))
     await admin.delete(s.device).where(eq(s.device.organization_id, orgId))
     await admin.delete(s.stock_count).where(eq(s.stock_count.organization_id, orgId))
+    await admin.delete(s.supplier_invoice).where(eq(s.supplier_invoice.organization_id, orgId))
     await admin.delete(s.purchase_order).where(eq(s.purchase_order.organization_id, orgId))
     await admin.delete(s.role_permission).where(eq(s.role_permission.organization_id, orgId))
     await admin.delete(s.sale).where(eq(s.sale.organization_id, orgId))
@@ -49,6 +50,9 @@ async function seed(orgId: string, tag: string) {
   await admin.insert(s.product_batch).values({ organization_id: orgId, product_id: p.id, branch_id: b.id, batch_number: `${tag}-B1`, expiry_date: "2027-06-30", quantity_received: 10, quantity_remaining: 10 })
   const [po] = await admin.insert(s.purchase_order).values({ organization_id: orgId, branch_id: b.id, po_number: `PO-${tag}` }).returning()
   await admin.insert(s.purchase_order_item).values({ purchase_order_id: po.id, product_id: p.id, product_name: p.name, quantity_ordered: 3 })
+  // ADR-025 supplier invoice + one line.
+  const [si] = await admin.insert(s.supplier_invoice).values({ organization_id: orgId, branch_id: b.id, purchase_order_id: po.id, invoice_number: `INV-${tag}`, invoice_date: "2026-12-01", line_count: 1 }).returning()
+  await admin.insert(s.supplier_invoice_item).values({ organization_id: orgId, invoice_id: si.id, product_id: p.id, product_name: p.name, batch_number: `${tag}-B1`, expiry_date: "2027-06-30", packs: 1, quantity: 10 })
   const [dev] = await admin.insert(s.device).values({ organization_id: orgId, branch_id: b.id, name: `${tag}-tablet`, device_code: "D01", token_hash: `hash-${tag}` }).returning()
   await admin.insert(s.device_stock_allocation).values({ device_id: dev.id, product_id: p.id, quantity: 5, reserved_until: new Date(Date.now() + 3_600_000) })
   await admin.insert(s.sync_issue).values({ organization_id: orgId, branch_id: b.id, device_id: dev.id, kind: "late_sync", details: { tag } })
@@ -103,6 +107,7 @@ async function run() {
     ["mpesa_stk_request", s.mpesa_stk_request],
     ["org_addon", s.org_addon], ["counter_order", s.counter_order], ["counter_order_item", s.counter_order_item],
     ["product_batch", s.product_batch], ["stock_movement", s.stock_movement],
+    ["supplier_invoice", s.supplier_invoice], ["supplier_invoice_item", s.supplier_invoice_item],
   ]
 
   // Each org sees only its own rows on each table.
@@ -132,6 +137,22 @@ async function run() {
         bad(`stock_movement: app role could ${verb} history`)
       } catch {
         ok(`stock_movement: app role can't ${verb} history`)
+      }
+    }
+  }
+
+  // supplier_invoice_item rows are what went into stock: the app can't rewrite or remove them (ADR-025).
+  {
+    const [line] = await admin.select().from(s.supplier_invoice_item).where(eq(s.supplier_invoice_item.organization_id, T1)).limit(1)
+    for (const [verb, run] of [
+      ["update", (db: any) => db.update(s.supplier_invoice_item).set({ packs: 99 }).where(eq(s.supplier_invoice_item.id, line.id))],
+      ["delete", (db: any) => db.delete(s.supplier_invoice_item).where(eq(s.supplier_invoice_item.id, line.id))],
+    ] as Array<[string, (db: any) => Promise<unknown>]>) {
+      try {
+        await withTenant(T1, run)
+        bad(`supplier_invoice_item: app role could ${verb} a received line`)
+      } catch {
+        ok(`supplier_invoice_item: app role can't ${verb} a received line`)
       }
     }
   }

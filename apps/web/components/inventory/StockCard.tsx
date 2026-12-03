@@ -69,6 +69,9 @@ function Source({ m, onSale }: { m: MovementRow; onSale: (id: string) => void })
       </button>
     )
   }
+  if (m.source_type === "supplier_invoice" && m.source_id) {
+    return <Link href={`/purchase-orders/invoices/${m.source_id}`} className="font-medium text-[var(--pt-green-700)] hover:underline">Invoice {ref ?? ""}</Link>
+  }
   if (m.source_type === "purchase_order" && m.source_id) {
     return <Link href={`/purchase-orders/${m.source_id}`} className="font-medium text-[var(--pt-green-700)] hover:underline">{ref ?? "Purchase order"}</Link>
   }

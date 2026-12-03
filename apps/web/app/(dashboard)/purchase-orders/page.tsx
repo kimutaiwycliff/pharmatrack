@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { ClipboardCheck, Sparkles, Truck, ChevronRight } from "lucide-react"
+import { ClipboardCheck, Sparkles, Truck, ChevronRight, PackagePlus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PoStatusBadge } from "@/components/purchasing/PoStatusBadge"
 import { useBranchScope } from "@/lib/hooks/useBranchScope"
@@ -12,6 +12,13 @@ import { useCan } from "@/lib/store/sessionStore"
 import { formatKES } from "@/lib/store/cartStore"
 import type { PurchaseOrderDTO } from "@/lib/purchasing/serialize"
 import { LoadError } from "@/components/LoadError"
+import { InvoicesList } from "@/components/purchasing/InvoicesList"
+import { useUrlParams } from "@/lib/hooks/useUrlParams"
+
+const TABS = [
+  { key: "orders", label: "Orders" },
+  { key: "invoices", label: "Supplier invoices" },
+] as const
 
 const FILTERS = [
   { key: "open", label: "Open" },
@@ -30,11 +37,15 @@ export default function PurchaseOrdersPage() {
   const router = useRouter()
   const { branchId, ready, isAll } = useBranchScope()
   const canManage = useCan("purchasing.manage")
+  const canReceive = useCan("stock.receive")
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("open")
+  // Tab + invoice filters live in the URL so an invoice search can be shared.
+  const [params, setParams] = useUrlParams({ tab: "orders", q: "", from: "", to: "", flagged: "" })
+  const tab = params.tab === "invoices" ? "invoices" : "orders"
 
   const { data, isLoading, isLoadingError, refetch } = useQuery<{ orders: PurchaseOrderDTO[] }>({
     queryKey: ["purchase-orders", branchId, filter],
-    enabled: ready,
+    enabled: ready && tab === "orders",
     queryFn: async () => {
       const qs = new URLSearchParams({ status: filter, ...(branchId ? { branch_id: branchId } : {}) })
       const res = await fetch(`/api/purchase-orders?${qs}`)
@@ -48,18 +59,50 @@ export default function PurchaseOrdersPage() {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Purchase orders</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Purchases</h1>
           <p className="text-sm text-[var(--pt-text-secondary)] mt-0.5">
-            Plan restocks, send orders to suppliers and check deliveries in.
+            Plan restocks, send orders to suppliers, and keep every supplier invoice that came in.
           </p>
         </div>
-        {canManage && (
-          <Button onClick={() => router.push("/purchase-orders/new")} className="gap-2">
-            <Sparkles size={15} /> Restock planner
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {canReceive && (
+            <Button variant="outline" onClick={() => router.push("/inventory/receive")} className="gap-2">
+              <PackagePlus size={15} /> Receive without an order
+            </Button>
+          )}
+          {canManage && (
+            <Button onClick={() => router.push("/purchase-orders/new")} className="gap-2">
+              <Sparkles size={15} /> Restock planner
+            </Button>
+          )}
+        </div>
       </div>
 
+      <div role="tablist" aria-label="Purchases" className="flex gap-5 border-b border-[var(--pt-border)] mb-4">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setParams({ tab: t.key })}
+            className={`-mb-px pb-2.5 text-sm font-semibold border-b-2 transition-colors ${tab === t.key
+              ? "border-[var(--pt-green)] text-[var(--pt-text)]"
+              : "border-transparent text-[var(--pt-text-secondary)] hover:text-[var(--pt-text)]"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "invoices" ? (
+        <InvoicesList
+          branchId={branchId}
+          ready={ready}
+          showBranch={isAll}
+          params={{ q: params.q, from: params.from, to: params.to, flagged: params.flagged }}
+          setParams={setParams}
+        />
+      ) : (<>
       <div className="flex gap-1 mb-4 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
         {FILTERS.map((f) => (
           <button
@@ -112,7 +155,8 @@ export default function PurchaseOrdersPage() {
                   <PoStatusBadge status={o.status} />
                 </div>
                 <p className="text-xs text-[var(--pt-text-secondary)] mt-0.5 truncate">
-                  <span className="font-mono">{o.po_number}</span> · {o.item_count} item{o.item_count === 1 ? "" : "s"}
+                  <span className="font-mono">{o.po_number}</span>
+                  {o.invoice_number ? <> · inv <span className="font-mono">{o.invoice_number}</span></> : null} · {o.item_count} item{o.item_count === 1 ? "" : "s"}
                   {isAll && o.branch_name ? ` · ${o.branch_name}` : ""} · created {day(o.created_at)}
                   {o.expected_date && o.status !== "received" ? ` · due ${day(o.expected_date)}` : ""}
                 </p>
@@ -123,6 +167,7 @@ export default function PurchaseOrdersPage() {
           ))}
         </div>
       )}
+      </>)}
     </div>
   )
 }

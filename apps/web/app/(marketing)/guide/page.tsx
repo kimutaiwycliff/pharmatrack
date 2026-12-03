@@ -95,11 +95,12 @@ const CHAPTERS: Chapter[] = [
     id: "receiving", num: "05", title: "Receive real stock",
     intro: "Loading the catalogue only creates products — zero units on the shelf. Stock arrives through **Stock Receive**, batch by batch, exactly the way a delivery note works.",
     steps: [
-      "Open **Stock Receive**. Scan the barcode on the box, or search the product by name.",
+      "Open **Stock Receive**. Pick the supplier and type the **invoice number** and date from their invoice (add the invoice total too, and PharmaTrack checks it against the items).",
+      "Scan the barcode on the box, or search the product by name.",
       "A GS1 DataMatrix (the small square barcode) auto-fills batch number and expiry date. A plain barcode only gives you the product — type the rest in.",
       "Enter the batch number, expiry date, quantity, and what you paid per pack.",
       "Click **Add to receiving list** and repeat for the rest of the delivery.",
-      "Click **Post Receiving** once — every batch lands in stock together.",
+      "Click **Save invoice & add to stock** once. Every batch lands in stock together, and the invoice is kept under **Purchases & invoices** so you can trace any unit back to it.",
     ],
     tip: { kind: "tip", text: "PharmaTrack always sells the earliest-expiring batch first (FEFO) — you never have to think about which batch a sale should come from. It's handled automatically at the till." },
     shots: [

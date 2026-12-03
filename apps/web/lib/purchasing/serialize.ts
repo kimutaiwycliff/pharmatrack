@@ -31,6 +31,7 @@ export interface PurchaseOrderDTO {
   supplier_email: string | null
   expected_date: string | null
   notes: string | null
+  invoice_number: string | null
   created_at: string
   sent_at: string | null
   received_at: string | null
@@ -86,6 +87,7 @@ export function serializePo(
     supplier_email: extra.supplier_email ?? null,
     expected_date: row.expected_date,
     notes: row.notes,
+    invoice_number: row.invoice_number,
     created_at: row.created_at.toISOString(),
     sent_at: row.sent_at?.toISOString() ?? null,
     received_at: row.received_at?.toISOString() ?? null,
