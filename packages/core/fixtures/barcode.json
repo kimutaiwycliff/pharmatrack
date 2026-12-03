@@ -1,0 +1,142 @@
+{
+  "normalizeGTIN": [
+    {
+      "input": "06001234567890",
+      "expected": "6001234567890"
+    },
+    {
+      "input": "16001234567890",
+      "expected": "16001234567890"
+    },
+    {
+      "input": "6001234567890",
+      "expected": "6001234567890"
+    },
+    {
+      "input": "12345678",
+      "expected": "12345678"
+    }
+  ],
+  "parseBarcode": [
+    {
+      "input": "6001234567890",
+      "expected": {
+        "type": "EAN13",
+        "gtin": "6001234567890",
+        "batchNumber": null,
+        "expiryDate": null,
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "12345670",
+      "expected": {
+        "type": "EAN8",
+        "gtin": "12345670",
+        "batchNumber": null,
+        "expiryDate": null,
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "ABC-123",
+      "expected": {
+        "type": "CODE39",
+        "gtin": null,
+        "batchNumber": null,
+        "expiryDate": null,
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "abc123",
+      "expected": {
+        "type": "CODE128",
+        "gtin": null,
+        "batchNumber": null,
+        "expiryDate": null,
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "]d201061234567890121727113010LOT7A",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": "LOT7A",
+        "expiryDate": "2027-11-30",
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "]d20106123456789012\u001d10LOT7A\u001d17271130",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": "LOT7A",
+        "expiryDate": "2027-11-30",
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "010612345678901210LOT7A\u001d17271100",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": "LOT7A",
+        "expiryDate": "2027-11-30",
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "0106123456789012172711301 0LOT",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": null,
+        "expiryDate": "2027-11-30",
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "010612345678901210LOT7A17271130",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": "LOT7A",
+        "expiryDate": "2027-11-30",
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "010612345678901210LOT7A",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": "LOT7A",
+        "expiryDate": null,
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "0106123456789012172812002112345",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": null,
+        "expiryDate": "2028-12-31",
+        "serialNumber": "12345"
+      }
+    },
+    {
+      "input": "]C10106123456789012",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": null,
+        "expiryDate": null,
+        "serialNumber": null
+      }
+    }
+  ]
+}

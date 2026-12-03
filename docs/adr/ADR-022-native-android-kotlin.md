@@ -276,6 +276,39 @@ Also:
 - `docs/android-testing.md`: the parity checklist above as the device test
   script (with the existing `docs/hardware-testing.md` for printers).
 
+## Phase 0 findings (2026-12-03)
+
+- **Live app:** `co.ke.pharmatrack.mobile`, versionCode **29**, versionName
+  1.3.0, targetSdk 36, signing certificate SHA-256
+  `dfa0c04a32e3d49b5af9e3fe843019654156180c6f1094e641fac2a6b13d0b8a`.
+  Native builds start at versionCode 100.
+- **Toolchain pinned:** Gradle 9.8.2, AGP 9.4.1 (built-in Kotlin), Kotlin
+  2.4.21, Compose BOM 2026.12.00, Navigation 3 1.2.2 (stable, so we use it),
+  CameraX 1.7.0, ML Kit barcode 17.3.0, OkHttp 5.5.1. compileSdk 37.2 (current
+  AndroidX requires it), targetSdk 36 (unchanged), minSdk 24.
+- **Size, measured:** the spike (Compose + Material 3, CameraX, bundled ML Kit,
+  OkHttp, kotlinx.serialization) is **7.0 MB** as one universal arm64 + armv7
+  APK with compressed native libraries (11.4 MB uncompressed; split per-ABI
+  APKs would be 5.2 / 4.9 MB). ML Kit's native library is most of it (4.9 MB
+  arm64 + 3.2 MB armv7 uncompressed); the rest of the stack is ~3.5 MB. Room,
+  WorkManager, Hilt, Coil and Sentry will add an estimated 1.5–2.5 MB, so
+  **expect ~9 MB at parity**. Decision: universal APK, `useLegacyPackaging`.
+- **Old data is readable in principle:** expo-sqlite keeps
+  `filesDir/SQLite/pharmatrack.db` (WAL). expo-secure-store keeps
+  SharedPreferences `SecureStore`, key `key_v1-<name>`, JSON `{ct, iv, tlen,
+  scheme:"aes", usesKeystoreSuffix}`, AES-256-GCM key in AndroidKeyStore at
+  `AES/GCM/NoPadding:key_v1[:keystoreUnauthenticated]`. Reader:
+  `apps/android/.../legacy/`. It reads a copy, never the original. Still needs
+  confirming on a phone (an Android emulator can stand in only if 1.3.0 is
+  installed on it signed with the real key).
+- **Shared fixtures work:** `packages/core/scripts/export-fixtures.ts` →
+  `packages/core/fixtures/{money,phone,barcode}.json` (84 cases). Kotlin
+  `Money` and `Phone` match all 68 money/phone cases. A deliberate rounding
+  bug fails 3 of 22 `toCents` cases. GS1 is ported in Phase 1 against
+  `barcode.json`.
+- **Open:** the keystore download from EAS needs the owner. Then: signed
+  build, cert check, on-phone upgrade check (apps/android/README.md).
+
 ## Phases
 
 Each phase ends with a **Definition of Done** on a physical phone, not only in
