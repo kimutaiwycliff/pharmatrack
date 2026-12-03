@@ -27,3 +27,30 @@ export function normalizeKePhone(raw: string | null | undefined): string {
   }
   return "+" + s
 }
+
+/**
+ * A real Kenyan mobile number: after normalizing, `+254` then 7 or 1 then
+ * eight digits (Safaricom, Airtel, Telkom: 07xx / 01xx). Used where a number
+ * must be reachable, e.g. a credit customer (ADR-026). Wrong length, landlines
+ * and foreign numbers fail.
+ */
+export function isValidKeMobile(raw: string | null | undefined): boolean {
+  return /^\+254[17]\d{8}$/.test(normalizeKePhone(raw))
+}
+
+/** Why a number isn't a usable Kenyan mobile, or null when it is. */
+export function keMobileError(raw: string | null | undefined): string | null {
+  const s = String(raw ?? "").replace(/[\s\-()]/g, "")
+  if (!s) return "Enter the customer's phone number"
+  if (!/^\+?\d+$/.test(s)) return "Use digits only, e.g. 0712 345 678"
+  if (isValidKeMobile(s)) return null
+  const bare = s.replace(/^\+/, "")
+  if (bare.startsWith("0") && bare.length !== 10) {
+    return `A number starting with 0 has 10 digits; this has ${bare.length}`
+  }
+  const digits = normalizeKePhone(s).slice(1)
+  if (digits.startsWith("254") && digits.length !== 12) {
+    return `That number has ${digits.length - 3} digits after 254; a Kenyan mobile has 9 (e.g. 0712 345 678)`
+  }
+  return "Enter a Kenyan mobile number: 07… or 01… with 10 digits, or +254…"
+}

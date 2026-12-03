@@ -33,6 +33,7 @@ interface SalesReport {
     totalMpesa: number
     /** Absent from servers older than the payment-channel fix. */
     totalCard?: number
+    totalCredit?: number
     totalUnallocated?: number
     totalSplit: number
     totalDiscount: number
@@ -40,14 +41,14 @@ interface SalesReport {
     totalCost: number
     totalProfit: number
   }
-  dailyChart: Array<{ date: string; revenue: number; cash: number; mpesa: number; card?: number; unallocated?: number; count: number }>
+  dailyChart: Array<{ date: string; revenue: number; cash: number; mpesa: number; card?: number; credit?: number; unallocated?: number; count: number }>
   byCashier: Array<{ name: string; revenue: number; count: number }>
   topProducts: Array<{ name: string; qty: number; revenue: number; cost: number; profit: number; margin: number | null }>
   transactions: Array<{
     id: string; receipt_number: string; created_at: string
     payment_method: string; total_amount: number; discount_amount: number
     cashier: string; branch: string; item_count: number
-    paid_cash?: number; paid_mpesa?: number; paid_card?: number
+    paid_cash?: number; paid_mpesa?: number; paid_card?: number; on_credit?: number
     /** Cashier-station pharmacies only: who served at the order desk. */
     sold_by?: string
   }>
@@ -151,6 +152,7 @@ function SalesTab({ from, to, branchId }: { from: string; to: string; branchId: 
   const maxRevenue = Math.max(...(topProducts.map(p => p.revenue)), 1)
   const hasCard = dailyChart.some((d) => (d.card ?? 0) > 0)
   const hasUnallocated = dailyChart.some((d) => (d.unallocated ?? 0) > 0)
+  const hasCredit = dailyChart.some((d) => (d.credit ?? 0) > 0)
 
   return (
     <div className="space-y-6">
@@ -167,7 +169,7 @@ function SalesTab({ from, to, branchId }: { from: string; to: string; branchId: 
       </div>
 
       {/* Where the money came in — real split amounts, card included */}
-      <PaymentMix values={{ cash: summary.totalCash, mpesa: summary.totalMpesa, card: summary.totalCard, unallocated: summary.totalUnallocated }} />
+      <PaymentMix values={{ cash: summary.totalCash, mpesa: summary.totalMpesa, card: summary.totalCard, credit: summary.totalCredit, unallocated: summary.totalUnallocated }} />
 
       {/* Daily chart */}
       {dailyChart.length > 0 && (
@@ -195,6 +197,7 @@ function SalesTab({ from, to, branchId }: { from: string; to: string; branchId: 
               <Bar dataKey="cash" name={CHANNEL_META.cash.label} fill={CHANNEL_META.cash.color} stackId="a" />
               <Bar dataKey="mpesa" name={CHANNEL_META.mpesa.label} fill={CHANNEL_META.mpesa.color} stackId="a" />
               {hasCard && <Bar dataKey="card" name={CHANNEL_META.card.label} fill={CHANNEL_META.card.color} stackId="a" />}
+              {hasCredit && <Bar dataKey="credit" name={CHANNEL_META.credit.label} fill={CHANNEL_META.credit.color} stackId="a" />}
               {hasUnallocated && <Bar dataKey="unallocated" name={CHANNEL_META.unallocated.label} fill={CHANNEL_META.unallocated.color} stackId="a" />}
             </BarChart>
           </ResponsiveContainer>

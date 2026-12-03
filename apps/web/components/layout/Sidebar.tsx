@@ -12,6 +12,7 @@ import {
   Users,
   Clock,
   Receipt,
+  NotebookPen,
   CalendarClock,
   ClipboardList,
   ClipboardCheck,
@@ -27,6 +28,7 @@ import {
 import { useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useBranchScope } from "@/lib/hooks/useBranchScope"
+import { usePaymentOptions } from "@/lib/payments/usePaymentOptions"
 import { hasFeature, type Feature, type Capability } from "@pharmatrack/core"
 import { useUIStore } from "@/lib/store/uiStore"
 import { useSessionStore } from "@/lib/store/sessionStore"
@@ -53,6 +55,7 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
   { label: "Sell", items: [
     { label: "POS Terminal", href: "/pos", icon: ShoppingCart, permission: ["pos.sell"], feature: "pos" },
     { label: "Sales", href: "/sales", icon: Receipt },
+    { label: "Debtors", href: "/debtors", icon: NotebookPen, permission: ["credit.manage"] },
     { label: "Shifts", href: "/shifts", icon: Clock, permission: ["shifts.view_all"] },
   ] },
   { label: "Stock", items: [
@@ -149,11 +152,14 @@ export function Sidebar() {
   const permissions = useSessionStore((s) => s.permissions)
 
   const syncIssues = useOpenSyncIssues(permissions.includes("devices.manage"))
+  const creditOn = usePaymentOptions().methods.credit
   // Show an item only when a role permission allows it AND the plan includes its feature.
   const allowed = (item: NavItem) =>
     navItemAllowed(item, permissions, planCode) &&
     // Sync issues: only while there's something to sort out (or you're on it).
-    (item.href !== "/sync-issues" || syncIssues > 0 || pathname.startsWith("/sync-issues"))
+    (item.href !== "/sync-issues" || syncIssues > 0 || pathname.startsWith("/sync-issues")) &&
+    // Debtors: only while credit sales are on (or you're on it) (ADR-026).
+    (item.href !== "/debtors" || creditOn || pathname.startsWith("/debtors"))
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(allowed) })).filter((g) => g.items.length > 0)
 
   // Escape closes the phone drawer.

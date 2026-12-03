@@ -5,11 +5,13 @@ import {
   product, product_batch, product_pack_size, sale, sale_item, payment, mpesa_stk_request, controlled_substance_log, organization, org_settings, type DrizzleDB,
 } from "@pharmatrack/db"
 import { nairobiYYMMDD } from "@pharmatrack/core/sync"
+import { normalizeKePhone } from "@pharmatrack/core"
 import { stkCoversSale } from "@/lib/mpesa/stk"
 import { saleTimestamp } from "@/lib/sales/sold-at"
 import { reservedByOrders } from "@/lib/sync/allocation"
 import { zUuid } from "@/lib/api/validation"
 import { tagStockChange } from "@/lib/stock/ledger"
+import { CreditNotAllowedError, InvalidCreditCustomerError, creditCustomerProblem, recordCreditSale } from "@/lib/credit/ledger"
 
 // Recording a sale: price guard, stock guard, FEFO decrement, controlled
 // register, M-Pesa claim and payment rows, in the caller's tenant transaction.
@@ -63,7 +65,8 @@ export const saleSchema = z.object({
   shift_id: zUuid().nullable(),
   items: z.array(cartItemSchema).min(1),
   discount_amount: z.number().nonnegative().default(0),
-  payment_method: z.enum(["cash", "mpesa", "card", "split"]),
+  // credit: the customer pays later (ADR-026); needs customer_name + a valid phone.
+  payment_method: z.enum(["cash", "mpesa", "card", "split", "credit"]),
   // Card only: the terminal's approval code / last 4 (optional, manual confirm).
   card_reference: z.string().trim().max(40).nullable().optional(),
   amount_tendered: z.number().nonnegative().nullable(),
@@ -112,6 +115,8 @@ export interface SaleActor {
   userId: string
   /** Holder of `pos.discount`. Without it any submitted discount is clamped to zero. */
   mayDiscount: boolean
+  /** Holder of `pos.credit` (ADR-026). Without it a credit sale is refused. */
+  mayCredit?: boolean
 }
 
 function receiptNumber(seq: number, at: Date): string {
@@ -249,6 +254,13 @@ export async function createSale(db: DrizzleDB, actor: SaleActor, data: SaleData
     if (dupe) return { sale: dupe, items: [], deduped: true }
   }
 
+  const credit = data.payment_method === "credit"
+  if (credit) {
+    if (!actor.mayCredit) throw new CreditNotAllowedError()
+    const problem = creditCustomerProblem(data.customer_name, data.customer_phone)
+    if (problem) throw new InvalidCreditCustomerError(problem)
+  }
+
   const { priceMap, itemPricing, subtotal, discountAmount, totalAmount } =
     await priceCart(db, data.items, data.discount_amount, mayDiscount, options.locked)
 
@@ -271,10 +283,10 @@ export async function createSale(db: DrizzleDB, actor: SaleActor, data: SaleData
     total_amount: String(totalAmount),
     payment_method: data.payment_method,
     offline_reference: data.offline_reference ?? null,
-    amount_tendered: data.amount_tendered != null ? String(data.amount_tendered) : null,
-    change_given: data.change_given != null ? String(data.change_given) : null,
-    customer_name: data.customer_name,
-    customer_phone: data.customer_phone,
+    amount_tendered: credit ? "0" : data.amount_tendered != null ? String(data.amount_tendered) : null,
+    change_given: credit ? "0" : data.change_given != null ? String(data.change_given) : null,
+    customer_name: credit ? data.customer_name!.trim() : data.customer_name,
+    customer_phone: credit ? normalizeKePhone(data.customer_phone) : data.customer_phone,
     created_at: soldAt,
     counter_order_id: options.counterOrderId ?? null,
     sold_by: options.soldBy ?? null,
@@ -353,7 +365,7 @@ export async function createSale(db: DrizzleDB, actor: SaleActor, data: SaleData
   // A confirmed STK push: claim it for this sale (atomically — a payment
   // can only back one sale) and take its M-Pesa receipt number.
   let stk: { checkout_request_id: string; mpesa_receipt: string | null } | null = null
-  if (data.mpesa_checkout_request_id && data.payment_method !== "cash") {
+  if (data.mpesa_checkout_request_id && (data.payment_method === "mpesa" || data.payment_method === "split")) {
     const due = data.payment_method === "split"
       ? (data.mpesa_amount ?? Math.max(0, totalAmount - (data.cash_amount ?? 0)))
       : totalAmount
@@ -398,6 +410,17 @@ export async function createSale(db: DrizzleDB, actor: SaleActor, data: SaleData
     })
   }
 
+  // A credit sale is owed by its customer: find or create them by phone and
+  // add the debt to the credit ledger (ADR-026).
+  let creditCustomerId: string | null = null
+  if (credit) {
+    const r = await recordCreditSale(db, {
+      orgId: actor.organizationId, branchId: data.branch_id, saleId: saleRow!.id, shiftId: data.shift_id,
+      amount: totalAmount, customerName: data.customer_name!, customerPhone: data.customer_phone!, actorId: actor.userId,
+    })
+    creditCustomerId = r.customerId
+  }
+
   const items = inserted.map((row) => ({
     ...row,
     selling_price: Number(row.unit_price), unit_price: Number(row.unit_price),
@@ -414,8 +437,9 @@ export async function createSale(db: DrizzleDB, actor: SaleActor, data: SaleData
     ...saleRow,
     subtotal: Number(saleRow!.subtotal), discount_amount: Number(saleRow!.discount_amount),
     tax_amount: Number(saleRow!.tax_amount), total_amount: Number(saleRow!.total_amount),
-    amount_tendered: data.amount_tendered, change_given: data.change_given,
-    mpesa_reference: mpesaRef, customer_name: data.customer_name, customer_phone: data.customer_phone,
+    amount_tendered: credit ? 0 : data.amount_tendered, change_given: credit ? 0 : data.change_given,
+    mpesa_reference: mpesaRef, customer_name: saleRow!.customer_name, customer_phone: saleRow!.customer_phone,
+    customer_id: creditCustomerId ?? saleRow!.customer_id,
     org_name: org?.name ?? null,
   }
   return { sale: saleOut, items, paperWidth }
@@ -424,6 +448,14 @@ export async function createSale(db: DrizzleDB, actor: SaleActor, data: SaleData
 /** The response for an error thrown by `createSale`, or null if it isn't one
  *  of ours (the caller rethrows). */
 export function saleErrorResponse(e: unknown): NextResponse | null {
+  if (e instanceof CreditNotAllowedError) {
+    // 422, not 403: an offline-queued sale refused with 403 would be kept in
+    // the queue as "signed out" forever; 422 sends it to the dead-letter store.
+    return NextResponse.json({ error: e.message, code: "credit_not_allowed" }, { status: 422 })
+  }
+  if (e instanceof InvalidCreditCustomerError) {
+    return NextResponse.json({ error: e.message, code: "invalid_credit_customer" }, { status: 400 })
+  }
   if (e instanceof MpesaNotConfirmedError) {
     return NextResponse.json({ error: e.message, code: "mpesa_not_confirmed" }, { status: 409 })
   }

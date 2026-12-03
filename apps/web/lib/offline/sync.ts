@@ -53,7 +53,7 @@ export async function syncOfflineSales(): Promise<SyncResult> {
           card_reference: s.cardReference ?? null,
           cash_amount: s.cashAmount,
           mpesa_amount: s.mpesaAmount,
-          customer_name: null,
+          customer_name: s.customerName ?? null,
           customer_phone: s.customerPhone,
           offline_reference: s.saleId, // server can dedupe on this
           sold_at: s.createdAt, // dated when it was sold, not when it synced

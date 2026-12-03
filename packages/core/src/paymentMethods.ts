@@ -17,11 +17,14 @@ export interface PaymentMethodSettings {
   card: boolean
   /** Part cash, part M-Pesa — needs both on. */
   split: boolean
+  /** Sell now, customer pays later (ADR-026). Off unless the owner turns it on;
+   *  never counts as "a way to take money". */
+  credit: boolean
 }
 
 export type AcceptedMethod = keyof PaymentMethodSettings
 
-export const DEFAULT_PAYMENT_METHODS: PaymentMethodSettings = { cash: true, mpesa: true, card: false, split: true }
+export const DEFAULT_PAYMENT_METHODS: PaymentMethodSettings = { cash: true, mpesa: true, card: false, split: true, credit: false }
 
 /** Make a settings object valid: split only with cash + M-Pesa; never zero
  *  methods (falls back to cash, so a till can always take money). */
@@ -37,7 +40,7 @@ export function paymentMethodsFrom(settings: unknown): PaymentMethodSettings {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_PAYMENT_METHODS }
   const r = raw as Record<string, unknown>
   const pick = (k: AcceptedMethod) => (typeof r[k] === "boolean" ? (r[k] as boolean) : DEFAULT_PAYMENT_METHODS[k])
-  return normalizePaymentMethods({ cash: pick("cash"), mpesa: pick("mpesa"), card: pick("card"), split: pick("split") })
+  return normalizePaymentMethods({ cash: pick("cash"), mpesa: pick("mpesa"), card: pick("card"), split: pick("split"), credit: pick("credit") })
 }
 
 /** Why a requested change can't be saved, or null when it's fine. */

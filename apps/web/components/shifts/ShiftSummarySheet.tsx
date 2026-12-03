@@ -4,7 +4,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { Clock, X, TrendingUp, Banknote, Smartphone, CreditCard, AlertTriangle, Power, Loader2 } from "lucide-react"
+import { Clock, X, TrendingUp, Banknote, Smartphone, CreditCard, NotebookPen, AlertTriangle, Power, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSessionStore, useCan } from "@/lib/store/sessionStore"
@@ -25,9 +25,16 @@ interface ShiftRow {
   mpesa_sales: number
   /** Absent from servers older than the payment-channel fix. */
   card_sales?: number
+  /** Sold on credit (ADR-026): no money taken at the till. */
+  credit_sales?: number
+  /** Cash debt repayments taken this shift; in the drawer at close. */
+  cash_repayments?: number
   variance: number | null
   profiles: { full_name: string; role: string }
 }
+
+/** Float + cash sales + cash debt repayments: what the drawer should hold. */
+const expectedCash = (s: ShiftRow) => s.opening_float + s.cash_sales + (s.cash_repayments ?? 0)
 
 interface Props {
   shiftId: string | null
@@ -132,7 +139,7 @@ function CloseOpenShift({ shift, isOwn }: { shift: ShiftRow; isOwn: boolean }) {
         <Input type="number" min="0" step="50" value={cash} onChange={(e) => setCash(e.target.value)} placeholder={isOwn ? "0.00" : "Leave blank if the drawer wasn't counted"} className="h-10" />
         {closingCash !== undefined && cashValid && (
           <p className="text-xs text-[var(--pt-text-secondary)] mt-1">
-            Expected {formatKES(shift.opening_float + shift.cash_sales)} · variance {formatKES(closingCash - (shift.opening_float + shift.cash_sales))}
+            Expected {formatKES(expectedCash(shift))} · variance {formatKES(closingCash - expectedCash(shift))}
           </p>
         )}
       </div>
@@ -231,6 +238,9 @@ export function ShiftSummarySheet({ shiftId, onClose }: Props) {
                   {(shift.card_sales ?? 0) > 0 && (
                     <StatCard icon={CreditCard} label="Card Sales" value={formatKES(shift.card_sales ?? 0)} />
                   )}
+                  {(shift.credit_sales ?? 0) > 0 && (
+                    <StatCard icon={NotebookPen} label="On credit" value={formatKES(shift.credit_sales ?? 0)} />
+                  )}
                 </div>
               </div>
 
@@ -246,9 +256,15 @@ export function ShiftSummarySheet({ shiftId, onClose }: Props) {
                     <span className="text-[var(--pt-text-secondary)]">Cash Collected</span>
                     <span className="font-semibold tabular-nums">{formatKES(shift.cash_sales)}</span>
                   </div>
+                  {(shift.cash_repayments ?? 0) > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-[var(--pt-text-secondary)]">Debt repayments (cash)</span>
+                      <span className="font-semibold tabular-nums">{formatKES(shift.cash_repayments ?? 0)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-sm">
                     <span className="text-[var(--pt-text-secondary)]">Expected in Drawer</span>
-                    <span className="font-bold tabular-nums">{formatKES(shift.opening_float + shift.cash_sales)}</span>
+                    <span className="font-bold tabular-nums">{formatKES(expectedCash(shift))}</span>
                   </div>
                   {shift.closing_cash != null && (
                     <>

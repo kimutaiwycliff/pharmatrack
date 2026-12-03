@@ -26,13 +26,14 @@ interface DashboardData {
     cardRate?: number
   }
   /** Today's takings by payment method (KES). */
-  paymentMix?: { cash: number; mpesa: number; card: number; unallocated: number }
+  paymentMix?: { cash: number; mpesa: number; card: number; credit?: number; unallocated: number }
   chartData: Array<{
     date: string
     total: number
     cash: number
     mpesa: number
     card?: number
+    credit?: number
     transactions: number
   }>
   topProducts: Array<{
@@ -271,6 +272,9 @@ export default function DashboardPage() {
                 <Bar dataKey="mpesa" name={CHANNEL_META.mpesa.label} fill={CHANNEL_META.mpesa.color} stackId="a" />
                 {data?.chartData.some((d) => (d.card ?? 0) > 0) && (
                   <Bar dataKey="card" name={CHANNEL_META.card.label} fill={CHANNEL_META.card.color} stackId="a" />
+                )}
+                {data?.chartData.some((d) => (d.credit ?? 0) > 0) && (
+                  <Bar dataKey="credit" name={CHANNEL_META.credit.label} fill={CHANNEL_META.credit.color} stackId="a" />
                 )}
               </BarChart>
             </ResponsiveContainer>

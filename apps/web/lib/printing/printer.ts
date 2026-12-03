@@ -99,7 +99,7 @@ export function nairobiDateTime(d: Date): string {
 }
 
 const cents = (kes: number | null | undefined) => Math.round(Number(kes ?? 0) * 100)
-const PAYMENT_LABEL: Record<string, string> = { cash: "Cash", mpesa: "M-Pesa", card: "Card", split: "Cash + M-Pesa" }
+const PAYMENT_LABEL: Record<string, string> = { cash: "Cash", mpesa: "M-Pesa", card: "Card", split: "Cash + M-Pesa", credit: "On credit" }
 
 /**
  * The web POS's sale (amounts in KES) → the shared receipt model (cents), with
@@ -137,6 +137,9 @@ export function receiptDocFromSale(d: {
     paymentLabel: PAYMENT_LABEL[d.sale.payment_method] ?? d.sale.payment_method,
     paidCents: tendered != null ? cents(tendered) : cents(d.sale.total_amount),
     changeCents: cents(d.sale.change_given),
+    // Credit (ADR-026): nothing paid; the receipt shows what is owed.
+    owedCents: d.sale.payment_method === "credit" ? cents(d.sale.total_amount) : null,
+    customerPhone: d.sale.payment_method === "credit" ? (d.sale.customer_phone ?? null) : null,
     mpesaReference: d.sale.mpesa_reference,
   }
   return applyReceiptProfile(doc, profile, { name: d.branchName, address: d.branchAddress, phone: d.branchPhone ?? null })

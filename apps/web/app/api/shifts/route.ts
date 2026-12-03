@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { shiftCashRepayments } from "@/lib/credit/ledger"
 import { z } from "zod"
 import { and, asc, desc, eq, gte, lte, inArray, isNull } from "drizzle-orm"
 import { withTenant, shift, sale, payment, user, staff_profile, branch, audit_log } from "@pharmatrack/db"
@@ -174,7 +175,9 @@ export async function PATCH(req: NextRequest) {
       .innerJoin(sale, eq(sale.id, payment.sale_id))
       .where(and(eq(sale.shift_id, existing.id), eq(sale.status, "completed"), eq(payment.method, "cash")))
     const cashSales = cashPayments.reduce((s, r) => s + Number(r.amount), 0)
-    const variance = closingCash == null ? null : closingCash - (Number(existing.opening_float) + cashSales)
+    // Cash debt repayments taken this shift are in the drawer too (ADR-026).
+    const cashRepayments = await shiftCashRepayments(db, existing.id)
+    const variance = closingCash == null ? null : closingCash - (Number(existing.opening_float) + cashSales + cashRepayments)
 
     let notes = parsed.data.notes ?? null
     if (forceClose) {

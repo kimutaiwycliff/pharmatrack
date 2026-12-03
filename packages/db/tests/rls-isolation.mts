@@ -29,6 +29,7 @@ async function cleanup() {
     await admin.delete(s.device_request).where(eq(s.device_request.organization_id, orgId))
     await admin.delete(s.device).where(eq(s.device.organization_id, orgId))
     await admin.delete(s.stock_count).where(eq(s.stock_count.organization_id, orgId))
+    await admin.delete(s.credit_entry).where(eq(s.credit_entry.organization_id, orgId))
     await admin.delete(s.supplier_invoice).where(eq(s.supplier_invoice.organization_id, orgId))
     await admin.delete(s.purchase_order).where(eq(s.purchase_order.organization_id, orgId))
     await admin.delete(s.role_permission).where(eq(s.role_permission.organization_id, orgId))
@@ -57,7 +58,9 @@ async function seed(orgId: string, tag: string) {
   await admin.insert(s.device_stock_allocation).values({ device_id: dev.id, product_id: p.id, quantity: 5, reserved_until: new Date(Date.now() + 3_600_000) })
   await admin.insert(s.sync_issue).values({ organization_id: orgId, branch_id: b.id, device_id: dev.id, kind: "late_sync", details: { tag } })
   await admin.insert(s.sync_tombstone).values({ organization_id: orgId, entity: "product", entity_id: `gone-${tag}` })
-  await admin.insert(s.customer).values({ organization_id: orgId, full_name: `${tag}-customer` })
+  const [cust] = await admin.insert(s.customer).values({ organization_id: orgId, full_name: `${tag}-customer`, phone: "+254712000999" }).returning()
+  const [credSale] = await admin.insert(s.sale).values({ organization_id: orgId, branch_id: b.id, payment_method: "credit", total_amount: "5.00", customer_id: cust.id }).returning()
+  await admin.insert(s.credit_entry).values({ organization_id: orgId, branch_id: b.id, customer_id: cust.id, kind: "sale", amount: "5.00", sale_id: credSale.id })
   await admin.insert(s.sale).values({ organization_id: orgId, branch_id: b.id, payment_method: "cash", total_amount: "5.00" })
   // Org B's request is already decided, so a pending insert for B can only be
   // stopped by RLS (not by the one-pending-per-org unique index).
@@ -108,6 +111,7 @@ async function run() {
     ["org_addon", s.org_addon], ["counter_order", s.counter_order], ["counter_order_item", s.counter_order_item],
     ["product_batch", s.product_batch], ["stock_movement", s.stock_movement],
     ["supplier_invoice", s.supplier_invoice], ["supplier_invoice_item", s.supplier_invoice_item],
+    ["credit_entry", s.credit_entry],
   ]
 
   // Each org sees only its own rows on each table.
@@ -153,6 +157,25 @@ async function run() {
         bad(`supplier_invoice_item: app role could ${verb} a received line`)
       } catch {
         ok(`supplier_invoice_item: app role can't ${verb} a received line`)
+      }
+    }
+  }
+
+  // credit_entry is the debt ledger (ADR-026): append-only for the app, and
+  // a pharmacy can't add a debt to another pharmacy's customer.
+  {
+    const [mine] = await admin.select().from(s.credit_entry).where(eq(s.credit_entry.organization_id, T1)).limit(1)
+    const [theirs] = await admin.select().from(s.credit_entry).where(eq(s.credit_entry.organization_id, T2)).limit(1)
+    for (const [verb, run] of [
+      ["update", (db: any) => db.update(s.credit_entry).set({ amount: "1.00" }).where(eq(s.credit_entry.id, mine.id))],
+      ["delete", (db: any) => db.delete(s.credit_entry).where(eq(s.credit_entry.id, mine.id))],
+      ["insert for org B", (db: any) => db.insert(s.credit_entry).values({ organization_id: T2, customer_id: theirs.customer_id, kind: "write_off", amount: "5.00" })],
+    ] as Array<[string, (db: any) => Promise<unknown>]>) {
+      try {
+        await withTenant(T1, run)
+        bad(`credit_entry: app role could ${verb}`)
+      } catch {
+        ok(`credit_entry: app role can't ${verb}`)
       }
     }
   }

@@ -11,6 +11,8 @@ import { pushItem, type PushResult, type SaleItem } from "./push-schema"
 import { z } from "zod"
 import { needsMpesaCheck } from "./mpesa-check"
 import { tagStockChange } from "@/lib/stock/ledger"
+import { creditCustomerProblem, recordCreditSale, shiftCashRepayments } from "@/lib/credit/ledger"
+import { normalizeKePhone } from "@pharmatrack/core"
 
 // Applies a device's uploaded items in order, each in its own transaction, so
 // one bad item never blocks the rest of the day. Sales keep what happened on
@@ -48,7 +50,7 @@ export async function recomputeShiftVariance(db: DrizzleDB, shiftId: string) {
   const [{ cash }] = (await db.select({ cash: sql<string>`coalesce(sum(${payment.amount}), 0)` }).from(payment)
     .innerJoin(sale, eq(sale.id, payment.sale_id))
     .where(and(eq(sale.shift_id, shiftId), eq(sale.status, "completed"), eq(payment.method, "cash")))) as [{ cash: string }]
-  const variance = Number(s.closing_cash) - (Number(s.opening_float) + Number(cash))
+  const variance = Number(s.closing_cash) - (Number(s.opening_float) + Number(cash) + await shiftCashRepayments(db, shiftId))
   await db.update(shift).set({ variance: variance.toFixed(2) }).where(eq(shift.id, shiftId))
 }
 
@@ -124,6 +126,12 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
   if (!(await staffCan(db, it.cashier_id, ctx.branchId, "pos.sell"))) {
     throw new ItemError("rejected", "cashier_invalid", "The cashier on this sale can't sell at this branch")
   }
+  // A credit sale must name a reachable customer (the till checks this too).
+  const credit = it.payment_method === "credit"
+  if (credit) {
+    const problem = creditCustomerProblem(it.customer_name, it.customer_phone)
+    if (problem) throw new ItemError("rejected", "invalid_credit_customer", problem)
+  }
 
   const now = Date.now()
   let soldAt = new Date(it.sold_at)
@@ -157,7 +165,8 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
     payment_method: it.payment_method, offline_reference: it.client_id,
     amount_tendered: it.amount_tendered != null ? it.amount_tendered.toFixed(2) : null,
     change_given: it.change_given != null ? it.change_given.toFixed(2) : null,
-    customer_name: it.customer_name ?? null, customer_phone: it.customer_phone ?? null,
+    customer_name: credit ? it.customer_name!.trim() : it.customer_name ?? null,
+    customer_phone: credit ? normalizeKePhone(it.customer_phone) : it.customer_phone ?? null,
     created_at: soldAt, device_id: ctx.device.id, synced_at: new Date(),
   }).returning({ id: sale.id })
   const saleId = saleRow!.id
@@ -234,6 +243,21 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
     })
   }
   await db.insert(payment).values(pays)
+
+  // Credit (ADR-026): the goods left the shop, so the debt is recorded even if
+  // the seller has since lost "Sell on credit"; the manager is told.
+  if (credit) {
+    await recordCreditSale(db, {
+      orgId: ctx.organizationId, branchId: ctx.branchId, saleId, shiftId, amount: total,
+      customerName: it.customer_name!, customerPhone: it.customer_phone!, actorId: it.cashier_id,
+    })
+    if (!(await staffCan(db, it.cashier_id, ctx.branchId, "pos.credit"))) {
+      await issue(db, ctx, "credit_unpermitted", { sale_id: saleId, details: {
+        receipt_number: it.receipt_number, amount: total, customer_name: it.customer_name, customer_phone: normalizeKePhone(it.customer_phone),
+      } })
+      flags.push("credit_unpermitted")
+    }
+  }
 
   if (needsMpesaCheck(it)) {
     await issue(db, ctx, "mpesa_unverified", { sale_id: saleId, details: { reference: it.mpesa_reference ?? null, amount: it.mpesa_amount ?? total, receipt_number: it.receipt_number } })

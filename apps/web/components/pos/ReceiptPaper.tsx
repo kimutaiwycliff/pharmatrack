@@ -83,7 +83,14 @@ export function ReceiptPaper({ doc, paper = "80mm", id, className = "" }: { doc:
           </>
         )}
         <Pair label="TOTAL" value={formatKES(doc.totalCents)} strong />
-        <Pair label={`Paid (${doc.paymentLabel})`} value={formatKES(doc.paidCents ?? doc.totalCents)} muted />
+        {doc.owedCents != null ? (
+          <>
+            <Pair label="ON CREDIT – TO PAY" value={formatKES(doc.owedCents)} strong />
+            {doc.customerPhone && <Pair label="Customer phone" value={doc.customerPhone} muted />}
+          </>
+        ) : (
+          <Pair label={`Paid (${doc.paymentLabel})`} value={formatKES(doc.paidCents ?? doc.totalCents)} muted />
+        )}
         {doc.changeCents ? <Pair label="Change" value={formatKES(doc.changeCents)} muted /> : null}
         {doc.mpesaReference && <Pair label="M-Pesa ref" value={doc.mpesaReference} muted />}
       </div>

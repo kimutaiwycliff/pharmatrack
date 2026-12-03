@@ -48,6 +48,11 @@ const KINDS: Record<string, { label: string; icon: React.ElementType; tone: stri
     help: "The same person opened a shift on a device while one was still open elsewhere; the older shift was closed.",
     describe: () => "An older open shift was closed automatically",
   },
+  credit_unpermitted: {
+    label: "Credit sale by someone not allowed", icon: UserX, tone: "text-amber-600 dark:text-amber-400",
+    help: "A till synced a sale on credit made by staff without “Sell on credit”. The debt is on Debtors. Check it with the customer, then resolve.",
+    describe: (i) => `${formatKES(Number(i.details.amount ?? 0))} · ${String(i.details.customer_name ?? "")} ${String(i.details.customer_phone ?? "")}`.trim(),
+  },
   rejected_sale: {
     label: "Sale couldn't be recorded", icon: UserX, tone: "text-red-600 dark:text-red-400",
     help: "The full sale is saved here. Record it manually if it really happened (e.g. the cashier lost access mid-shift).",

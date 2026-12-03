@@ -45,7 +45,7 @@ export const saleItem = z.object({
   items: z.array(saleLineItem).min(1).max(200),
   discount_amount: money.default(0),
   total_amount: money,
-  payment_method: z.enum(["cash", "mpesa", "card", "split"]),
+  payment_method: z.enum(["cash", "mpesa", "card", "split", "credit"]),
   card_reference: z.string().trim().max(40).nullable().optional(),
   cash_amount: money.nullable().optional(),
   mpesa_amount: money.nullable().optional(),

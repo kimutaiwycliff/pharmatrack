@@ -17,7 +17,7 @@ function toNairobiDate(d: Date): string {
 /** Per-transaction amounts by channel, so the CSV export says where each sale's money went. */
 function paidColumns(ch: ChannelCents | undefined) {
   const c = ch ?? emptyChannels()
-  return { paid_cash: c.cash / 100, paid_mpesa: c.mpesa / 100, paid_card: c.card / 100 }
+  return { paid_cash: c.cash / 100, paid_mpesa: c.mpesa / 100, paid_card: c.card / 100, on_credit: c.credit / 100 }
 }
 
 // Who served at the order desk (ADR-021): a second join on user.
@@ -128,7 +128,7 @@ export async function GET(request: NextRequest) {
 
       const dailyChart = Object.entries(byDay).sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({
         date, revenue: v.revenue, count: v.count,
-        cash: kes(v.cash), mpesa: kes(v.mpesa), card: kes(v.card), unallocated: kes(v.unallocated),
+        cash: kes(v.cash), mpesa: kes(v.mpesa), card: kes(v.card), credit: kes(v.credit), unallocated: kes(v.unallocated),
       }))
 
       // Cashier station (ADR-021): only for pharmacies that have (or had) the
@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
         station,
         summary: {
           totalRevenue, totalDiscount, transactionCount, totalCost, totalProfit,
-          totalCash: kes(paid.cash), totalMpesa: kes(paid.mpesa), totalCard: kes(paid.card), totalUnallocated: kes(paid.unallocated),
+          totalCash: kes(paid.cash), totalMpesa: kes(paid.mpesa), totalCard: kes(paid.card), totalCredit: kes(paid.credit), totalUnallocated: kes(paid.unallocated),
           // Kept for older Android builds that still read it; split money is
           // now inside totalCash / totalMpesa at its real amounts.
           totalSplit: 0,

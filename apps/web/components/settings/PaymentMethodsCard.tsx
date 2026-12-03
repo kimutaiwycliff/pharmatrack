@@ -1,9 +1,10 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { Banknote, Smartphone, CreditCard, SplitSquareHorizontal, Loader2, Info } from "lucide-react"
+import { Banknote, Smartphone, CreditCard, SplitSquareHorizontal, Loader2, Info, NotebookPen } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { useConfirm } from "@/components/ui/confirm-dialog"
 import { paymentMethodsError, type AcceptedMethod, type PaymentMethodSettings } from "@pharmatrack/core"
@@ -17,6 +18,7 @@ const METHODS: { key: AcceptedMethod; label: string; icon: React.ElementType; bl
   { key: "mpesa", label: "M-Pesa", icon: Smartphone, blurb: "Till, Paybill or a prompt to the customer's phone." },
   { key: "card", label: "Card", icon: CreditCard, blurb: "Charged on your card terminal. The cashier can add the approval code." },
   { key: "split", label: "Split", icon: SplitSquareHorizontal, blurb: "Part cash, part M-Pesa, for one sale." },
+  { key: "credit", label: "Credit", icon: NotebookPen, blurb: "Customer takes it now and pays later. Needs their name and phone; balances show on Debtors." },
 ]
 
 async function json<T>(res: Response): Promise<T> {
@@ -29,7 +31,7 @@ async function json<T>(res: Response): Promise<T> {
 function blockedReason(m: PaymentMethodSettings, key: AcceptedMethod): string | null {
   if (key === "split" && !m.split && !(m.cash && m.mpesa)) return "Needs Cash and M-Pesa on"
   const onCount = [m.cash, m.mpesa, m.card].filter(Boolean).length
-  if (key !== "split" && m[key] && onCount === 1) return "Keep at least one on"
+  if (key !== "split" && key !== "credit" && m[key] && onCount === 1) return "Keep at least one on"
   return null
 }
 
@@ -50,6 +52,13 @@ export function PaymentMethodsCard() {
     // Split can't outlive the methods it's made of.
     if (!on && (key === "cash" || key === "mpesa")) next.split = false
     if (paymentMethodsError(next)) return
+    if (key === "credit" && on) {
+      const ok = await confirm(
+        "Tills get a Credit button. The customer leaves with the medicine, and their name, phone and the amount go on the Debtors page until they pay. Only staff allowed to sell on credit (Settings → Roles & permissions) see it.",
+        { title: "Allow sales on credit?", confirmLabel: "Allow credit", destructive: false },
+      )
+      if (!ok) return
+    }
     if (key === "cash" && !on) {
       const ok = await confirm(
         "The Cash and Split buttons will disappear from every till, and shift close will only expect the opening float. Customers paying with cash will have to be turned away.",
@@ -116,6 +125,9 @@ export function PaymentMethodsCard() {
                     </span>
                     <span id={`${id}-d`} className="block text-[12px] text-[var(--pt-text-secondary)] mt-0.5">{m.blurb}</span>
                     {blocked && canEdit && <span className="block text-[11px] text-[var(--pt-text-tertiary)] mt-1">{blocked}</span>}
+                    {m.key === "credit" && (
+                      <Link href="/debtors" className="inline-block text-[12px] font-semibold text-[var(--pt-green-700)] hover:underline mt-1">Open Debtors</Link>
+                    )}
                   </span>
                   <Switch id={id} checked={on} disabled={disabled} onCheckedChange={(v) => void toggle(m.key, v)} aria-describedby={`${id}-d`} />
                 </label>

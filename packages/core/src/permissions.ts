@@ -54,6 +54,7 @@ export const CAPABILITIES = {
   // ── Sales & POS ────────────────────────────────────────────────────────────
   "pos.sell": { group: "Sales & POS", label: "Sell at the till", description: "Open the POS, ring up sales and take payment.", defaults: ALL },
   "pos.discount": { group: "Sales & POS", label: "Give discounts", description: "Apply discounts at the till, up to each product's maximum discount.", defaults: ALL, requires: ["pos.sell"] },
+  "pos.credit": { group: "Sales & POS", label: "Sell on credit", description: "Let a customer take goods now and pay later, when the owner has turned credit sales on. Needs the customer's name and phone.", defaults: OMP, requires: ["pos.sell"] },
   "sales.view_all": { group: "Sales & POS", label: "See everyone's sales", description: "View sales made by other staff. Without this, staff only see their own sales.", defaults: OMP },
 
   // ── Shifts ─────────────────────────────────────────────────────────────────
@@ -80,6 +81,8 @@ export const CAPABILITIES = {
 
   // ── Customers & clinical ───────────────────────────────────────────────────
   "customers.manage": { group: "Customers & clinical", label: "Edit customers", description: "Update customer details, allergies and reminder preferences.", defaults: OMP },
+  "credit.manage": { group: "Customers & clinical", label: "Manage debtors", description: "Open Debtors, see what customers owe and record their repayments.", defaults: OMP },
+  "credit.write_off": { group: "Customers & clinical", label: "Write off debts", description: "Clear some or all of a customer's balance that won't be paid.", defaults: O, requires: ["credit.manage"] },
   "appointments.manage": { group: "Customers & clinical", label: "Book & manage appointments", description: "Open Appointments, book, reschedule and cancel.", defaults: OMP },
   "appointment_services.manage": { group: "Customers & clinical", label: "Manage appointment services", description: "Edit the list of services and their recurrence intervals.", defaults: OM },
   "prescriptions.manage": { group: "Customers & clinical", label: "Manage prescriptions", description: "Open Prescriptions, record and update prescriptions (with interaction checks).", defaults: OMP },
@@ -187,7 +190,7 @@ export function can(permissions: readonly Capability[] | null | undefined, cap: 
 const BACK_OFFICE: readonly Capability[] = [
   "dashboard.view", "products.view", "reports.view", "shifts.view_all",
   "staff.manage", "appointments.manage", "prescriptions.manage",
-  "settings.organization", "purchasing.manage", "sales.view_all",
+  "settings.organization", "purchasing.manage", "sales.view_all", "credit.manage",
 ]
 
 export function hasBackOfficeAccess(permissions: readonly Capability[]): boolean {

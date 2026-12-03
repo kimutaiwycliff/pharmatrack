@@ -73,7 +73,14 @@ export function ReceiptPDFDocument({ doc, paperWidth = "80mm" }: { doc: ReceiptD
         {doc.discountCents > 0 && <Pair label="Subtotal" value={formatKES(doc.subtotalCents)} />}
         {doc.discountCents > 0 && <Pair label="Discount" value={`-${formatKES(doc.discountCents)}`} />}
         <Pair label="TOTAL" value={formatKES(doc.totalCents)} strong />
-        <Pair label={`Paid (${doc.paymentLabel})`} value={formatKES(doc.paidCents ?? doc.totalCents)} />
+        {doc.owedCents != null ? (
+          <>
+            <Pair label="ON CREDIT – TO PAY" value={formatKES(doc.owedCents)} strong />
+            {doc.customerPhone ? <Pair label="Customer phone" value={doc.customerPhone} /> : null}
+          </>
+        ) : (
+          <Pair label={`Paid (${doc.paymentLabel})`} value={formatKES(doc.paidCents ?? doc.totalCents)} />
+        )}
         {doc.changeCents ? <Pair label="Change" value={formatKES(doc.changeCents)} /> : null}
         {doc.mpesaReference && <Pair label="M-Pesa ref" value={doc.mpesaReference} />}
 
