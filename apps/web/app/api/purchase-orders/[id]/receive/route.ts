@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { eq, sql } from "drizzle-orm"
-import { withTenant, purchase_order, purchase_order_item, product_batch, product, audit_log } from "@pharmatrack/db"
+import { withTenant, purchase_order, purchase_order_item, product, audit_log } from "@pharmatrack/db"
 import { getApiContext } from "@/lib/api-auth"
 import { zUuid } from "@/lib/api/validation"
 import { loadPurchaseOrder } from "@/lib/purchasing/load"
 import { invalidateBarcodeCache } from "@/lib/products/barcodeCache"
 import { claimFor, idempotent, readIdempotencyKey } from "@/lib/api/idempotency"
-import { tagStockChange } from "@/lib/stock/ledger"
+import {
+  InvoiceError, invoiceErrorBody, invoiceHeaderSchema, nairobiToday, recordSupplierInvoice, requireInvoiceNumber,
+  type InvoiceLine,
+} from "@/lib/purchasing/invoices"
 
 const batchSchema = z.object({
   batch_number: z.string().trim().min(1).max(80),
@@ -19,17 +22,15 @@ const receiveSchema = z.object({
   lines: z.array(z.object({ item_id: zUuid(), batches: z.array(batchSchema).min(1).max(20) })).min(1).max(500),
   /** Mark the order fully received even if some lines came short. */
   close: z.boolean().optional(),
+  /** The supplier's invoice for this delivery (ADR-025). Older Android apps
+   *  don't send it; they get today's date and no number. */
+  invoice: invoiceHeaderSchema.optional(),
 })
 
-class ReceiveError extends Error {
-  constructor(public status: number, message: string) { super(message) }
-}
-
-const nairobiToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date())
-
 // POST /api/purchase-orders/:id/receive — check in a delivery against the PO.
-// Each batch becomes a product_batch (quantities converted packs → base units,
-// cost per pack → per base unit) linked to its PO line, all in one transaction.
+// The delivery is recorded as one supplier invoice; each batch becomes a
+// product_batch (packs → base units, cost per pack → per base unit) linked to
+// its PO line and the invoice, all in one transaction.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const ctx = await getApiContext({ permission: "purchasing.receive" })
@@ -39,54 +40,53 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const parsed = receiveSchema.safeParse(await request.json())
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request" }, { status: 400 })
   const { lines, close } = parsed.data
+  const header = parsed.data.invoice ?? { invoice_date: nairobiToday() }
   const canSeeCost = ctx.permissions.includes("cost.view")
-  const today = nairobiToday()
 
   try {
+    requireInvoiceNumber(header, request)
     // A retried submission (same Idempotency-Key) gets the first answer back
     // instead of booking the delivery in twice.
     const out = await withTenant(ctx, (db) => idempotent(db, claimFor(ctx.organizationId, idem.key, `po.receive:${id}`), async () => {
       const [po] = await db.select().from(purchase_order).where(eq(purchase_order.id, id)).limit(1)
-      if (!po) throw new ReceiveError(404, "Purchase order not found")
-      if (po.status === "received" || po.status === "cancelled") throw new ReceiveError(409, `This order is already ${po.status}`)
-      await tagStockChange(db, { kind: "receive", sourceType: "purchase_order", sourceId: po.id, ref: po.po_number, actorId: ctx.userId })
+      if (!po) throw new InvoiceError(404, "Purchase order not found")
+      if (po.status === "received" || po.status === "cancelled") throw new InvoiceError(409, `This order is already ${po.status}`)
 
       const items = await db.select().from(purchase_order_item).where(eq(purchase_order_item.purchase_order_id, id))
       const itemMap = new Map(items.map((i) => [i.id, i]))
-      const codes: Array<string | null> = []
-      let batchCount = 0
-
+      const invoiceLines: InvoiceLine[] = []
+      const packsByItem = new Map<string, number>()
       for (const line of lines) {
         const item = itemMap.get(line.item_id)
-        if (!item) throw new ReceiveError(400, "A line doesn't belong to this order")
-        if (!item.product_id) throw new ReceiveError(409, `${item.product_name} was deleted — it can't be received`)
-        let packs = 0
+        if (!item) throw new InvoiceError(400, "A line doesn't belong to this order")
+        if (!item.product_id) throw new InvoiceError(409, `${item.product_name} was deleted — it can't be received`)
         for (const b of line.batches) {
-          if (b.expiry_date <= today) throw new ReceiveError(400, `${item.product_name}: batch ${b.batch_number} is already expired`)
-          // Invoice cost per pack as entered; otherwise the PO's expected cost
-          // (so staff who can't see costs never have to type one).
-          const cost = b.unit_cost ?? (item.unit_cost == null ? null : Number(item.unit_cost))
-          await db.insert(product_batch).values({
-            organization_id: ctx.organizationId,
-            product_id: item.product_id,
-            branch_id: po.branch_id,
-            supplier_id: po.supplier_id,
-            batch_number: b.batch_number,
-            expiry_date: b.expiry_date,
-            quantity_received: b.quantity * item.units_per_pack,
-            quantity_remaining: b.quantity * item.units_per_pack,
-            cost_price: cost == null ? null : (Math.round((cost / item.units_per_pack) * 100) / 100).toFixed(2),
-            received_by: ctx.userId,
+          invoiceLines.push({
+            product_id: item.product_id, product_name: item.product_name, product_strength: item.product_strength,
+            batch_number: b.batch_number, expiry_date: b.expiry_date, packs: b.quantity,
+            units_per_pack: item.units_per_pack, pack_label: item.pack_label,
+            // Invoice cost per pack as entered; otherwise the PO's expected cost
+            // (so staff who can't see costs never have to type one).
+            pack_cost: b.unit_cost ?? (item.unit_cost == null ? null : Number(item.unit_cost)),
             purchase_order_item_id: item.id,
           })
-          packs += b.quantity
-          batchCount++
+          packsByItem.set(item.id, (packsByItem.get(item.id) ?? 0) + b.quantity)
         }
+      }
+
+      const { invoice, batchIds } = await recordSupplierInvoice(db, ctx, {
+        branchId: po.branch_id, supplierId: po.supplier_id,
+        purchaseOrder: { id: po.id, po_number: po.po_number }, header, lines: invoiceLines,
+      })
+
+      const codes: Array<string | null> = []
+      for (const [itemId, packs] of packsByItem) {
+        const item = itemMap.get(itemId)!
         await db.update(purchase_order_item)
           .set({ quantity_received: sql`${purchase_order_item.quantity_received} + ${packs}` })
-          .where(eq(purchase_order_item.id, item.id))
+          .where(eq(purchase_order_item.id, itemId))
         item.quantity_received += packs
-        const [p] = await db.select({ gtin: product.gtin, raw: product.barcode_raw }).from(product).where(eq(product.id, item.product_id)).limit(1)
+        const [p] = await db.select({ gtin: product.gtin, raw: product.barcode_raw }).from(product).where(eq(product.id, item.product_id!)).limit(1)
         codes.push(p?.gtin ?? null, p?.raw ?? null)
       }
 
@@ -101,15 +101,22 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       await db.insert(audit_log).values({
         organization_id: ctx.organizationId, actor_id: ctx.userId, action: "purchase_order.receive",
         entity: "purchase_order", entity_id: id,
-        diff: { po_number: po.po_number, batches: batchCount, closed: complete, lines: lines.map((l) => ({ item_id: l.item_id, batches: l.batches })) },
+        diff: {
+          po_number: po.po_number, invoice_id: invoice.id, invoice_number: invoice.invoice_number,
+          batches: batchIds.length, closed: complete, lines: lines.map((l) => ({ item_id: l.item_id, batches: l.batches })),
+        },
       })
       const order = await loadPurchaseOrder(db, id, canSeeCost)
-      return { status: 200, body: { order, batches: batchCount, complete }, after: codes }
+      return {
+        status: 200,
+        body: { order, batches: batchIds.length, complete, invoice: { id: invoice.id, invoice_number: invoice.invoice_number } },
+        after: codes,
+      }
     }))
     if (out.after) await invalidateBarcodeCache(ctx.organizationId, out.after)
     return NextResponse.json(out.body, { status: out.status })
   } catch (err) {
-    if (err instanceof ReceiveError) return NextResponse.json({ error: err.message }, { status: err.status })
+    if (err instanceof InvoiceError) return NextResponse.json(invoiceErrorBody(err), { status: err.status })
     throw err
   }
 }

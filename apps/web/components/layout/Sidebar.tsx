@@ -59,7 +59,7 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
     { label: "Inventory", href: "/inventory", icon: Package, permission: ["products.view"], feature: "inventory" },
     { label: "Products", href: "/products", icon: Pill, permission: ["products.view"], feature: "inventory" },
     { label: "Receive stock", href: "/inventory/receive", icon: PackagePlus, permission: ["stock.receive"], feature: "inventory" },
-    { label: "Purchase orders", href: "/purchase-orders", icon: ClipboardCheck, permission: ["purchasing.manage", "purchasing.receive"], feature: "inventory" },
+    { label: "Purchases & invoices", href: "/purchase-orders", icon: ClipboardCheck, permission: ["purchasing.manage", "purchasing.receive"], feature: "inventory" },
     { label: "Suppliers", href: "/suppliers", icon: Truck, permission: ["products.view", "suppliers.manage"], feature: "inventory" },
   ] },
   { label: "Patients", items: [

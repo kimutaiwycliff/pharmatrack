@@ -15,6 +15,8 @@ const createSchema = z.object({
   supplier_id: zUuid().nullable().optional(),
   expected_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
+  /** Supplier invoice / proforma number, if known now; pre-fills the delivery. */
+  invoice_number: z.string().trim().max(80).nullable().optional(),
   items: z.array(poItemInput).min(1).max(500),
 })
 
@@ -86,6 +88,7 @@ export async function POST(request: NextRequest) {
         po_number: formatPoNumber(seqRows[0]!.n),
         expected_date: d.expected_date ?? null,
         notes: d.notes ?? null,
+        invoice_number: d.invoice_number || null,
         created_by: ctx.userId,
       }).returning()
       const lines = await buildPoLines(db, d.items, ctx.permissions.includes("cost.view"))

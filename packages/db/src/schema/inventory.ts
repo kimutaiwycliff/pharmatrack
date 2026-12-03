@@ -2,7 +2,7 @@ import { pgTable, uuid, text, integer, numeric, timestamp, date, jsonb, primaryK
 import { organization, user } from "./auth"
 import { branch } from "./tenancy"
 import { product, supplier } from "./catalogue"
-import { purchase_order_item } from "./purchasing"
+import { purchase_order_item, supplier_invoice } from "./purchasing"
 
 // Mirrors the inventory section of infra/migrations/004_domain.sql.
 
@@ -21,6 +21,8 @@ export const product_batch = pgTable("product_batch", {
   received_at: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
   // Which PO line this batch was received against (migration 027).
   purchase_order_item_id: uuid("purchase_order_item_id").references(() => purchase_order_item.id, { onDelete: "set null" }),
+  // The supplier invoice this batch arrived on (migration 051).
+  supplier_invoice_id: uuid("supplier_invoice_id").references(() => supplier_invoice.id, { onDelete: "set null" }),
 })
 
 export const stock_adjustment = pgTable("stock_adjustment", {

@@ -11,6 +11,10 @@ import { formatKES } from "@/lib/store/cartStore"
 import { useCan } from "@/lib/store/sessionStore"
 import type { PurchaseOrderDetail } from "@/lib/purchasing/load"
 import { useIdempotencyKey } from "@/lib/api/useIdempotencyKey"
+import { useConfirm } from "@/components/ui/confirm-dialog"
+import {
+  InvoiceFields, emptyInvoice, invoicePayload, invoiceProblem, duplicateMessage, type DuplicateInvoiceBody, type InvoiceDraft,
+} from "@/components/purchasing/InvoiceFields"
 
 interface BatchDraft {
   batch_number: string
@@ -27,6 +31,8 @@ const toISODate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Afr
  * outstanding quantity and the PO cost; staff fill in batch number + expiry
  * (or scan the GS1 DataMatrix to fill them), split a line into several
  * batches when the supplier mixes lots, and untick anything that didn't come.
+ * The delivery is saved as one supplier invoice (ADR-025): its number is
+ * required, its printed total is checked against the lines.
  */
 export function ReceiveDeliveryPanel({ order, onDone, onCancel }: {
   order: PurchaseOrderDetail
@@ -45,6 +51,9 @@ export function ReceiveDeliveryPanel({ order, onDone, onCancel }: {
     unit_cost: i.unit_cost == null ? "" : String(i.unit_cost),
   }]])))
   const [closeOrder, setCloseOrder] = useState(false)
+  const [invoice, setInvoice] = useState<InvoiceDraft>(() => emptyInvoice(order.invoice_number ?? ""))
+  const [showInvoiceErrors, setShowInvoiceErrors] = useState(false)
+  const confirm = useConfirm()
   const [saving, setSaving] = useState(false)
   const [lastScanned, setLastScanned] = useState<string | null>(null)
 
@@ -114,23 +123,32 @@ export function ReceiveDeliveryPanel({ order, onDone, onCancel }: {
   // Same delivery retried (e.g. after a timeout) → same key → booked in once.
   const idem = useIdempotencyKey()
 
-  async function submit() {
+  async function submit(confirmDuplicate = false) {
+    const invoiceIssue = invoiceProblem(invoice)
+    if (invoiceIssue) { setShowInvoiceErrors(true); toast.error(invoiceIssue); return }
     if (receivingCount === 0) { toast.error("Tick at least one item that arrived"); return }
     if (problems.length > 0) { toast.error(problems[0]!); return }
     setSaving(true)
     try {
-      const body = { lines: payload, close: closeOrder }
+      const body = { lines: payload, close: closeOrder, invoice: { ...invoicePayload(invoice), confirm_duplicate: confirmDuplicate || undefined } }
       const res = await fetch(`/api/purchase-orders/${order.id}/receive`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...idem.headerFor({ order: order.id, body }) },
         body: JSON.stringify(body),
       })
-      const json = (await res.json()) as { error?: string; batches?: number; complete?: boolean }
+      const json = (await res.json()) as { error?: string; batches?: number; complete?: boolean } & DuplicateInvoiceBody
+      if (res.status === 409 && json.code === "duplicate_invoice") {
+        setSaving(false)
+        const again = await confirm(duplicateMessage(json), { title: "Same invoice number again?", confirmLabel: "It's a different invoice", cancelLabel: "Go back" })
+        if (again) await submit(true)
+        return
+      }
       if (!res.ok) throw new Error(json.error ?? "Failed to receive delivery")
       idem.reset()
-      toast.success(`${json.batches} batch${json.batches === 1 ? "" : "es"} added to stock${json.complete ? " — order complete" : " — order still has items outstanding"}`)
+      toast.success(`Invoice ${invoice.invoice_number.trim()} saved · ${json.batches} batch${json.batches === 1 ? "" : "es"} added to stock${json.complete ? " — order complete" : " — order still has items outstanding"}`)
       void qc.invalidateQueries({ queryKey: ["purchase-order", order.id] })
       void qc.invalidateQueries({ queryKey: ["purchase-orders"] })
+      void qc.invalidateQueries({ queryKey: ["supplier-invoices"] })
       void qc.invalidateQueries({ queryKey: ["inventory"] })
       void qc.invalidateQueries({ queryKey: ["products"] })
       onDone()
@@ -143,6 +161,10 @@ export function ReceiveDeliveryPanel({ order, onDone, onCancel }: {
 
   return (
     <div className="space-y-4">
+      <div className="bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] px-4 sm:px-5 py-4">
+        <InvoiceFields value={invoice} onChange={setInvoice} linesTotal={invoiceTotal} showTotal={canSeeCost} showErrors={showInvoiceErrors} />
+      </div>
+
       <div className="flex items-start gap-3 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-green-50)] px-4 py-3">
         <ScanBarcode size={18} className="text-[var(--pt-green-600)] shrink-0 mt-0.5" />
         <p className="text-sm text-[var(--pt-text)]">
@@ -228,7 +250,7 @@ export function ReceiveDeliveryPanel({ order, onDone, onCancel }: {
         <div className="space-y-1.5">
           <p className="text-sm">
             Receiving <span className="font-semibold">{receivingCount}</span> of {open.length} items
-            {invoiceTotal != null && <> · invoice value <span className="font-semibold tabular-nums">{formatKES(invoiceTotal)}</span></>}
+            {invoiceTotal != null && <> · items total <span className="font-semibold tabular-nums">{formatKES(invoiceTotal)}</span></>}
           </p>
           {anyShort && (
             <label className="flex items-center gap-2 text-sm text-[var(--pt-text-secondary)] cursor-pointer">
@@ -239,7 +261,7 @@ export function ReceiveDeliveryPanel({ order, onDone, onCancel }: {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={onCancel} disabled={saving}>Cancel</Button>
-          <Button onClick={submit} disabled={saving} className="gap-2">
+          <Button onClick={() => void submit()} disabled={saving} className="gap-2">
             {saving ? <Loader2 size={15} className="animate-spin" /> : <PackageCheck size={15} />} Confirm receipt
           </Button>
         </div>

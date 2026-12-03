@@ -7,12 +7,15 @@ import { zUuid } from "@/lib/api/validation"
 import { poItemInput, buildPoLines } from "@/lib/purchasing/lines"
 import { loadPurchaseOrder } from "@/lib/purchasing/load"
 import { loadOrgProfile } from "@/lib/purchasing/orgProfile"
+import { invoicesForOrder } from "@/lib/purchasing/invoiceQueries"
 
 const patchSchema = z.object({
   action: z.enum(["send", "cancel"]).optional(),
   supplier_id: zUuid().nullable().optional(),
   expected_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
+  /** Supplier invoice / proforma number, if known now; pre-fills the delivery. */
+  invoice_number: z.string().trim().max(80).nullable().optional(),
   /** Replaces all lines. Only while nothing has been received yet. */
   items: z.array(poItemInput).min(1).max(500).optional(),
 })
@@ -21,10 +24,14 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const { id } = await params
   const ctx = await getApiContext({ permission: ["purchasing.manage", "purchasing.receive"] })
   if ("error" in ctx) return ctx.error
-  const po = await withTenant(ctx, (db) => loadPurchaseOrder(db, id, ctx.permissions.includes("cost.view")))
-  if (!po) return NextResponse.json({ error: "Purchase order not found" }, { status: 404 })
-  // Letterhead for the client-side PDF download.
-  return NextResponse.json({ order: po, org: await loadOrgProfile(ctx.organizationId) })
+  const canSeeCost = ctx.permissions.includes("cost.view")
+  const found = await withTenant(ctx, async (db) => {
+    const order = await loadPurchaseOrder(db, id, canSeeCost)
+    return order ? { order, invoices: await invoicesForOrder(db, id, canSeeCost) } : null
+  })
+  if (!found) return NextResponse.json({ error: "Purchase order not found" }, { status: 404 })
+  // Letterhead for the client-side PDF download; the deliveries invoiced so far.
+  return NextResponse.json({ ...found, org: await loadOrgProfile(ctx.organizationId) })
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -47,6 +54,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (d.supplier_id !== undefined) set.supplier_id = d.supplier_id
     if (d.expected_date !== undefined) set.expected_date = d.expected_date
     if (d.notes !== undefined) set.notes = d.notes
+    if (d.invoice_number !== undefined) set.invoice_number = d.invoice_number || null
     if (d.action === "send") {
       if (po.status !== "draft") return { status: 409 as const, body: { error: "Only drafts can be marked as sent" } }
       set.status = "sent"

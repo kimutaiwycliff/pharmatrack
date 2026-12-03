@@ -15,6 +15,11 @@ import { LabelPrintDialog } from "@/components/labels/LabelPrintDialog"
 import type { LabelItem, LabelSize } from "@/components/labels/LabelPDF"
 import type { ProductWithStock, Organization } from "@pharmatrack/types"
 import { useIdempotencyKey } from "@/lib/api/useIdempotencyKey"
+import Link from "next/link"
+import { useConfirm } from "@/components/ui/confirm-dialog"
+import {
+  InvoiceFields, emptyInvoice, invoicePayload, invoiceProblem, duplicateMessage, type DuplicateInvoiceBody, type InvoiceDraft,
+} from "@/components/purchasing/InvoiceFields"
 
 interface ReceiveItem {
   /** Stable per line — keys its Idempotency-Key so a retry can't post it twice. */
@@ -29,7 +34,6 @@ interface ReceiveItem {
   unitsPerPack: number
   packLabel: string | null
   costPrice: number | null
-  supplierId: string | null
 }
 
 // Cap per-item copies for the post-receipt "print labels" prompt — a huge
@@ -118,6 +122,11 @@ export function StockReceiveForm({ branchId, suppliers, onDone }: Props) {
   const [lastReceived, setLastReceived] = useState<ReceiveItem[]>([])
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>("")
   const [posting, setPosting] = useState(false)
+  // One delivery = one supplier invoice (ADR-025); its number is required.
+  const [invoice, setInvoice] = useState<InvoiceDraft>(() => emptyInvoice())
+  const [showInvoiceErrors, setShowInvoiceErrors] = useState(false)
+  const [savedInvoice, setSavedInvoice] = useState<{ id: string; invoice_number: string | null } | null>(null)
+  const confirm = useConfirm()
 
   // Form state for the "just scanned" card
   const [pendingProduct, setPendingProduct] = useState<ProductWithStock | null>(null)
@@ -235,7 +244,6 @@ export function StockReceiveForm({ branchId, suppliers, onDone }: Props) {
         unitsPerPack: pendingProduct.units_per_pack ?? 1,
         packLabel: pendingProduct.pack_label,
         costPrice: pendingCost ? parseFloat(pendingCost) : null,
-        supplierId: selectedSupplierId || null,
       },
     ])
     setPendingProduct(null)
@@ -257,68 +265,65 @@ export function StockReceiveForm({ branchId, suppliers, onDone }: Props) {
     })
   }
 
-  async function postReceiving() {
+  async function postReceiving(confirmDuplicate = false) {
     if (receiveList.length === 0) return
+    const invoiceIssue = invoiceProblem(invoice)
+    if (invoiceIssue) {
+      setShowInvoiceErrors(true)
+      toast.error(invoiceIssue)
+      document.getElementById("inv-number")?.focus()
+      return
+    }
     setPosting(true)
-    // Each line carries its own Idempotency-Key: if some lines fail and the
-    // user posts again, lines that already went through are replayed by the
-    // server, never booked twice. Only the failed lines stay in the list.
-    const failedLines: ReceiveItem[] = []
-    // A line the server turned down (vs. one that never reached it): say why.
-    const refused: string[] = []
-    for (const item of receiveList) {
-      try {
-        const body = {
-          product_id: item.productId,
-          branch_id: branchId,
-          batch_number: item.batchNumber,
-          expiry_date: item.expiryDate,
-          quantity_received: item.qty * item.unitsPerPack,
-          // The form takes cost per PACK (that's what's on the supplier's
-          // invoice), but batch cost is stored per BASE UNIT — the unit
-          // reports multiply by sold quantity. Sending the pack cost as-is
-          // used to overstate COGS by units_per_pack.
-          // Left out when blank — cost is optional.
-          cost_price: item.costPrice == null || Number.isNaN(item.costPrice) ? undefined : Math.round((item.costPrice / Math.max(1, item.unitsPerPack)) * 100) / 100,
-          supplier_id: item.supplierId || undefined,
-        }
-        const res = await fetch("/api/batches", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...idem.headerFor({ line: item.lineId, body }) },
-          body: JSON.stringify(body),
-        })
-        if (!res.ok) {
-          failedLines.push(item)
-          const why = ((await res.json().catch(() => ({}))) as { error?: string }).error
-          refused.push(`${item.productName}: ${why ?? `error ${res.status}`}`)
-        }
-      } catch {
-        failedLines.push(item)
-      }
+    // The whole delivery is one request and one transaction: it all goes in,
+    // or nothing does. The Idempotency-Key makes a retry after a timeout
+    // replay the first answer instead of booking the stock twice.
+    const body = {
+      branch_id: branchId,
+      supplier_id: selectedSupplierId || null,
+      invoice: { ...invoicePayload(invoice), confirm_duplicate: confirmDuplicate || undefined },
+      lines: receiveList.map((item) => ({
+        product_id: item.productId,
+        batch_number: item.batchNumber,
+        expiry_date: item.expiryDate,
+        packs: item.qty,
+        // Cost per PACK as on the invoice; the server stores per base unit.
+        pack_cost: item.costPrice == null || Number.isNaN(item.costPrice) ? null : item.costPrice,
+      })),
     }
-    setPosting(false)
-    const posted = receiveList.filter((i) => !failedLines.includes(i))
-    // Stay on this page either way: failed lines must stay in the list to post
-    // again, and the success panel offers labels for what just arrived.
-    if (posted.length > 0) {
-      setLastReceived(posted)
-      void queryClient.invalidateQueries({
-        predicate: (q) => ["inventory", "productSearch", "receiveSearch", "productLookup"].includes(String(q.queryKey[0])),
+    try {
+      const res = await fetch("/api/supplier-invoices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...idem.headerFor({ body }) },
+        body: JSON.stringify(body),
       })
-    }
-    if (failedLines.length > 0) {
-      const head = posted.length > 0
-        ? `${posted.length} batch(es) saved, ${failedLines.length} didn't go through — still in the list.`
-        : `${failedLines.length} item(s) didn't go through — still in the list.`
-      const reason = refused.length > 0
-        ? ` ${refused.join("; ")}.`
-        : " Check your connection and post again — saved ones won't be repeated."
-      toast.error(head + reason, { duration: 12_000 })
-      setReceiveList(failedLines)
-    } else {
-      toast.success(`${receiveList.length} batch(es) added to stock`)
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string; batches?: number; invoice?: { id: string; invoice_number: string | null }
+      } & DuplicateInvoiceBody
+      if (res.status === 409 && json.code === "duplicate_invoice") {
+        setPosting(false)
+        const again = await confirm(duplicateMessage(json), { title: "Same invoice number again?", confirmLabel: "It's a different invoice", cancelLabel: "Go back" })
+        if (again) await postReceiving(true)
+        return
+      }
+      if (!res.ok) {
+        toast.error(json.error ?? `Couldn't save the delivery (error ${res.status}). Nothing was added; try again.`, { duration: 12_000 })
+        return
+      }
+      setLastReceived(receiveList)
+      setSavedInvoice(json.invoice ?? null)
       setReceiveList([])
+      setInvoice(emptyInvoice())
+      setShowInvoiceErrors(false)
       idem.reset()
+      void queryClient.invalidateQueries({
+        predicate: (q) => ["inventory", "productSearch", "receiveSearch", "productLookup", "supplier-invoices"].includes(String(q.queryKey[0])),
+      })
+      toast.success(`Invoice ${json.invoice?.invoice_number ?? ""} saved · ${json.batches ?? receiveList.length} batch(es) added to stock`)
+    } catch {
+      toast.error("No connection — nothing was saved. The list is still here; post it again when you're back online.", { duration: 12_000 })
+    } finally {
+      setPosting(false)
     }
   }
 
@@ -359,12 +364,20 @@ export function StockReceiveForm({ branchId, suppliers, onDone }: Props) {
               onChange={(e) => setSelectedSupplierId(e.target.value)}
               className="w-full h-10 px-3 border border-[var(--pt-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pt-green)] focus:border-transparent bg-[var(--pt-surface)]"
             >
-              <option value="">— Select supplier (optional)</option>
+              <option value="">— Select supplier (recommended)</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
             </select>
           </div>
+
+          <InvoiceFields
+            value={invoice}
+            onChange={setInvoice}
+            linesTotal={totalCost > 0 ? totalCost : null}
+            showTotal
+            showErrors={showInvoiceErrors}
+          />
 
           {/* Scan input */}
           <div>
@@ -574,6 +587,15 @@ export function StockReceiveForm({ branchId, suppliers, onDone }: Props) {
               {lastReceived.length} batch{lastReceived.length !== 1 ? "es" : ""} added to stock
               {receiveList.length > 0 && ` · ${receiveList.length} still to post`}
             </p>
+            {savedInvoice && (
+              <p className="text-xs text-[var(--pt-text-secondary)]">
+                Saved as invoice{" "}
+                <Link href={`/purchase-orders/invoices/${savedInvoice.id}`} className="font-semibold font-mono text-[var(--pt-green-700)] hover:underline">
+                  {savedInvoice.invoice_number ?? "—"}
+                </Link>
+                : open it any time to trace where this stock went.
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={printLabelsForBatch} className="gap-1.5 bg-[var(--pt-green)] hover:bg-[var(--pt-green-600)] text-white">
                 <Tag size={13} /> Print labels
@@ -635,12 +657,12 @@ export function StockReceiveForm({ branchId, suppliers, onDone }: Props) {
           )}
           <Button
             data-tour="receive-post"
-            onClick={postReceiving}
+            onClick={() => void postReceiving()}
             disabled={receiveList.length === 0 || posting}
             className="w-full h-11 gap-2 bg-[var(--pt-green)] hover:bg-[var(--pt-green-600)] text-white font-semibold"
           >
             <CheckCircle2 size={16} />
-            {posting ? "Posting…" : `Post Receiving`}
+            {posting ? "Saving…" : "Save invoice & add to stock"}
             {receiveList.length > 0 && (
               <span className="ml-1 px-1.5 py-0.5 rounded-full bg-white/25 text-xs font-bold">
                 {receiveList.length}
