@@ -4,7 +4,7 @@ const PILLARS = [
   {
     icon: WifiOff,
     title: "Sells all day when the internet drops",
-    body: "Each till keeps your products, prices and its share of the stock on the device. Search, scan and sell from opening to closing with no connection — sales send themselves when you're back online, once each, and the till never sells stock you don't have.",
+    body: "Each till keeps your products, prices and stock on the device. Search, scan and sell from opening to closing with no connection — sales send themselves when you're back online, once each, and every till sells from the same branch stock.",
     proof: "Offline on every device",
   },
   {

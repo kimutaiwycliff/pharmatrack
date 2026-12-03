@@ -76,7 +76,7 @@ export function DeviceGate() {
           <Text align="center">
             {revoked
               ? "It was removed from the pharmacy's devices. Register it again to keep selling — sales waiting on it will still upload."
-              : "Each phone that sells gets its own share of stock, so it can keep selling offline without ever selling more than you have."}
+              : "Each phone that sells keeps the branch's products and stock on it, so it can keep selling offline. All tills sell from the same branch stock."}
           </Text>
           <TextField
             label="Phone name"

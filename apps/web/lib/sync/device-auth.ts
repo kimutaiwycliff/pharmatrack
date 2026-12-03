@@ -29,7 +29,7 @@ function fail(status: number, code: string, error: string) {
 /**
  * `allowExpired`: a device whose temporary approval ("just today" / "7 days")
  * has ended may still upload the sales it already made — nothing sold is lost
- * — but can't pull stock or take a new stock share.
+ * — but can't pull stock.
  */
 export async function getDeviceContext(request: NextRequest, opts: { allowExpired?: boolean } = {}): Promise<DeviceContext | { error: NextResponse }> {
   const header = request.headers.get("authorization") ?? ""

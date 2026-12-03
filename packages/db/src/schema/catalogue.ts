@@ -97,6 +97,9 @@ export const product = pgTable("product", {
   created_by: text("created_by").references(() => user.id),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  // ADR-023: bumped by a trigger on any product_batch change (migration 049);
+  // the till pull sends only stock that changed since the device's cursor.
+  stock_changed_at: timestamp("stock_changed_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const product_pack_size = pgTable("product_pack_size", {

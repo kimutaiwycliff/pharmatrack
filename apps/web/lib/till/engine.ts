@@ -1,13 +1,13 @@
 "use client"
 
 import {
-  anchorsAfterSync, computeLock, EMPTY_ANCHORS, observeClock, reducePushResults, trustedNow,
+  anchorsAfterSync, computeLock, EMPTY_ANCHORS, localStock, observeClock, reducePushResults, trustedNow,
   type OutboxRef, type PushItemPayload, type PushResult,
 } from "@pharmatrack/core/sync"
 import { getMeta, setMeta, tillDB, type SyncMeta } from "./db"
 import { deviceFetch, NetworkError, SyncHttpError } from "./http"
 import {
-  bumpAttempts, markRejected, markSynced, noteRetry, outboxCounts, pendingBatch, refusedShiftIds, trimSynced,
+  bumpAttempts, markRejected, markSynced, noteRetry, outboxCounts, pendingBatch, pendingSaleQuantities, refusedShiftIds, trimSynced,
 } from "./outbox"
 import { applyPullPage, newPullContext, type PullResponse } from "./pull-apply"
 import { bumpTillData, useTillStore, type SyncSummary } from "./store"
@@ -164,6 +164,12 @@ export function syncNow(_reason: string, opts: { force?: boolean } = {}): Promis
   return queuedForced
 }
 
+// Changes-only stock pulls (ADR-023) are topped up by a full stock list at
+// start-up and every 30 minutes, in case a slow transaction committed behind
+// the cursor.
+const FULL_STOCK_MS = 30 * 60_000
+let lastFullStockAt = 0
+
 // ── After-sale sync: wait for a quiet moment between customers ─────────────
 const QUIET_MS = 4000
 const MAX_DEFER_MS = 60_000
@@ -299,11 +305,13 @@ async function runSync(): Promise<SyncResult> {
     }
 
     // ── Pull ──────────────────────────────────────────────────────────────
-    // Fresh allowances only when nothing is waiting to upload — otherwise the
-    // server would hand back stock our unsynced sales already used.
-    const refresh = (await outboxCounts()).pending === 0
+    // ADR-023: this till sells from the branch's shared pool, so it asks for
+    // no allowance (pool=1) and, between full refreshes, only the stock that
+    // changed since its cursor.
     const meta = await readMeta()
-    const ctx = newPullContext(!meta.cursor, refresh)
+    const fullStock = !meta.cursor || Date.now() - lastFullStockAt > FULL_STOCK_MS
+    const ctx = newPullContext(!meta.cursor, false)
+    ctx.pool = true
     let firstPage: PullResponse | null = null
     let firstPageDeviceTime = Date.now()
     let after: { ts: string; id: string } | null = null
@@ -319,7 +327,8 @@ async function runSync(): Promise<SyncResult> {
         qs.set("after_ts", after.ts)
         qs.set("after_id", after.id)
       }
-      if (refresh) qs.set("refresh_allocation", "1")
+      qs.set("pool", "1")
+      if (fullStock) qs.set("full_stock", "1")
       const body = await deviceFetch<PullResponse>(token, `/api/sync/pull?${qs.toString()}`)
       if (ctx.first) {
         firstPage = body
@@ -345,6 +354,7 @@ async function runSync(): Promise<SyncResult> {
       // The deadline only moves once the outbox is fully drained.
       ...(fullySynced ? { deadline: new Date(firstPage!.deadline).getTime(), lastSyncAt: Date.now() } : {}),
     })
+    if (fullStock) lastFullStockAt = Date.now()
     void trimSynced().catch(() => {})
 
     result.ok = fullySynced
@@ -407,33 +417,40 @@ export function appVersion(): string {
   return `${desktop ? "desktop" : "web"}-${process.env.NEXT_PUBLIC_APP_VERSION ?? "1"}`
 }
 
-// ── Allowance top-up (online only) ──────────────────────────────────────────
+// ── Live stock check (online only, ADR-023) ─────────────────────────────────
 
 /**
- * Ask the server for `quantity` more units of a product from stock nobody
- * holds. Returns the units granted (0 when none are free). The local
- * allowance grows by exactly what was granted. Throws NetworkError when the
- * server can't be reached, so the till can say "no connection" not "none left".
+ * The till is about to refuse `quantity` more of a product: ask the server
+ * for the live shared-pool figure and replace the local one (minus this
+ * till's unsynced sales). Returns how many more units became sellable (0 when
+ * the server agrees there are none). A lower live figure is applied too, so
+ * the till stops offering stock another till already sold. Throws
+ * NetworkError when the server can't be reached, so the till can say "no
+ * connection" not "none left".
  */
 export async function requestTopUp(productId: string, quantity: number): Promise<number> {
   if (quantity <= 0) return 0
   const token = await getMeta("token")
   if (!token) return 0
   try {
-    const res = await deviceFetch<{ granted: number; allowance: number; reserved_until: string }>(token, "/api/sync/allocate", {
-      method: "POST",
-      body: { product_id: productId, quantity: Math.ceil(quantity) },
-    })
+    const res = await deviceFetch<{ items: { product_id: string; stock: number; earliest_expiry: string | null }[] }>(
+      token, `/api/sync/stock?ids=${encodeURIComponent(productId)}`,
+    )
     setTillOnline(true)
-    if (res.granted > 0) {
-      const db = tillDB()
-      await db.transaction("rw", db.allowances, async () => {
-        const cur = await db.allowances.get(productId)
-        await db.allowances.put({ product_id: productId, quantity: (cur?.quantity ?? 0) + res.granted, reserved_until: res.reserved_until })
-      })
-      bumpTillData()
-    }
-    return res.granted
+    const live = res.items.find((i) => i.product_id === productId)
+    if (!live) return 0
+    const db = tillDB()
+    let gained = 0
+    await db.transaction("rw", db.products, db.outbox, async () => {
+      const p = await db.products.get(productId)
+      if (!p) return
+      const pending = (await pendingSaleQuantities(db)).get(productId)
+      const next = localStock(live.stock, pending)
+      gained = Math.max(0, next - p.stock_on_hand)
+      await db.products.update(productId, { stock_on_hand: next, earliest_expiry: live.earliest_expiry })
+    })
+    bumpTillData()
+    return gained
   } catch (err) {
     if (err instanceof NetworkError) throw err
     return 0

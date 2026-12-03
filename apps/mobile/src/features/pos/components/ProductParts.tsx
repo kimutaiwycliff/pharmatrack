@@ -22,10 +22,10 @@ export function ClinicalBadges({ requiresPrescription, isControlled }: { require
   )
 }
 
-/** "12 left" / "None left on this device" (what the till can still sell, after the cart). */
+/** "12 left" / "Out of stock" (what the till can still sell, after the cart). */
 export function leftLabel(left: number): string {
   if (left > 0) return `${left} left`
-  return OFFLINE_EDITION ? "Out of stock" : "None left on this device"
+  return "Out of stock"
 }
 
 export interface ProductTileData {

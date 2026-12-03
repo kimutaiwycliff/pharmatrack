@@ -21,7 +21,7 @@ export class AllowanceError extends Error {
     public productName: string,
     public available: number,
   ) {
-    super(available > 0 ? `Only ${available} of ${productName} left on this device` : `${productName}: none left on this device`)
+    super(available > 0 ? `Only ${available} of ${productName} in stock` : `${productName} is out of stock`)
   }
 }
 

@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useSessionStore } from "@/lib/store/sessionStore"
 import { useCartStore } from "@/lib/store/cartStore"
 import {
-  deferSyncWhile, noteTillActivity, onSyncResult, refreshTillState, setTillOnline, setTillSession, syncNow, tickClock,
+  deferSyncWhile, noteTillActivity, onSyncResult, refreshTillState, setTillOnline, setTillSession, syncNow, tickClock, scheduleSoonSync,
 } from "@/lib/till/engine"
 import { useTillStore } from "@/lib/till/store"
 import { warmTillShell } from "@/components/ServiceWorkerRegister"
@@ -15,10 +15,13 @@ import { notifyDesktop } from "@/lib/desktop/notify"
 
 // Drives the offline till engine while the POS is open: first read of
 // IndexedDB, the minute clock tick (tamper guard + midnight lock), sync on
-// reconnect / every 5 minutes / when the tab comes back, and toasts for the
+// reconnect / every minute when quiet (ADR-023) / when the tab comes back, and toasts for the
 // moments people need to hear about — never for routine background syncs.
 
-const POLL_MS = 5 * 60_000
+// Every minute (ADR-023): other tills' sales reach this one quickly. Polls
+// wait for a quiet till (no cart, no taps) like after-sale syncs do, and
+// download only stock that changed, so this stays light on data.
+const POLL_MS = 60_000
 
 // Evening reminders while sales are still waiting to upload (Nairobi time).
 const REMINDERS = [
@@ -86,7 +89,9 @@ export function TillRunner({ onOpenSync }: { onOpenSync?: () => void }) {
     window.addEventListener("offline", onOffline)
     document.addEventListener("visibilitychange", onVisible)
     const minute = window.setInterval(() => void tickClock().then(() => remindIfDue()), 60_000)
-    const poll = window.setInterval(() => run("poll"), POLL_MS)
+    const poll = window.setInterval(() => {
+      if (alive && registered() && navigator.onLine) scheduleSoonSync()
+    }, POLL_MS)
 
     const unsubResult = onSyncResult((r) => {
       if (r.outcome === "synced" || r.outcome === "partial") {

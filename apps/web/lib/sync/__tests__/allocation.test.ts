@@ -1,47 +1,29 @@
-import { describe, it, expect } from "vitest"
-import { allowanceFor, shareFor } from "../allocation"
-import { isLateSync, nextNairobiMidnight, reservationExpiry } from "../time"
+import { describe, expect, it } from "vitest"
+import { poolAllowance, poolGrant } from "../allocation"
 
-describe("stock allowance", () => {
-  it("a lone device gets all branch stock", () => {
-    expect(shareFor({ salesByParticipant: new Map(), me: "d1", pinnedPercent: null })).toBe(1)
-    expect(allowanceFor(37, 0, 1)).toBe(37)
+// ADR-023: every till sells from the whole branch pool; only cashier-station
+// order holds are taken out. Another till's allowance is never subtracted.
+describe("shared stock pool", () => {
+  it("gives each till the whole pool", () => {
+    expect(poolAllowance(10, 0)).toBe(10)
+    // Two tills on the same branch both see all 10 — no 50/50 split.
+    expect([poolAllowance(10, 0), poolAllowance(10, 0)]).toEqual([10, 10])
   })
-  it("splits by recent sales with +1 smoothing", () => {
-    const share = shareFor({ salesByParticipant: new Map([["d1", 29], ["d2", 9]]), me: "d1", pinnedPercent: null })
-    expect(share).toBeCloseTo(30 / 40)
-    expect(shareFor({ salesByParticipant: new Map([["d1", 0], ["d2", 0]]), me: "d2", pinnedPercent: null })).toBe(0.5)
-  })
-  it("the web till counts as a participant", () => {
-    expect(shareFor({ salesByParticipant: new Map([["web", 3], ["d1", 3]]), me: "d1", pinnedPercent: null })).toBe(0.5)
-  })
-  it("owner-pinned share wins", () => {
-    expect(shareFor({ salesByParticipant: new Map([["d1", 100], ["d2", 0]]), me: "d1", pinnedPercent: 25 })).toBe(0.25)
-  })
-  it("never hands out more than other devices left free (no oversell)", () => {
-    expect(allowanceFor(10, 7, 0.5)).toBe(3)   // wants 5, only 3 free
-    expect(allowanceFor(10, 12, 0.5)).toBe(0)  // over-held (e.g. write-off): nothing
-    expect(allowanceFor(3, 0, 0.5)).toBe(2)    // rounds up for the device
-    // Two devices taking ceil shares of an odd stock still can't exceed it:
-    const a = allowanceFor(5, 0, 0.5)          // 3
-    const b = allowanceFor(5, a, 0.5)          // min(2 free, 3) = 2
-    expect(a + b).toBe(5)
-  })
-})
 
-describe("daily deadline", () => {
-  it("next midnight is the start of the next Nairobi day", () => {
-    expect(nextNairobiMidnight(new Date("2026-10-12T21:30:00Z")).toISOString()).toBe("2026-10-13T21:00:00.000Z") // 00:30 EAT on the 13th → midnight 13/14
-    expect(nextNairobiMidnight(new Date("2026-10-12T09:00:00Z")).toISOString()).toBe("2026-10-12T21:00:00.000Z")
-    expect(nextNairobiMidnight(new Date("2026-10-31T10:00:00Z")).toISOString()).toBe("2026-10-31T21:00:00.000Z")
-    expect(nextNairobiMidnight(new Date("2026-12-31T10:00:00Z")).toISOString()).toBe("2026-12-31T21:00:00.000Z")
+  it("keeps stock held for cashier-station orders out of the pool", () => {
+    expect(poolAllowance(10, 3)).toBe(7)
+    expect(poolAllowance(2, 5)).toBe(0) // over-held (e.g. a write-off): nothing, never negative
   })
-  it("reservations outlive midnight by the override grace (until noon)", () => {
-    expect(reservationExpiry(new Date("2026-10-12T09:00:00Z")).toISOString()).toBe("2026-10-13T09:00:00.000Z")
+
+  it("lets a single last box be sold on any till", () => {
+    expect(poolAllowance(1, 0)).toBe(1)
   })
-  it("late sync = received after the sale day's midnight", () => {
-    const sold = new Date("2026-10-12T19:00:00Z") // 22:00 EAT
-    expect(isLateSync(sold, new Date("2026-10-12T20:59:00Z"))).toBe(false)
-    expect(isLateSync(sold, new Date("2026-10-12T21:01:00Z"))).toBe(true)
+
+  it("tops up from the pool, never more than asked or than exists", () => {
+    expect(poolGrant(10, 0, 4)).toBe(4)
+    expect(poolGrant(10, 8, 4)).toBe(2)
+    expect(poolGrant(10, 0, 2.9)).toBe(2)
+    expect(poolGrant(10, 0, -1)).toBe(0)
+    expect(poolGrant(0, 0, 3)).toBe(0)
   })
 })

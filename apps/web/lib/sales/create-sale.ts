@@ -7,7 +7,7 @@ import {
 import { nairobiYYMMDD } from "@pharmatrack/core/sync"
 import { stkCoversSale } from "@/lib/mpesa/stk"
 import { saleTimestamp } from "@/lib/sales/sold-at"
-import { mergeHolds, reservedByDevices, reservedByOrders } from "@/lib/sync/allocation"
+import { reservedByOrders } from "@/lib/sync/allocation"
 import { zUuid } from "@/lib/api/validation"
 
 // Recording a sale: price guard, stock guard, FEFO decrement, controlled
@@ -203,7 +203,8 @@ export async function priceCart(
 }
 
 /** Stock guard: never sell (or hold) more than is on hand for the branch,
- *  less what offline devices and other open orders hold. Takes the branch's
+ *  less what other open cashier-station orders hold. Tills share one pool
+ *  (ADR-023): another till's allowance is not a hold. Takes the branch's
  *  allocation lock for the rest of the transaction, so sales, order sends and
  *  device top-ups can't race. Throws InsufficientStockError. */
 export async function assertStock(db: DrizzleDB, branchId: string, items: Array<{ product_id: string; product_name: string; quantity: number }>, excludeOrderId?: string) {
@@ -217,15 +218,10 @@ export async function assertStock(db: DrizzleDB, branchId: string, items: Array<
   }).from(product_batch)
     .where(and(eq(product_batch.branch_id, branchId), inArray(product_batch.product_id, productIds), gt(product_batch.quantity_remaining, 0)))
     .groupBy(product_batch.product_id)
-  // Units held by registered devices' offline allowances aren't ours to sell
-  // here — that's what guarantees offline devices can never oversell.
-  // Same per-branch lock as allocation refresh, so the two can't race.
-  // Stock held by cashier-station orders (ADR-021) isn't ours to sell either,
-  // except the order this sale is collecting.
-  const held = mergeHolds(
-    await reservedByDevices(db, branchId, productIds),
-    await reservedByOrders(db, branchId, productIds, excludeOrderId),
-  )
+  // Stock held by cashier-station orders (ADR-021) isn't ours to sell,
+  // except the order this sale is collecting. Tills' allowances are NOT
+  // subtracted: every till sells from the same pool (ADR-023).
+  const held = await reservedByOrders(db, branchId, productIds, excludeOrderId)
   const availMap = new Map(availRows.map((r) => [r.pid, Math.max(0, Number(r.avail) - (held.get(r.pid) ?? 0))]))
 
   const requested = new Map<string, number>()

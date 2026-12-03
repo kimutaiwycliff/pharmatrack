@@ -279,8 +279,9 @@ export default function PosPage() {
     setSubmitting(true)
     try {
       let result: Awaited<ReturnType<typeof commitTillSale>> | null = null
-      // Online, a line beyond this computer's share asks the server for more
-      // (from stock no other till holds) and tries again — once per product.
+      // Online, a line beyond the stock this computer knows of checks the
+      // server's live figure (ADR-023: one pool for all tills) and tries
+      // again — once per product.
       for (let attempt = 0; attempt <= input.lines.length; attempt++) {
         try {
           result = await commitTillSale(input)
@@ -301,11 +302,11 @@ export default function PosPage() {
             toast.error(
               navigator.onLine
                 ? (have > 0
-                  ? `Only ${have} ${err.productName} can be sold here — other tills hold the rest of the branch's stock. Reduce the quantity, or sync the other tills (remove unused ones in Settings → Devices).`
-                  : `No ${err.productName} free for this till — other tills hold what's left. Sync them, or remove unused ones in Settings → Devices.`)
+                  ? `Only ${have} ${err.productName} in stock for this branch. Reduce the quantity.`
+                  : `${err.productName} is out of stock for this branch. Remove it from the cart.`)
                 : (have > 0
-                  ? `Only ${have} ${err.productName} left on this computer while offline. Reduce the quantity.`
-                  : `No ${err.productName} left on this computer while offline. Remove it from the cart.`),
+                  ? `Only ${have} ${err.productName} in stock as of the last sync. Reduce the quantity, or connect to check again.`
+                  : `No ${err.productName} in stock as of the last sync. Remove it from the cart, or connect to check again.`),
               { duration: 8000 },
             )
             return

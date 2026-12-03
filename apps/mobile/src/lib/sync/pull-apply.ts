@@ -64,6 +64,8 @@ export interface PullResponse {
   tombstones: { entity: string; id: string }[]
   stock: { product_id: string; stock_on_hand: number; earliest_expiry: string | null }[]
   allocation: { items: { product_id: string; quantity: number }[]; reserved_until: string; share: number } | null
+  /** ADR-023: "changes" = `stock` lists only products whose stock changed. */
+  stock_mode?: "full" | "changes"
 }
 
 export interface PullContext {
@@ -71,6 +73,8 @@ export interface PullContext {
   last: boolean
   /** refresh_allocation=1 was sent */
   refreshedAllocation: boolean
+  /** pool=1 was sent (ADR-023): no allowances */
+  pool?: boolean
   /** first page's stock, kept for products that arrive on later pages */
   stockMap: Map<string, { qty: number; expiry: string | null }>
   /** full download: ids seen across pages, so stale local rows can be dropped at the end */
@@ -212,16 +216,20 @@ export function applyPullPage(body: PullResponse, ctx: PullContext): PageCounts 
       dropIds("staff_profile", "roster")
       for (const ids of gone.values()) counts.deleted += ids.length
 
-      // Stock is always the full branch picture: replace it, minus what this
-      // device sold but hasn't uploaded yet.
+      // Stock, minus what this device sold but hasn't uploaded yet. A full
+      // list replaces everything; a changes-only list (ADR-023) updates just
+      // the products in it and leaves the rest as they are.
       const stockJson = JSON.stringify(stockRows(ctx.stockMap, pending))
-      sqlite.runSync(SQL_STOCK_ZERO_REST, [stockJson])
+      if (body.stock_mode !== "changes") sqlite.runSync(SQL_STOCK_ZERO_REST, [stockJson])
       sqlite.runSync(SQL_STOCK_SET, [stockJson])
 
-      // Allowances: replace when the server sent them, minus unsynced sales
-      // (a held allocation hasn't been reduced by them; a refreshed one can't
-      // include sales committed after the refresh was asked for).
-      if (body.allocation) {
+      // Allowances: pool tills (ADR-023) sell from local stock alone and get
+      // none. Otherwise replace when the server sent them, minus unsynced
+      // sales (a held allocation hasn't been reduced by them; a refreshed one
+      // can't include sales committed after the refresh was asked for).
+      if (ctx.pool) {
+        sqlite.runSync("DELETE FROM allowances")
+      } else if (body.allocation) {
         sqlite.runSync("DELETE FROM allowances")
         sqlite.runSync(SQL_ALLOWANCES_INSERT, [
           JSON.stringify(allowanceRows(body.allocation.items, pending)), body.allocation.reserved_until, now,

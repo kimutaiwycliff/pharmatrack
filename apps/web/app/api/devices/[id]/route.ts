@@ -12,7 +12,6 @@ import { deviceUseFields } from "@/lib/devices/pairing"
 // signed in on it is signed out (ADR-018).
 const schema = z.object({
   name: z.string().trim().min(2).max(60).optional(),
-  allocation_percent: z.number().min(0).max(100).nullable().optional(),
   revoke: z.literal(true).optional(),
   /** Till only / Back office / Everything (ADR-018 part 2). */
   use: z.enum(["till", "office", "all"]).optional(),
@@ -41,7 +40,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const use = d.use ? deviceUseFields(d.use, row.purpose as "till" | "office", row.platform) : null
     await db.update(device).set({
       ...(d.name ? { name: d.name } : {}),
-      ...(d.allocation_percent !== undefined ? { allocation_percent: d.allocation_percent == null ? null : String(d.allocation_percent) } : {}),
       ...(d.revoke ? { revoked_at: new Date() } : {}),
       ...(use ? { purpose: use.purpose, access: use.access } : {}),
     }).where(eq(device.id, id))

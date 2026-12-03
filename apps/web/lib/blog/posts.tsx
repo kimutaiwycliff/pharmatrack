@@ -113,7 +113,7 @@ export const POSTS: Post[] = [
           <li>Ask what stops two tills selling the same last box while both are offline. Without a rule for this, offline selling quietly creates negative stock.</li>
         </ul>
         <h2>How PharmaTrack does it</h2>
-        <p>Every till — the Android app, the Windows app or a browser — keeps your branch catalogue on the device, along with its own share of the stock so two tills can never sell the same last box. You can sell all day with no connection. Each sale carries a unique reference, so when the till reconnects it syncs exactly once, and anything that can’t sync lands in a Sync issues list for a manager instead of vanishing. A till only needs to connect once before midnight, and a manager can extend that to noon the next day.</p>
+        <p>Every till — the Android app, the Windows app or a browser — keeps your branch catalogue and stock on the device, and every till sells from the same branch stock. If two tills sell the same last box while offline, it’s flagged for a quick recount. You can sell all day with no connection. Each sale carries a unique reference, so when the till reconnects it syncs exactly once, and anything that can’t sync lands in a Sync issues list for a manager instead of vanishing. A till only needs to connect once before midnight, and a manager can extend that to noon the next day.</p>
         <p>See it for yourself — <Link href="/signup">start a {STANDARD_TRIAL_DAYS}-day free trial</Link> and try switching your Wi-Fi off mid-sale.</p>
       </>
     ),

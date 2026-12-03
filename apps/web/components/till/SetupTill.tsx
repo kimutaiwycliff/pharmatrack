@@ -98,7 +98,7 @@ export function SetupTillDialog({ open, onOpenChange }: { open: boolean; onOpenC
         <ul className="text-sm space-y-1.5 text-[var(--pt-text-secondary)]">
           {[
             "Sales, shifts and receipts work with no internet and upload automatically.",
-            "It never sells more than this computer's share of the branch stock.",
+            "It sells from the same branch stock as your other tills.",
             "Cashiers can switch with their PIN, even offline.",
             "Sync once a day — selling pauses at midnight until it has synced.",
           ].map((t) => (

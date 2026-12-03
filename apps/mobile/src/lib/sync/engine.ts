@@ -6,7 +6,8 @@ import { kvGetSync, kvSetSync } from "../kv"
 import { useSyncStore, type SyncSummary } from "../../store/sync"
 import { appVersion, getDeviceInfo, getDeviceToken, META_KEY } from "./device"
 import { deviceFetch, NetworkError, SyncHttpError } from "./http"
-import { bumpAttempts, markRejected, markSynced, noteRetry, outboxCounts, pendingBatch, refusedShiftIds } from "./outbox"
+import { bumpAttempts, markRejected, markSynced, noteRetry, outboxCounts, pendingBatch, pendingSaleQuantities, refusedShiftIds } from "./outbox"
+import { localStock } from "./core/pull-sql"
 import { applyPullPage, type PullContext, type PullResponse } from "./pull-apply"
 import { migrateLegacyQueue } from "./legacy"
 import { updateDeadlineReminders } from "./notifications"
@@ -194,6 +195,12 @@ export function syncNow(reason: string, opts: { force?: boolean } = {}): Promise
 // customers); a cart that stays full only defers it up to MAX_DEFER_MS, so
 // sales still upload promptly. The 5-minute poll goes through the same gate.
 
+// Changes-only stock pulls (ADR-023) are topped up by a full stock list at
+// start-up and every 30 minutes, in case a slow transaction committed behind
+// the cursor.
+const FULL_STOCK_MS = 30 * 60_000
+let lastFullStockAt = 0
+
 const QUIET_MS = 4000
 const MAX_DEFER_MS = 60_000
 
@@ -334,15 +341,17 @@ async function runSync(_reason: string): Promise<SyncResult> {
     }
 
     // ── Pull ──────────────────────────────────────────────────────────────
-    // Fresh allowances only when nothing is waiting to upload — otherwise the
-    // server would hand back stock our unsynced sales already used.
-    const refresh = outboxCounts().pending === 0
+    // ADR-023: this phone sells from the branch's shared pool, so it asks for
+    // no allowance (pool=1) and, between full refreshes, only the stock that
+    // changed since its cursor.
     const meta = readMeta()
     const full = !meta.cursor
+    const fullStock = full || Date.now() - lastFullStockAt > FULL_STOCK_MS
     const ctx: PullContext = {
       first: true,
       last: false,
-      refreshedAllocation: refresh,
+      refreshedAllocation: false,
+      pool: true,
       stockMap: new Map(),
       seenProducts: full ? new Set() : null,
       seenPacks: full ? new Set() : null,
@@ -361,7 +370,8 @@ async function runSync(_reason: string): Promise<SyncResult> {
         qs.set("after_ts", after.ts)
         qs.set("after_id", after.id)
       }
-      if (refresh) qs.set("refresh_allocation", "1")
+      qs.set("pool", "1")
+      if (fullStock) qs.set("full_stock", "1")
       const body = await deviceFetch<PullResponse>(token, `/api/sync/pull?${qs.toString()}`)
       if (ctx.first) {
         firstPage = body
@@ -388,6 +398,7 @@ async function runSync(_reason: string): Promise<SyncResult> {
       // left sales stuck on the phone doesn't count as "synced for today".
       ...(fullySynced ? { deadline: new Date(firstPage!.deadline).getTime(), lastSyncAt: Date.now() } : {}),
     })
+    if (fullStock) lastFullStockAt = Date.now()
 
     result.ok = fullySynced
     result.outcome = fullySynced ? "synced" : "partial"
@@ -440,34 +451,37 @@ async function runSync(_reason: string): Promise<SyncResult> {
   return result
 }
 
-// ── Allowance top-up (online only) ──────────────────────────────────────────
+// ── Live stock check (online only, ADR-023) ─────────────────────────────────
 
 /**
- * Ask the server for `quantity` more units of a product from stock nobody
- * holds. Returns the units granted (0 when none are free). The local
- * allowance grows by exactly what was granted — never set to the server's
- * total, which still includes our unsynced sales. Throws NetworkError when
- * the server can't be reached (so the till can say "no connection").
+ * The till is about to refuse `quantity` more of a product: ask the server
+ * for the live shared-pool figure and replace the cached one (minus this
+ * phone's unsynced sales). Returns how many more units became sellable (0
+ * when the server agrees there are none). A lower live figure is applied too,
+ * so the till stops offering stock another till already sold. Throws
+ * NetworkError when the server can't be reached, so the till can say "no
+ * connection" rather than "none left".
  */
 export async function requestTopUp(productId: string, quantity: number): Promise<number> {
   if (env.EXPO_PUBLIC_OFFLINE_MODE || quantity <= 0) return 0
   const token = await getDeviceToken()
   if (!token) return 0
   try {
-    const res = await deviceFetch<{ granted: number; allowance: number; reserved_until: string }>(token, "/api/sync/allocate", {
-      method: "POST",
-      body: { product_id: productId, quantity: Math.ceil(quantity) },
-    })
+    const res = await deviceFetch<{ items: { product_id: string; stock: number; earliest_expiry: string | null }[] }>(
+      token, `/api/sync/stock?ids=${encodeURIComponent(productId)}`,
+    )
     setOnline(true)
-    if (res.granted > 0) {
-      sqlite.runSync(
-        `INSERT INTO allowances (product_id, quantity, reserved_until, updated_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT(product_id) DO UPDATE SET quantity = allowances.quantity + excluded.quantity,
-           reserved_until = excluded.reserved_until, updated_at = excluded.updated_at`,
-        [productId, res.granted, res.reserved_until, Date.now()],
-      )
-    }
-    return res.granted
+    const live = res.items.find((i) => i.product_id === productId)
+    if (!live) return 0
+    let gained = 0
+    sqlite.withTransactionSync(() => {
+      const row = sqlite.getFirstSync<{ stock: number }>("SELECT stock_on_hand AS stock FROM products WHERE product_id = ?", [productId])
+      if (!row) return
+      const next = localStock(live.stock, pendingSaleQuantities().get(productId))
+      gained = Math.max(0, next - row.stock)
+      sqlite.runSync("UPDATE products SET stock_on_hand = ?, earliest_expiry = ? WHERE product_id = ?", [next, live.earliest_expiry, productId])
+    })
+    return gained
   } catch (err) {
     // Ask the phone rather than assuming offline: the flag only recovers on a
     // NetInfo change, so a single slow request must not leave M-Pesa disabled.

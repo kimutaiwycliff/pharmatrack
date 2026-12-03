@@ -32,7 +32,7 @@ export function ThisComputerCard({ onChanged }: { onChanged: () => void }) {
   async function turnOff() {
     if (!device) return
     const ok = await confirm(
-      `Offline selling will stop on ${what} and its local copy of products and sales history is deleted. The device is also removed from your list, so its stock share goes back to the branch.`,
+      `Offline selling will stop on ${what} and its local copy of products and sales history is deleted. The device is also removed from your list.`,
       { title: "Turn off offline selling here?", confirmLabel: "Turn off" },
     )
     if (!ok) return
@@ -43,7 +43,7 @@ export function ThisComputerCard({ onChanged }: { onChanged: () => void }) {
       toast.error(r.error)
       return
     }
-    // Best effort: release its stock share on the server too.
+    // Best effort: remove it from the pharmacy's device list too.
     await fetch(`/api/devices/${device.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revoke: true }) }).catch(() => null)
     setBusy(false)
     toast.success("Offline selling turned off on this computer.")

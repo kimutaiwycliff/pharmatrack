@@ -1,57 +1,28 @@
-import { and, eq, gt, gte, inArray, isNull, ne, sql } from "drizzle-orm"
-import { counter_order, counter_order_item, device, device_stock_allocation, product_batch, sale, type DrizzleDB } from "@pharmatrack/db"
+import { and, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm"
+import { counter_order, counter_order_item, device_stock_allocation, product_batch, type DrizzleDB } from "@pharmatrack/db"
 import { reservationExpiry } from "./time"
 
-// Per-device stock allowance: the guarantee that offline devices can't oversell.
+// ADR-023 — one shared stock pool. Every till in a branch sells from the
+// branch's real stock; nothing is split between devices any more.
 //
-// For each product, allowances across a branch's devices never exceed the
-// branch's real stock. Online web sales may only use what no device holds
-// (see reservedByDevices). A device gets ceil(stock × its share), capped by
-// what other devices aren't already holding. Its share is its fraction of the
-// branch's recent sales (with +1 smoothing so a new device still gets some),
-// unless the owner pinned a percentage on the device.
+// The `device_stock_allocation` rows ("allowances") stay only for wire
+// compatibility: Android/browser/desktop tills sell min(allowance, the stock
+// they last downloaded − their own unsynced sales). Setting each allowance to
+// the whole pool (stock − cashier-station order holds) makes every installed
+// till behave as a shared pool without an app update, while the local stock
+// figure keeps a till from selling more than it believes is on the shelf.
+// Another till's allowance is therefore NOT a hold, and web sales ignore it.
+// A shortfall found when an offline sale uploads is recorded and flagged as an
+// "oversell" sync issue (lib/sync/push.ts); the sale always stands.
 
-const ACTIVE_DEVICE_DAYS = 7
-const SHARE_WINDOW_DAYS = 14
-
-export interface ShareInput {
-  /** Recent sale counts per participant; "web" = the browser till. */
-  salesByParticipant: Map<string, number>
-  me: string
-  pinnedPercent: number | null
+/** What a till may sell of one product: the whole pool, never negative. */
+export function poolAllowance(stock: number, orderHeld: number): number {
+  return Math.max(0, stock - orderHeld)
 }
 
-export function shareFor({ salesByParticipant, me, pinnedPercent }: ShareInput): number {
-  if (pinnedPercent != null) return Math.min(1, Math.max(0, pinnedPercent / 100))
-  if (!salesByParticipant.has(me)) salesByParticipant.set(me, 0)
-  if (salesByParticipant.size === 1) return 1
-  let total = 0
-  for (const v of salesByParticipant.values()) total += v + 1
-  return ((salesByParticipant.get(me) ?? 0) + 1) / total
-}
-
-/** quantity this device may hold of a product. */
-export function allowanceFor(stock: number, heldByOthers: number, share: number): number {
-  const available = Math.max(0, stock - heldByOthers)
-  return Math.max(0, Math.min(available, Math.ceil(stock * share)))
-}
-
-/** Units of each product held by live device allowances in a branch (optionally excluding one device). */
-export async function reservedByDevices(db: DrizzleDB, branchId: string, productIds?: string[], excludeDeviceId?: string) {
-  const rows = await db.select({
-    product_id: device_stock_allocation.product_id,
-    qty: sql<string>`sum(${device_stock_allocation.quantity})`,
-  }).from(device_stock_allocation)
-    .innerJoin(device, eq(device.id, device_stock_allocation.device_id))
-    .where(and(
-      eq(device.branch_id, branchId),
-      isNull(device.revoked_at),
-      gt(device_stock_allocation.reserved_until, sql`now()`),
-      productIds && productIds.length > 0 ? inArray(device_stock_allocation.product_id, productIds) : undefined,
-      excludeDeviceId ? ne(device.id, excludeDeviceId) : undefined,
-    ))
-    .groupBy(device_stock_allocation.product_id)
-  return new Map(rows.map((r) => [r.product_id, Number(r.qty)]))
+/** A top-up for an online till that ran short: up to `wanted`, from the pool. */
+export function poolGrant(stock: number, orderHeld: number, wanted: number): number {
+  return Math.min(poolAllowance(stock, orderHeld), Math.max(0, Math.floor(wanted)))
 }
 
 /** Units of each product held by cashier-station orders waiting for payment
@@ -96,60 +67,34 @@ async function branchStock(db: DrizzleDB, branchId: string, productIds?: string[
   return new Map(rows.map((r) => [r.product_id, Number(r.qty)]))
 }
 
-async function deviceShare(db: DrizzleDB, dev: { id: string; branch_id: string; allocation_percent: string | null }) {
-  if (dev.allocation_percent != null) return shareFor({ salesByParticipant: new Map(), me: dev.id, pinnedPercent: Number(dev.allocation_percent) })
-  const since = sql`now() - make_interval(days => ${SHARE_WINDOW_DAYS})`
-  const active = await db.select({ id: device.id }).from(device)
-    .where(and(eq(device.branch_id, dev.branch_id), isNull(device.revoked_at), eq(device.purpose, "till"),
-      gte(device.last_seen_at, sql`now() - make_interval(days => ${ACTIVE_DEVICE_DAYS})`)))
-  const counts = await db.select({
-    device_id: sale.device_id, n: sql<string>`count(*)`,
-  }).from(sale).where(and(eq(sale.branch_id, dev.branch_id), gte(sale.created_at, since)))
-    .groupBy(sale.device_id)
-  const participants = new Map<string, number>()
-  for (const a of active) participants.set(a.id, 0)
-  for (const c of counts) {
-    if (c.device_id == null) participants.set("web", Number(c.n)) // browser till competes for stock too
-    else if (participants.has(c.device_id)) participants.set(c.device_id, Number(c.n))
-  }
-  return shareFor({ salesByParticipant: participants, me: dev.id, pinnedPercent: null })
-}
-
 /**
- * Replace a device's allowances with a fresh share of current branch stock.
- * Call only when the device has no unsynced sales (otherwise its pending sales
- * would be counted twice). Serialised per branch with an advisory lock.
+ * Replace a device's allowances with the whole pool. Call only when the
+ * device has no unsynced sales. Serialised per branch with an advisory lock.
+ * `share` is always 1 (older apps read the field).
  */
-export async function refreshAllocation(db: DrizzleDB, dev: { id: string; branch_id: string; allocation_percent: string | null }) {
+export async function refreshAllocation(db: DrizzleDB, dev: { id: string; branch_id: string }) {
   await db.execute(sql`select pg_advisory_xact_lock(hashtext(${"alloc:" + dev.branch_id}))`)
   await db.delete(device_stock_allocation).where(eq(device_stock_allocation.device_id, dev.id))
-  const [stock, held, share] = await Promise.all([
-    branchStock(db, dev.branch_id), reservedByDevices(db, dev.branch_id, undefined, dev.id), deviceShare(db, dev),
-  ])
-  // Stock held by cashier-station orders isn't given to devices either.
-  for (const [pid, qty] of await reservedByOrders(db, dev.branch_id)) held.set(pid, (held.get(pid) ?? 0) + qty)
+  const [stock, orderHeld] = await Promise.all([branchStock(db, dev.branch_id), reservedByOrders(db, dev.branch_id)])
   const until = reservationExpiry()
   const rows = [...stock.entries()]
-    .map(([product_id, qty]) => ({ product_id, quantity: allowanceFor(qty, held.get(product_id) ?? 0, share) }))
+    .map(([product_id, qty]) => ({ product_id, quantity: poolAllowance(qty, orderHeld.get(product_id) ?? 0) }))
     .filter((r) => r.quantity > 0)
   for (let i = 0; i < rows.length; i += 500) {
     await db.insert(device_stock_allocation).values(rows.slice(i, i + 500).map((r) => ({
       device_id: dev.id, product_id: r.product_id, quantity: r.quantity, reserved_until: until,
     })))
   }
-  return { allowances: new Map(rows.map((r) => [r.product_id, r.quantity])), reservedUntil: until, share }
+  return { allowances: new Map(rows.map((r) => [r.product_id, r.quantity])), reservedUntil: until, share: 1 }
 }
 
-/** Grant more of one product to an online device, from stock no-one holds. */
+/** Grant more of one product to an online device, from the shared pool. */
 export async function topUpAllocation(db: DrizzleDB, dev: { id: string; branch_id: string }, productId: string, wanted: number) {
   await db.execute(sql`select pg_advisory_xact_lock(hashtext(${"alloc:" + dev.branch_id}))`)
-  const [stock, devHeld, orderHeld] = await Promise.all([
-    branchStock(db, dev.branch_id, [productId]), reservedByDevices(db, dev.branch_id, [productId]),
-    reservedByOrders(db, dev.branch_id, [productId]),
+  const [stock, orderHeld] = await Promise.all([
+    branchStock(db, dev.branch_id, [productId]), reservedByOrders(db, dev.branch_id, [productId]),
   ])
-  const held = mergeHolds(devHeld, orderHeld)
-  const free = Math.max(0, (stock.get(productId) ?? 0) - (held.get(productId) ?? 0))
-  const grant = Math.min(free, Math.max(0, Math.floor(wanted)))
+  const grant = poolGrant(stock.get(productId) ?? 0, orderHeld.get(productId) ?? 0, wanted)
   const until = reservationExpiry()
   if (grant > 0) {
     await db.insert(device_stock_allocation).values({ device_id: dev.id, product_id: productId, quantity: grant, reserved_until: until })

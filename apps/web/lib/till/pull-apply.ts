@@ -59,6 +59,8 @@ export interface PullResponse {
   tombstones: { entity: string; id: string }[]
   stock: { product_id: string; stock_on_hand: number; earliest_expiry: string | null }[]
   allocation: { items: { product_id: string; quantity: number }[]; reserved_until: string; share: number } | null
+  /** ADR-023: "changes" = `stock` lists only products whose stock changed. */
+  stock_mode?: "full" | "changes"
 }
 
 export interface PullContext {
@@ -66,6 +68,10 @@ export interface PullContext {
   last: boolean
   /** refresh_allocation=1 was sent */
   refreshedAllocation: boolean
+  /** pool=1 was sent (ADR-023): no allowances */
+  pool?: boolean
+  /** set from the first page: `stock` is changes-only */
+  stockChanges?: boolean
   /** first page's stock, kept for products that arrive on later pages */
   stockMap: Map<string, { qty: number; expiry: string | null }>
   /** full download: ids seen across pages, so stale local rows can be dropped at the end */
@@ -105,6 +111,7 @@ export async function applyPullPage(body: PullResponse, ctx: PullContext, db: Ti
     if (ctx.first) {
       ctx.stockMap.clear()
       for (const s of body.stock) ctx.stockMap.set(s.product_id, { qty: s.stock_on_hand, expiry: s.earliest_expiry })
+      ctx.stockChanges = body.stock_mode === "changes"
     }
 
     // ── Products (every page). On later pages an existing row keeps its
@@ -113,7 +120,8 @@ export async function applyPullPage(body: PullResponse, ctx: PullContext, db: Ti
       const existing = await db.products.bulkGet(body.products.map((p) => p.id))
       const rows: TillProduct[] = body.products.map((p, i) => {
         const prev = existing[i]
-        const keep = !!prev && !ctx.first
+        // Changes-only stock (ADR-023): a product not in the list kept its stock.
+        const keep = !!prev && (!ctx.first || (ctx.stockChanges && !ctx.stockMap.has(p.id)))
         return {
           id: p.id, name: p.name, search: searchText(p), brand_name: p.brand_name, generic_name: p.generic_name,
           strength: p.strength, dosage_form: p.dosage_form, base_unit: p.base_unit ?? "unit", pack_label: p.pack_label,
@@ -164,16 +172,28 @@ export async function applyPullPage(body: PullResponse, ctx: PullContext, db: Ti
       if (staff.length) await db.staff.bulkDelete(staff)
       counts.deleted += products.length + packs.length + staff.length
 
-      // Stock is always the full branch picture: replace it, minus what this
-      // till sold but hasn't uploaded yet.
-      await db.products.toCollection().modify((p) => {
-        const s = ctx.stockMap.get(p.id)
-        p.stock_on_hand = localStock(s?.qty, pending.get(p.id))
-        p.earliest_expiry = s?.expiry ?? null
-      })
+      // Stock, minus what this till sold but hasn't uploaded yet. A full list
+      // replaces everything; a changes-only list updates just those products.
+      if (ctx.stockChanges) {
+        const ids = [...ctx.stockMap.keys()]
+        const rows = await db.products.bulkGet(ids)
+        await db.products.bulkPut(rows.filter((p): p is TillProduct => !!p).map((p) => {
+          const s = ctx.stockMap.get(p.id)!
+          return { ...p, stock_on_hand: localStock(s.qty, pending.get(p.id)), earliest_expiry: s.expiry }
+        }))
+      } else {
+        await db.products.toCollection().modify((p) => {
+          const s = ctx.stockMap.get(p.id)
+          p.stock_on_hand = localStock(s?.qty, pending.get(p.id))
+          p.earliest_expiry = s?.expiry ?? null
+        })
+      }
 
-      // Allowances: replace when the server sent them, minus unsynced sales.
-      if (body.allocation) {
+      // Allowances: unused by pool tills (ADR-023), which sell from local
+      // stock alone; the server sends none to them. Older servers still might.
+      if (ctx.pool) {
+        await db.allowances.clear()
+      } else if (body.allocation) {
         await db.allowances.clear()
         const until = body.allocation.reserved_until
         await db.allowances.bulkPut(allowanceRows(body.allocation.items, pending).map(([product_id, quantity]) => ({ product_id, quantity, reserved_until: until })))

@@ -3,7 +3,7 @@ import { withTenant } from "@pharmatrack/db"
 import { getDeviceContext } from "@/lib/sync/device-auth"
 import { buildPull } from "@/lib/sync/pull"
 
-// GET /api/sync/pull?since=<cursor>&after_ts=&after_id=&refresh_allocation=1
+// GET /api/sync/pull?since=<cursor>&after_ts=&after_id=&refresh_allocation=1&pool=1&full_stock=1
 // Device-authenticated delta download (see lib/sync/pull.ts).
 export async function GET(request: NextRequest) {
   const ctx = await getDeviceContext(request)
@@ -23,6 +23,8 @@ export async function GET(request: NextRequest) {
     since,
     after: afterTs && afterId ? { ts: afterTs, id: afterId } : null,
     refreshAllocation: sp.get("refresh_allocation") === "1",
+    pool: sp.get("pool") === "1",
+    fullStock: sp.get("full_stock") === "1",
   }))
   return NextResponse.json(body)
 }
