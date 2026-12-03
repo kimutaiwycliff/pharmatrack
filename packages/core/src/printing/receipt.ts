@@ -47,6 +47,10 @@ export interface ReceiptDoc {
   paymentLabel: string
   paidCents?: Cents | null
   changeCents?: Cents | null
+  /** A sale on credit (ADR-026): what the customer owes. Replaces the Paid line. */
+  owedCents?: Cents | null
+  /** The credit customer's phone, printed under the amount owed. */
+  customerPhone?: string | null
   mpesaReference?: string | null
   /** Single closing line (older callers); `footerLines` wins when set. */
   footer?: string | null
@@ -163,7 +167,10 @@ export function receiptRows(doc: ReceiptDoc, paper: PaperWidth): ReceiptRow[] {
   const total = formatKES(doc.totalCents)
   if (total.length + 6 <= half) rows.push({ text: pairLine("TOTAL", total, half), bold: true, big: true })
   else pair("TOTAL", total, { bold: true })
-  pair(`Paid (${doc.paymentLabel})`, formatKES(doc.paidCents ?? doc.totalCents))
+  if (doc.owedCents != null) {
+    pair("ON CREDIT - TO PAY", formatKES(doc.owedCents), { bold: true })
+    if (doc.customerPhone) pair("Customer phone", doc.customerPhone)
+  } else pair(`Paid (${doc.paymentLabel})`, formatKES(doc.paidCents ?? doc.totalCents))
   if (doc.changeCents && doc.changeCents > 0) pair("Change", formatKES(doc.changeCents))
   if (doc.mpesaReference) pair("M-Pesa ref", doc.mpesaReference)
   const footer = receiptFooterLines(doc)

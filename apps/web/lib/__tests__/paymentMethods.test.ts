@@ -6,13 +6,13 @@ import { saleItem } from "@/lib/sync/push-schema"
 
 describe("paymentMethodsFrom", () => {
   it("defaults to what every till offered before the setting (card off)", () => {
-    expect(paymentMethodsFrom({})).toEqual({ cash: true, mpesa: true, card: false, split: true })
+    expect(paymentMethodsFrom({})).toEqual({ cash: true, mpesa: true, card: false, split: true, credit: false })
     expect(paymentMethodsFrom(null)).toEqual(DEFAULT_PAYMENT_METHODS)
     expect(paymentMethodsFrom({ payment_methods: "junk" })).toEqual(DEFAULT_PAYMENT_METHODS)
   })
 
   it("reads a saved choice, filling missing keys from the defaults", () => {
-    expect(paymentMethodsFrom({ payment_methods: { card: true } })).toEqual({ cash: true, mpesa: true, card: true, split: true })
+    expect(paymentMethodsFrom({ payment_methods: { card: true } })).toEqual({ cash: true, mpesa: true, card: true, split: true, credit: false })
   })
 
   it("turns split off when cash or M-Pesa is off", () => {
@@ -20,15 +20,15 @@ describe("paymentMethodsFrom", () => {
   })
 
   it("never yields zero methods (falls back to cash)", () => {
-    expect(normalizePaymentMethods({ cash: false, mpesa: false, card: false, split: false }).cash).toBe(true)
+    expect(normalizePaymentMethods({ cash: false, mpesa: false, card: false, split: false, credit: false }).cash).toBe(true)
   })
 })
 
 describe("paymentMethodsError", () => {
   it("rejects no methods and split without both parts", () => {
-    expect(paymentMethodsError({ cash: false, mpesa: false, card: false, split: false })).toMatch(/at least one/)
-    expect(paymentMethodsError({ cash: true, mpesa: false, card: false, split: true })).toMatch(/Split needs/)
-    expect(paymentMethodsError({ cash: false, mpesa: false, card: true, split: false })).toBeNull()
+    expect(paymentMethodsError({ cash: false, mpesa: false, card: false, split: false, credit: false })).toMatch(/at least one/)
+    expect(paymentMethodsError({ cash: true, mpesa: false, card: false, split: true, credit: false })).toMatch(/Split needs/)
+    expect(paymentMethodsError({ cash: false, mpesa: false, card: true, split: false, credit: false })).toBeNull()
   })
 })
 

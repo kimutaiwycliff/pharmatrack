@@ -4,6 +4,8 @@
 // numeric KES, not cents); everything here is computed in integer cents and
 // converted only when the payload is built (CLAUDE.md §2.4).
 
+import { keMobileError, normalizeKePhone } from "../phone"
+
 export interface ShiftOpenPayload {
   type: "shift_open"
   client_id: string
@@ -53,7 +55,7 @@ export interface SalePayload {
   items: SaleLinePayload[]
   discount_amount: number
   total_amount: number
-  payment_method: "cash" | "mpesa" | "card" | "split"
+  payment_method: "cash" | "mpesa" | "card" | "split" | "credit"
   /** Card only: the terminal's approval code / last 4, when the cashier typed one. */
   card_reference?: string | null
   cash_amount: number | null
@@ -100,6 +102,8 @@ export type PaymentInput =
   | { method: "mpesa"; reference: string | null; verified: boolean }
   | { method: "card"; reference: string | null }
   | { method: "split"; cashCents: number; mpesaCents: number; reference: string | null; verified: boolean }
+  /** Sold on credit (ADR-026): the customer's name and a valid Kenyan mobile are required. */
+  | { method: "credit"; customerName: string; customerPhone: string }
 
 export interface BuildSaleArgs {
   clientId: string
@@ -232,6 +236,24 @@ export function buildSalePayload(a: BuildSaleArgs): SalePayload {
       mpesa_reference: null,
       mpesa_verified: true,
       amount_tendered: toKes(totalCents),
+      change_given: 0,
+    }
+  }
+  if (p.method === "credit") {
+    const name = p.customerName.trim()
+    if (name.length < 2) throw new SalePayloadError("Enter the customer's name for a credit sale")
+    const phoneError = keMobileError(p.customerPhone)
+    if (phoneError) throw new SalePayloadError(phoneError)
+    return {
+      ...common,
+      customer_name: name.slice(0, 120),
+      customer_phone: normalizeKePhone(p.customerPhone),
+      payment_method: "credit",
+      cash_amount: null,
+      mpesa_amount: null,
+      mpesa_reference: null,
+      mpesa_verified: true,
+      amount_tendered: 0,
       change_given: 0,
     }
   }

@@ -1,13 +1,13 @@
 "use client"
 
-import { ShoppingCart, AlertTriangle, ChevronDown, Send, Banknote, Smartphone, CreditCard, SplitSquareHorizontal } from "lucide-react"
+import { ShoppingCart, AlertTriangle, ChevronDown, Send, Banknote, Smartphone, CreditCard, SplitSquareHorizontal, NotebookPen } from "lucide-react"
 import { DEFAULT_PAYMENT_METHODS, type PaymentMethodSettings } from "@pharmatrack/core"
 import { PAY_KEYS } from "@/lib/payments/methods"
 import { Button } from "@/components/ui/button"
 import { useCartStore, cartSubtotal, cartTotal, formatKES } from "@/lib/store/cartStore"
 import { CartLine } from "./CartLine"
 
-type PayModal = "cash" | "mpesa" | "card" | "split"
+type PayModal = "cash" | "mpesa" | "card" | "split" | "credit"
 
 interface Props {
   receiptNumber?: string
@@ -24,13 +24,14 @@ interface Props {
   methods?: PaymentMethodSettings
 }
 
-const PAY_GRID: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-2 sm:grid-cols-4" }
+const PAY_GRID: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-2 sm:grid-cols-4", 5: "grid-cols-2 sm:grid-cols-5" }
 
 const PAY_BUTTONS = [
   { method: "cash", label: "CASH", icon: Banknote, primary: false },
   { method: "mpesa", label: "M-PESA", icon: Smartphone, primary: true },
   { method: "card", label: "CARD", icon: CreditCard, primary: false },
   { method: "split", label: "SPLIT", icon: SplitSquareHorizontal, primary: false },
+  { method: "credit", label: "CREDIT", icon: NotebookPen, primary: false },
 ] as const
 
 export function CartPanel({ receiptNumber, cashierName, onPay, submitting, onClose, onSend, showPay = true, methods = DEFAULT_PAYMENT_METHODS }: Props) {

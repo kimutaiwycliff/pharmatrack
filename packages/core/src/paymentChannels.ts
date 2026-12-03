@@ -12,13 +12,16 @@
 
 import { toCents, type Cents } from "./money"
 
-export const PAYMENT_CHANNELS = ["cash", "mpesa", "card"] as const
+/** `credit` is sold but not yet paid (ADR-026): revenue, not money in hand. */
+export const PAYMENT_CHANNELS = ["cash", "mpesa", "card", "credit"] as const
 export type PaymentChannel = (typeof PAYMENT_CHANNELS)[number]
 
 export interface ChannelCents {
   cash: Cents
   mpesa: Cents
   card: Cents
+  /** Sold on credit: owed by the customer, not yet received. */
+  credit: Cents
   /** Money we can't attribute to a channel (legacy split sales without payment rows). */
   unallocated: Cents
 }
@@ -35,7 +38,7 @@ export interface ChannelPayment {
   amount: string | number
 }
 
-export const emptyChannels = (): ChannelCents => ({ cash: 0, mpesa: 0, card: 0, unallocated: 0 })
+export const emptyChannels = (): ChannelCents => ({ cash: 0, mpesa: 0, card: 0, credit: 0, unallocated: 0 })
 
 const isChannel = (m: string): m is PaymentChannel => (PAYMENT_CHANNELS as readonly string[]).includes(m)
 
@@ -71,8 +74,8 @@ export function channelCentsBySale(sales: readonly ChannelSale[], payments: read
 
 /** a + b, per channel (new object). */
 export function addChannels(a: ChannelCents, b: ChannelCents): ChannelCents {
-  return { cash: a.cash + b.cash, mpesa: a.mpesa + b.mpesa, card: a.card + b.card, unallocated: a.unallocated + b.unallocated }
+  return { cash: a.cash + b.cash, mpesa: a.mpesa + b.mpesa, card: a.card + b.card, credit: a.credit + b.credit, unallocated: a.unallocated + b.unallocated }
 }
 
 /** Sum of all channels, unallocated included. */
-export const channelsTotal = (c: ChannelCents): Cents => c.cash + c.mpesa + c.card + c.unallocated
+export const channelsTotal = (c: ChannelCents): Cents => c.cash + c.mpesa + c.card + c.credit + c.unallocated

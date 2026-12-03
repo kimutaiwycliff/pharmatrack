@@ -121,8 +121,9 @@ function CloseShiftModal({ shiftId, openingFloat, onClose, onClosed }: CloseModa
     let cancelled = false
     fetch("/api/shifts/active")
       .then((res) => (res.ok ? res.json() : { cashSales: 0 }))
-      .then((json: { cashSales?: number }) => {
-        if (!cancelled) setCashSales(json.cashSales ?? 0)
+      .then((json: { cashSales?: number; cashRepayments?: number }) => {
+        // Cash debt repayments taken this shift are in the drawer too (ADR-026).
+        if (!cancelled) setCashSales((json.cashSales ?? 0) + (json.cashRepayments ?? 0))
       })
       .catch(() => {
         if (!cancelled) setCashSales(0)

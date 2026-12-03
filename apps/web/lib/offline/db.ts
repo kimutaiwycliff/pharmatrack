@@ -9,7 +9,7 @@ export interface OfflineSale {
   shiftId: string | null
   items: CartItem[]
   discount: number
-  paymentMethod: "cash" | "mpesa" | "card" | "split"
+  paymentMethod: "cash" | "mpesa" | "card" | "split" | "credit"
   amountTendered: number | null
   mpesaReference: string | null
   /** Card only: approval code / last 4 (optional). Absent on sales queued before card existed. */
@@ -17,6 +17,8 @@ export interface OfflineSale {
   cashAmount: number | null
   mpesaAmount: number | null
   customerPhone: string | null
+  /** Credit sales only (ADR-026): who owes it. */
+  customerName?: string | null
   createdAt: string
   // 0 = queued, 1 = synced. NUMBER, not boolean: IndexedDB cannot index booleans,
   // so a boolean `synced` is excluded from the `synced` index and the unsynced

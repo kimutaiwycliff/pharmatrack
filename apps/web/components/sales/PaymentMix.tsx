@@ -5,10 +5,10 @@ import { CHANNEL_META, type ChannelKey } from "@/lib/payments/methods"
 
 export type PaymentMixValues = Partial<Record<ChannelKey, number>>
 
-const ORDER: ChannelKey[] = ["cash", "mpesa", "card", "unallocated"]
+const ORDER: ChannelKey[] = ["cash", "mpesa", "card", "credit", "unallocated"]
 
 /** Cash and M-Pesa always show (they're how every pharmacy takes money today);
- *  Card and "Not recorded" only when there's money in them. */
+ *  Card, On credit and "Not recorded" only when there's money in them. */
 function visibleRows(values: PaymentMixValues) {
   return ORDER
     .filter((k) => k === "cash" || k === "mpesa" || (values[k] ?? 0) > 0)

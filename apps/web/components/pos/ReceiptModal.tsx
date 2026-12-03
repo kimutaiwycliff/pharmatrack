@@ -12,6 +12,7 @@ import { useReceiptProfile } from "@/lib/printing/useReceiptProfile"
 import type { PaperWidth, ReceiptDoc } from "@pharmatrack/core"
 import type { Sale, SaleItem } from "@pharmatrack/types"
 import { ReceiptPaper } from "./ReceiptPaper"
+import { formatKES } from "@/lib/store/cartStore"
 
 interface ReceiptData {
   sale: Sale
@@ -119,7 +120,9 @@ export function ReceiptModal({ open, data, onNewSale, closeLabel = "New sale", a
               </div>
               <h2 className="text-xl font-bold text-[var(--pt-green-600)]">Sale Complete</h2>
               <p className="text-sm text-[var(--pt-text-secondary)] mt-1">
-                {data.sale.payment_method === "mpesa" ? "M-Pesa confirmed" : "Payment received"}
+                {data.sale.payment_method === "mpesa" ? "M-Pesa confirmed"
+                  : data.sale.payment_method === "credit" ? `On credit: ${data.sale.customer_name ?? "customer"} owes ${formatKES(Number(data.sale.total_amount))}`
+                  : "Payment received"}
               </p>
             </div>
 

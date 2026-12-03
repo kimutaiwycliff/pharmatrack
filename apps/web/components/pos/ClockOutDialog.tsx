@@ -39,12 +39,14 @@ export function ClockOutDialog({ open, onOpenChange, shift, onSuccess }: ClockOu
 
   // Cash taken this shift, fetched fresh when the dialog opens — the drawer
   // should hold the float plus this (same sum the server records on close).
-  const { data: cashSales, isError: cashSalesFailed } = useQuery({
+  // Cash debt repayments taken this shift are in the drawer too (ADR-026).
+  const { data: cash, isError: cashSalesFailed } = useQuery({
     queryKey: ["shiftCashSales", shift.id],
     queryFn: async () => {
       const res = await fetch("/api/shifts/active")
       if (!res.ok) throw new Error("Couldn't load this shift's cash sales")
-      return ((await res.json()) as { cashSales?: number }).cashSales ?? 0
+      const body = (await res.json()) as { cashSales?: number; cashRepayments?: number }
+      return { sales: body.cashSales ?? 0, repayments: body.cashRepayments ?? 0 }
     },
     enabled: open,
     staleTime: 0,
@@ -52,7 +54,8 @@ export function ClockOutDialog({ open, onOpenChange, shift, onSuccess }: ClockOu
 
   const duration = formatDuration(shift.clocked_in_at)
   const closing = parseFloat(closingCash)
-  const expected = cashSales === undefined ? null : shift.opening_float + cashSales
+  const cashSales = cash?.sales
+  const expected = cash === undefined ? null : shift.opening_float + cash.sales + cash.repayments
   const variance = !isNaN(closing) && expected !== null ? Math.round((closing - expected) * 100) / 100 : null
 
   function handleClockOut() {
@@ -104,6 +107,12 @@ export function ClockOutDialog({ open, onOpenChange, shift, onSuccess }: ClockOu
               <span className="text-[var(--pt-text-secondary)]">Cash sales</span>
               <span className="font-semibold">{cashSales === undefined ? (cashSalesFailed ? "—" : "…") : kes(cashSales)}</span>
             </div>
+            {!!cash?.repayments && (
+              <div className="flex justify-between">
+                <span className="text-[var(--pt-text-secondary)]">Debt repayments (cash)</span>
+                <span className="font-semibold">{kes(cash.repayments)}</span>
+              </div>
+            )}
             <div className="flex justify-between border-t border-[var(--pt-border)] pt-2">
               <span className="font-medium">Expected in drawer</span>
               <span className="font-bold">{expected === null ? (cashSalesFailed ? "—" : "…") : kes(expected)}</span>

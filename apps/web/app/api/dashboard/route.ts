@@ -54,10 +54,11 @@ export async function GET(request: NextRequest) {
     // and card sales get their own bucket.
     const channels = await loadSaleChannels(db, sales)
     const today = todaySales.reduce((acc, s) => addChannels(acc, channels.get(s.id) ?? emptyChannels()), emptyChannels())
-    const todayPaid = channelsTotal(today)
+    // Takings: money in hand. Credit (ADR-026) is sold but not yet paid.
+    const todayPaid = channelsTotal(today) - today.credit
     const share = (c: number) => (todayPaid > 0 ? (c / todayPaid) * 100 : 0)
     const mpesaRate = share(today.mpesa)
-    const paymentMix = { cash: today.cash / 100, mpesa: today.mpesa / 100, card: today.card / 100, unallocated: today.unallocated / 100 }
+    const paymentMix = { cash: today.cash / 100, mpesa: today.mpesa / 100, card: today.card / 100, credit: today.credit / 100, unallocated: today.unallocated / 100 }
 
     // Chart — group by Nairobi date (channel sums in cents, KES on output)
     const byDate: Record<string, { total: number; transactions: number; paid: ChannelCents }> = {}
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest) {
     }
     const chartData = last7.map((date) => {
       const e = byDate[date]!
-      return { date, total: e.total, transactions: e.transactions, cash: e.paid.cash / 100, mpesa: e.paid.mpesa / 100, card: e.paid.card / 100 }
+      return { date, total: e.total, transactions: e.transactions, cash: e.paid.cash / 100, mpesa: e.paid.mpesa / 100, card: e.paid.card / 100, credit: e.paid.credit / 100 }
     })
 
     const recentTransactions = sales.slice(0, 8).map((s) => ({

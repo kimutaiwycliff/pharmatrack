@@ -1,8 +1,8 @@
-import { pgTable, uuid, text, integer, boolean, timestamp, date, jsonb, primaryKey } from "drizzle-orm/pg-core"
+import { pgTable, uuid, text, integer, numeric, bigint, boolean, timestamp, date, jsonb, primaryKey } from "drizzle-orm/pg-core"
 import { organization, user } from "./auth"
 import { branch } from "./tenancy"
 import { product } from "./catalogue"
-import { sale } from "./sales"
+import { sale, shift } from "./sales"
 
 // Mirrors the clinical section of infra/migrations/004_domain.sql + 006 enrichment.
 
@@ -116,4 +116,24 @@ export const audit_log = pgTable("audit_log", {
   entity_id: text("entity_id"),
   diff: jsonb("diff").$type<Record<string, unknown>>(),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Sales on credit (ADR-026, migration 052): an append-only ledger of what each
+// customer owes. Balance = sale − (repayment + write_off + reversal).
+export const credit_entry = pgTable("credit_entry", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organization_id: text("organization_id").notNull().references(() => organization.id, { onDelete: "cascade" }),
+  branch_id: uuid("branch_id").references(() => branch.id, { onDelete: "set null" }),
+  customer_id: uuid("customer_id").notNull().references(() => customer.id),
+  kind: text("kind").notNull(), // sale | repayment | write_off | reversal
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  sale_id: uuid("sale_id").references(() => sale.id, { onDelete: "set null" }),
+  method: text("method"), // cash | mpesa, repayments only
+  reference: text("reference"),
+  shift_id: uuid("shift_id").references(() => shift.id, { onDelete: "set null" }),
+  note: text("note"),
+  recorded_by: text("recorded_by").references(() => user.id, { onDelete: "set null" }),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  // Order of recording (identity in SQL); entries in one transaction share created_at.
+  seq: bigint("seq", { mode: "number" }).generatedAlwaysAsIdentity(),
 })

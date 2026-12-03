@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect, useRef } from "react"
+import { useState, useCallback, useEffect, useMemo, useRef } from "react"
 import { toast } from "sonner"
 import { ShoppingCart, ChevronUp } from "lucide-react"
 import { Sheet, SheetContent } from "@/components/ui/sheet"
@@ -10,13 +10,14 @@ import { CashModal } from "@/components/pos/CashModal"
 import { MpesaModal } from "@/components/pos/MpesaModal"
 import { SplitModal } from "@/components/pos/SplitModal"
 import { CardModal } from "@/components/pos/CardModal"
+import { CreditModal } from "@/components/pos/CreditModal"
 import { usePaymentOptions } from "@/lib/payments/usePaymentOptions"
 import { PAY_KEYS } from "@/lib/payments/methods"
 import { ReceiptModal } from "@/components/pos/ReceiptModal"
 import { FirstSaleCelebration, PosCoach } from "@/components/onboarding/PosCoach"
 import { NewProductDialog } from "@/components/inventory/NewProductDialog"
 import { useCartStore, cartTotal, formatKES } from "@/lib/store/cartStore"
-import { useSessionStore } from "@/lib/store/sessionStore"
+import { useCan, useSessionStore } from "@/lib/store/sessionStore"
 import { useUIStore } from "@/lib/store/uiStore"
 import { useActiveShift } from "@/lib/hooks/useActiveShift"
 import { useQueryClient } from "@tanstack/react-query"
@@ -37,10 +38,10 @@ import { useStationRole, useStationStatus, type StationOrder } from "@/lib/cashi
 import { MyOrdersStrip } from "@/components/cashier-station/MyOrdersStrip"
 import { OrderSlipModal } from "@/components/cashier-station/OrderSlipModal"
 
-type PayModal = "cash" | "mpesa" | "card" | "split" | null
+type PayModal = "cash" | "mpesa" | "card" | "split" | "credit" | null
 
 interface SaleParams {
-  paymentMethod: "cash" | "mpesa" | "card" | "split"
+  paymentMethod: "cash" | "mpesa" | "card" | "split" | "credit"
   amountTendered: number | null
   changeGiven: number | null
   mpesaReference: string | null
@@ -49,6 +50,8 @@ interface SaleParams {
   cashAmount?: number
   mpesaAmount?: number
   customerPhone?: string | null
+  /** Credit only (ADR-026): who owes it. */
+  customerName?: string | null
   /** M-Pesa confirmed the STK payment (vs. a manual confirmation, which is unverified). */
   mpesaViaPrompt?: boolean
   /** That STK push — the sale API checks it's paid, unused and covers the amount. */
@@ -87,7 +90,10 @@ export default function PosPage() {
   const tillBranchInfo = useTillStore((s) => s.branch)
   // Whether STK push is offered (plan includes it + tenant configured M-Pesa),
   // and which ways to pay the owner accepts (Settings → Payments).
-  const { stkAvailable, methods } = usePaymentOptions()
+  const { stkAvailable, methods: orgMethods } = usePaymentOptions()
+  // Credit (ADR-026) shows only when the owner allows it and this person may sell on credit.
+  const mayCredit = useCan("pos.credit")
+  const methods = useMemo(() => ({ ...orgMethods, credit: orgMethods.credit && mayCredit }), [orgMethods, mayCredit])
   // A registered till keeps its shift on this computer (lib/till); only a plain browser uses the server shift.
   const { data: shift } = useActiveShift(tillActive ? null : (profile?.id ?? ""))
   // Sell from the branch the open shift belongs to — that's where the cash
@@ -167,6 +173,7 @@ export default function PosPage() {
         cashAmount: params.cashAmount ?? null,
         mpesaAmount: params.mpesaAmount ?? null,
         customerPhone: params.customerPhone ?? null,
+        customerName: params.customerName ?? null,
         createdAt: new Date().toISOString(),
         synced: 0,
       })
@@ -203,7 +210,7 @@ export default function PosPage() {
         cash_amount: params.cashAmount ?? null,
         mpesa_amount: params.mpesaAmount ?? null,
         mpesa_checkout_request_id: params.mpesaCheckoutRequestId ?? null,
-        customer_name: null,
+        customer_name: params.customerName ?? null,
         customer_phone: params.customerPhone ?? null,
       })
       if (!json.sale) throw new Error("Sale failed")
@@ -243,13 +250,14 @@ export default function PosPage() {
   // Registered till: every sale (online or not) is recorded on this computer
   // first and uploads a few seconds later — same rules as the Android app.
   async function submitTillSale(params: {
-    paymentMethod: "cash" | "mpesa" | "card" | "split"
+    paymentMethod: "cash" | "mpesa" | "card" | "split" | "credit"
     amountTendered: number | null
     mpesaReference: string | null
     cardReference?: string | null
     cashAmount?: number
     mpesaAmount?: number
     customerPhone?: string | null
+    customerName?: string | null
     mpesaViaPrompt?: boolean
   }) {
     const till = useTillStore.getState()
@@ -270,7 +278,9 @@ export default function PosPage() {
           ? { method: "mpesa", reference: params.mpesaReference, verified }
           : params.paymentMethod === "card"
             ? { method: "card", reference: params.cardReference ?? null }
-            : { method: "split", cashCents: cents(params.cashAmount), mpesaCents: cents(params.mpesaAmount), reference: params.mpesaReference, verified }
+            : params.paymentMethod === "credit"
+              ? { method: "credit", customerName: params.customerName ?? "", customerPhone: params.customerPhone ?? "" }
+              : { method: "split", cashCents: cents(params.cashAmount), mpesaCents: cents(params.mpesaAmount), reference: params.mpesaReference, verified }
     const input: CommitSaleInput = {
       cashierId: till.staff.id, shiftClientId: till.shift.client_id, lines: cartToLines(items), payment,
       discountCents: cents(discount), customerPhone: params.customerPhone ?? null,
@@ -578,6 +588,26 @@ export default function PosPage() {
           })
         }
       />
+      {methods.credit && (
+        <CreditModal
+          key={payModal === "credit" ? "credit-open" : "credit-closed"}
+          open={payModal === "credit"}
+          total={total}
+          submitting={submitting}
+          online={online}
+          onClose={() => setPayModal(null)}
+          onConfirm={(name, phone) =>
+            submitSale({
+              paymentMethod: "credit",
+              amountTendered: 0,
+              changeGiven: 0,
+              mpesaReference: null,
+              customerName: name,
+              customerPhone: phone,
+            })
+          }
+        />
+      )}
 
       {/* First sale coaching + celebration (ADR-019) */}
       <PosCoach cartCount={items.length} paused={payModal !== null || receiptData !== null || newProductOpen} />

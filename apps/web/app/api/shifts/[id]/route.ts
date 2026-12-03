@@ -5,6 +5,7 @@ import { addChannels, emptyChannels } from "@pharmatrack/core"
 import { loadSaleChannels } from "@/lib/payments/channels"
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { serializeShift } from "@/lib/shifts/serialize"
+import { shiftCashRepayments } from "@/lib/credit/ledger"
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -37,17 +38,20 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       if (s.payment_method === "split") split += Number(s.total_amount)
       paid = addChannels(paid, channels.get(s.id) ?? emptyChannels())
     }
-    const totals = { count: sales.length, total, split, cash: paid.cash / 100, mpesa: paid.mpesa / 100, card: paid.card / 100 }
+    const totals = { count: sales.length, total, split, cash: paid.cash / 100, mpesa: paid.mpesa / 100, card: paid.card / 100, credit: paid.credit / 100 }
+    // Cash debt repayments taken this shift are in the drawer too (ADR-026).
+    const cashRepayments = await shiftCashRepayments(db, id)
 
     const mapped = serializeShift(found.row)
-    const variance = mapped.closing_cash != null ? mapped.closing_cash - (mapped.opening_float + totals.cash) : null
+    const variance = mapped.closing_cash != null ? mapped.closing_cash - (mapped.opening_float + totals.cash + cashRepayments) : null
 
     return NextResponse.json({
       shift: {
         ...mapped,
         profiles: { full_name: found.full_name ?? "—", role: found.role ?? "cashier" },
         sale_count: totals.count, total_sales: totals.total,
-        cash_sales: totals.cash, mpesa_sales: totals.mpesa, card_sales: totals.card, split_sales: totals.split, variance,
+        cash_sales: totals.cash, mpesa_sales: totals.mpesa, card_sales: totals.card, split_sales: totals.split,
+        credit_sales: totals.credit, cash_repayments: cashRepayments, variance,
       },
     })
   })

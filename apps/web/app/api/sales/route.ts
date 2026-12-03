@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
   }
   // No discount permission → any submitted discount is clamped to zero, the
   // same "clamp, never trust upward" rule the per-product cap uses.
-  const actor = { organizationId: ctx.organizationId, userId: ctx.userId, mayDiscount: ctx.permissions.includes("pos.discount") }
+  const actor = { organizationId: ctx.organizationId, userId: ctx.userId, mayDiscount: ctx.permissions.includes("pos.discount"), mayCredit: ctx.permissions.includes("pos.credit") }
 
   let out
   try {

@@ -9,7 +9,9 @@ import { loadPaymentMethods } from "@/lib/payments/settings"
 // Settings → Payments → "Ways to pay". Anyone signed in may read it (every
 // till needs it); only the owner may change how the pharmacy takes money.
 
-const schema = z.object({ cash: z.boolean(), mpesa: z.boolean(), card: z.boolean(), split: z.boolean() }).strict()
+// credit is optional so an older settings screen (without the switch) keeps
+// the current choice instead of failing.
+const schema = z.object({ cash: z.boolean(), mpesa: z.boolean(), card: z.boolean(), split: z.boolean(), credit: z.boolean().optional() }).strict()
 
 export async function GET() {
   const ctx = await getApiContext()
@@ -25,11 +27,11 @@ export async function PUT(request: NextRequest) {
   }
   const parsed = schema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 })
-  const next = parsed.data
+  const before = await loadPaymentMethods(ctx.organizationId)
+  const next = { ...parsed.data, credit: parsed.data.credit ?? before.credit }
   const invalid = paymentMethodsError(next)
   if (invalid) return NextResponse.json({ error: invalid }, { status: 400 })
 
-  const before = await loadPaymentMethods(ctx.organizationId)
   await dbAdmin().insert(org_settings).values({ organization_id: ctx.organizationId, settings: { payment_methods: next } })
     .onConflictDoUpdate({
       target: org_settings.organization_id,

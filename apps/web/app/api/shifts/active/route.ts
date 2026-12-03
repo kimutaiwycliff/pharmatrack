@@ -3,6 +3,7 @@ import { and, desc, eq, isNull, inArray } from "drizzle-orm"
 import { withTenant, shift, sale, payment, branch } from "@pharmatrack/db"
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { serializeShift } from "@/lib/shifts/serialize"
+import { shiftCashRepayments } from "@/lib/credit/ledger"
 
 // The open (not-yet-clocked-out) shift for the signed-in cashier, or null.
 // Includes cash_sales so far (real cash collected, from the payment table —
@@ -21,7 +22,7 @@ export async function GET() {
       .where(and(eq(shift.cashier_id, ctx.userId), isNull(shift.closed_at)))
       .orderBy(desc(shift.opened_at)).limit(1)
 
-    if (!found) return NextResponse.json({ shift: null, cashSales: 0 })
+    if (!found) return NextResponse.json({ shift: null, cashSales: 0, cashRepayments: 0 })
     const row = found.row
 
     const sales = await db.select({ id: sale.id })
@@ -33,6 +34,8 @@ export async function GET() {
       cashSales = payRows.reduce((sum, p) => sum + Number(p.amount), 0)
     }
 
-    return NextResponse.json({ shift: { ...serializeShift(row), branch_name: found.branch_name ?? null }, cashSales })
+    // Cash debt repayments taken this shift are in the drawer too (ADR-026).
+    const cashRepayments = await shiftCashRepayments(db, row.id)
+    return NextResponse.json({ shift: { ...serializeShift(row), branch_name: found.branch_name ?? null }, cashSales, cashRepayments })
   })
 }
