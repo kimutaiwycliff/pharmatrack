@@ -7,6 +7,7 @@ import { zUuid } from "@/lib/api/validation"
 import { loadPurchaseOrder } from "@/lib/purchasing/load"
 import { invalidateBarcodeCache } from "@/lib/products/barcodeCache"
 import { claimFor, idempotent, readIdempotencyKey } from "@/lib/api/idempotency"
+import { tagStockChange } from "@/lib/stock/ledger"
 
 const batchSchema = z.object({
   batch_number: z.string().trim().min(1).max(80),
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const [po] = await db.select().from(purchase_order).where(eq(purchase_order.id, id)).limit(1)
       if (!po) throw new ReceiveError(404, "Purchase order not found")
       if (po.status === "received" || po.status === "cancelled") throw new ReceiveError(409, `This order is already ${po.status}`)
+      await tagStockChange(db, { kind: "receive", sourceType: "purchase_order", sourceId: po.id, ref: po.po_number, actorId: ctx.userId })
 
       const items = await db.select().from(purchase_order_item).where(eq(purchase_order_item.purchase_order_id, id))
       const itemMap = new Map(items.map((i) => [i.id, i]))

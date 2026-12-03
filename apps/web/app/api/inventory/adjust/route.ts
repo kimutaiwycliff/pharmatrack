@@ -11,6 +11,7 @@ import { redis } from "@/lib/redis"
 import { zodErrorResponse } from "@/lib/api/errors"
 import { forbidden } from "@/lib/api-auth"
 import { invalidateBarcodeCache } from "@/lib/products/barcodeCache"
+import { tagStockChange } from "@/lib/stock/ledger"
 
 const REASONS = ["count_correction", "damage", "expiry", "theft_loss", "return", "other"] as const
 const adjustSchema = z.object({
@@ -81,6 +82,12 @@ export async function POST(request: NextRequest) {
     if (delta === 0) return { status: 400, body: { error: "No change — quantity is already that value" } }
     const newReceived = Math.max(b.quantity_received, after)
 
+    const adjustmentId = crypto.randomUUID()
+    await tagStockChange(db, {
+      kind: "adjustment", sourceType: "stock_adjustment", sourceId: adjustmentId, ref: reason,
+      actorId: ctx.userId, note: note || null,
+    })
+
     // Optimistic concurrency: only apply if the batch hasn't moved.
     const updated = await db.update(product_batch)
       .set({ quantity_remaining: after, quantity_received: newReceived })
@@ -89,7 +96,7 @@ export async function POST(request: NextRequest) {
     if (updated.length === 0) return { status: 409, body: { error: "Stock changed while you were editing. Reopen and try again." } }
 
     const [adjustment] = await db.insert(stock_adjustment).values({
-      organization_id: ctx.organizationId, batch_id, reason, delta,
+      id: adjustmentId, organization_id: ctx.organizationId, batch_id, reason, delta,
       quantity_before: before, quantity_after: after, note: note || null, adjusted_by: ctx.userId,
     }).returning()
 

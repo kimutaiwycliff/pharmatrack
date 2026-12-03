@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
@@ -15,17 +16,6 @@ interface Props {
   product: ProductStock | null
   branchId: string
   onClose: () => void
-}
-
-interface AdjustmentRow {
-  id: string
-  delta: number
-  quantity_before: number
-  quantity_after: number
-  reason: StockAdjustmentReason
-  note: string | null
-  created_at: string
-  adjusted_by_profile: { full_name: string } | null
 }
 
 // Each reason drives how the quantity input behaves: a downward write-off, an
@@ -115,7 +105,7 @@ function AdjustPanel({
       toast.success("Stock adjusted")
       void qc.invalidateQueries({ queryKey: ["batches", productId, branchId] })
       void qc.invalidateQueries({ queryKey: ["inventory"] })
-      void qc.invalidateQueries({ queryKey: ["stock-adjustments", productId] })
+      void qc.invalidateQueries({ queryKey: ["stock-card", productId] })
       onDone()
     },
     onError: (e: Error) => toast.error(e.message),
@@ -276,55 +266,6 @@ function EditBatchPanel({ batch, productId, branchId, canSeeCost, onDone }: {
   )
 }
 
-function AdjustmentHistory({ productId }: { productId: string }) {
-  const { data, isLoading } = useQuery<AdjustmentRow[]>({
-    queryKey: ["stock-adjustments", productId],
-    queryFn: async () => {
-      const res = await fetch(`/api/inventory/adjust?product_id=${productId}`)
-      if (!res.ok) throw new Error("Failed to load history")
-      const json = (await res.json()) as { adjustments: AdjustmentRow[] }
-      return json.adjustments
-    },
-    staleTime: 15_000,
-  })
-
-  if (isLoading) {
-    return <p className="text-xs text-[var(--pt-text-tertiary)] px-6 py-4">Loading history…</p>
-  }
-  if (!data || data.length === 0) {
-    return <p className="text-xs text-[var(--pt-text-tertiary)] px-6 py-4">No adjustments recorded yet.</p>
-  }
-
-  return (
-    <div className="divide-y divide-[var(--pt-border)]">
-      {data.map((a) => (
-        <div key={a.id} className="px-6 py-3 flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium">
-              {REASONS[a.reason]?.label ?? a.reason}
-            </p>
-            <p className="text-xs text-[var(--pt-text-secondary)] mt-0.5">
-              {fmtDate(a.created_at)}
-              {a.adjusted_by_profile?.full_name ? ` · ${a.adjusted_by_profile.full_name}` : ""}
-            </p>
-            {a.note && (
-              <p className="text-xs text-[var(--pt-text-tertiary)] mt-0.5 italic">“{a.note}”</p>
-            )}
-          </div>
-          <div className="text-right shrink-0">
-            <p className={`text-sm font-bold tabular-nums ${a.delta < 0 ? "text-[var(--pt-red)]" : "text-[var(--pt-green-600)]"}`}>
-              {a.delta > 0 ? "+" : ""}{a.delta}
-            </p>
-            <p className="text-xs text-[var(--pt-text-tertiary)] tabular-nums mt-0.5">
-              {a.quantity_before} → {a.quantity_after}
-            </p>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export function BatchesSheet({ open, product, branchId, onClose }: Props) {
   const { data: batches, isLoading } = useBatches(product?.product_id ?? null, branchId)
   const canAdjust = useCan("stock.adjust")
@@ -333,7 +274,6 @@ export function BatchesSheet({ open, product, branchId, onClose }: Props) {
 
   const [adjustingId, setAdjustingId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [showHistory, setShowHistory] = useState(false)
 
   // Reset transient panels whenever a different product opens.
   const productId = product?.product_id ?? null
@@ -506,17 +446,16 @@ export function BatchesSheet({ open, product, branchId, onClose }: Props) {
             </div>
           )}
 
-          {/* Adjustment history */}
+          {/* Stock card: every movement of this product (ADR-024) */}
           {productId && (
             <div className="border-t border-[var(--pt-border)]">
-              <button
-                onClick={() => setShowHistory((v) => !v)}
+              <Link
+                href={`/inventory/stock-card/${productId}`}
                 className="w-full flex items-center gap-2 px-6 py-3 text-xs font-semibold text-[var(--pt-text-secondary)] hover:bg-[var(--pt-muted)] transition-colors"
               >
                 <History size={13} />
-                {showHistory ? "Hide" : "Show"} adjustment history
-              </button>
-              {showHistory && <AdjustmentHistory productId={productId} />}
+                Stock card: every receipt, sale and adjustment
+              </Link>
             </div>
           )}
         </div>

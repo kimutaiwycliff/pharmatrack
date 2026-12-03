@@ -2,6 +2,7 @@ import { eq, inArray, or, sql, count } from "drizzle-orm"
 import {
   product, product_batch, sale_item, stock_adjustment, prescription_item, audit_log, type DrizzleDB,
 } from "@pharmatrack/db"
+import { tagStockChange } from "@/lib/stock/ledger"
 
 export interface DeleteImpact {
   batches: number
@@ -78,6 +79,12 @@ export async function purgeProduct(
     await db.delete(stock_adjustment).where(inArray(stock_adjustment.batch_id, batchIds))
   }
 
+  // Its batches go with it (cascade); the ledger keeps their history and
+  // records the stock that left with them.
+  await tagStockChange(db, {
+    kind: "delete", sourceType: "product", sourceId: args.productId, ref: existing.name,
+    actorId: args.actorId, note: "Product deleted permanently",
+  })
   await db.delete(product).where(eq(product.id, args.productId))
 
   await db.insert(audit_log).values({

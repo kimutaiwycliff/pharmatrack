@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { and, eq, asc } from "drizzle-orm"
-import { withTenant, product, product_batch, branch } from "@pharmatrack/db"
+import { withTenant, product, product_batch, branch, audit_log } from "@pharmatrack/db"
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { canViewCost, omitCost } from "@/lib/auth/costVisibility"
 import { zUuid } from "@/lib/api/validation"
@@ -10,6 +10,7 @@ import { apiError, zodErrorResponse } from "@/lib/api/errors"
 import { forbidden } from "@/lib/api-auth"
 import { resolveBranchScope } from "@/lib/inventory/aggregate"
 import { claimFor, idempotent, readIdempotencyKey } from "@/lib/api/idempotency"
+import { tagStockChange } from "@/lib/stock/ledger"
 
 const createBatchSchema = z.object({
   product_id: zUuid(),
@@ -76,6 +77,7 @@ export async function POST(request: NextRequest) {
   // A retried submission (same Idempotency-Key) gets the first answer back
   // instead of a second batch.
   const out = await withTenant(ctx, (db) => idempotent(db, claimFor(ctx.organizationId, idem.key, "batch.create"), async () => {
+    await tagStockChange(db, { kind: "receive", actorId: ctx.userId, note: d.notes?.trim() || null })
     const [b] = await db.insert(product_batch).values({
       organization_id: ctx.organizationId,
       product_id: d.product_id,
@@ -127,9 +129,28 @@ export async function PATCH(request: NextRequest) {
   // entry receiving allows — restrict it like every other cost edit.
   if (d.cost_price !== undefined && canViewCost(ctx)) set.cost_price = d.cost_price === null ? null : String(d.cost_price)
 
-  const [updated] = await withTenant(ctx, (db) =>
-    db.update(product_batch).set(set).where(eq(product_batch.id, d.id)).returning(),
-  )
+  // Quantity never changes here, so the stock ledger doesn't see it: record
+  // what was edited, from what, in the audit log instead.
+  const updated = await withTenant(ctx, async (db) => {
+    const [before] = await db.select().from(product_batch).where(eq(product_batch.id, d.id)).limit(1)
+    if (!before) return null
+    const [after] = await db.update(product_batch).set(set).where(eq(product_batch.id, d.id)).returning()
+    if (!after) return null
+    const diff: Record<string, { from: unknown; to: unknown }> = {}
+    for (const key of Object.keys(set) as Array<keyof typeof set>) {
+      if (before[key as keyof typeof before] !== after[key as keyof typeof after]) {
+        diff[key] = { from: before[key as keyof typeof before], to: after[key as keyof typeof after] }
+      }
+    }
+    if (Object.keys(diff).length) {
+      await db.insert(audit_log).values({
+        organization_id: ctx.organizationId, actor_id: ctx.userId, action: "batch.edit",
+        entity: "product_batch", entity_id: d.id,
+        diff: { product_id: after.product_id, batch_number: after.batch_number, changes: diff },
+      })
+    }
+    return after
+  })
   if (!updated) return apiError("Batch not found", 404)
 
   // Cost/expiry feed barcode-lookup responses — clear that product's cache.

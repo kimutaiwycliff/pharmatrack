@@ -9,6 +9,7 @@ import { stkCoversSale } from "@/lib/mpesa/stk"
 import { saleTimestamp } from "@/lib/sales/sold-at"
 import { reservedByOrders } from "@/lib/sync/allocation"
 import { zUuid } from "@/lib/api/validation"
+import { tagStockChange } from "@/lib/stock/ledger"
 
 // Recording a sale: price guard, stock guard, FEFO decrement, controlled
 // register, M-Pesa claim and payment rows, in the caller's tenant transaction.
@@ -278,6 +279,12 @@ export async function createSale(db: DrizzleDB, actor: SaleActor, data: SaleData
     counter_order_id: options.counterOrderId ?? null,
     sold_by: options.soldBy ?? null,
   }).returning()
+
+  // Every batch decrement below lands in the stock ledger as this sale.
+  await tagStockChange(db, {
+    kind: "sale", sourceType: "sale", sourceId: saleRow!.id, ref: receipt, actorId: actor.userId,
+    note: options.counterOrderId ? "Collected at the cashier station" : null,
+  })
 
   // Build sale_item rows with FEFO batch deduction. `meta` runs parallel to the
   // insert array so we can attach controlled-substance logs to the right line.

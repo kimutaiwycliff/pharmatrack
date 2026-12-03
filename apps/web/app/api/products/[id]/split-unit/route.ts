@@ -4,6 +4,7 @@ import { eq, inArray, sql } from "drizzle-orm"
 import { withTenant, product, product_batch, product_pack_size, stock_adjustment, audit_log } from "@pharmatrack/db"
 import { getApiContext } from "@/lib/api-auth"
 import { invalidateBarcodeCache } from "@/lib/products/barcodeCache"
+import { tagStockChange } from "@/lib/stock/ledger"
 
 // "Sell in smaller units": re-base a product onto a smaller unit, e.g. a strip
 // (KES 50) → 10 capsules (KES 5 each), so loose units can be sold and "KES 20
@@ -57,6 +58,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const batches = await db.select({ id: product_batch.id }).from(product_batch).where(eq(product_batch.product_id, id))
     const batchIds = batches.map((b) => b.id)
     if (batchIds.length > 0) {
+      // The ledger keeps the old figures and records the change of unit as a
+      // movement, so earlier rows still read in the unit they happened in.
+      await tagStockChange(db, {
+        kind: "split", sourceType: "product", sourceId: id, actorId: ctx.userId,
+        note: `Unit changed: 1 ${oldUnit} = ${factor} ${new_base_unit}`,
+      })
       await db.update(product_batch).set({
         quantity_received: sql`${product_batch.quantity_received} * ${factor}`,
         quantity_remaining: sql`${product_batch.quantity_remaining} * ${factor}`,

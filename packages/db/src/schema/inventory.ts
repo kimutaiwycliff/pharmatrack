@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, integer, numeric, timestamp, date, jsonb, primaryKey } from "drizzle-orm/pg-core"
+import { pgTable, uuid, text, integer, numeric, timestamp, date, jsonb, primaryKey, bigint, boolean } from "drizzle-orm/pg-core"
 import { organization, user } from "./auth"
 import { branch } from "./tenancy"
 import { product, supplier } from "./catalogue"
@@ -33,6 +33,31 @@ export const stock_adjustment = pgTable("stock_adjustment", {
   quantity_after: integer("quantity_after").notNull(),
   note: text("note"),
   adjusted_by: text("adjusted_by").references(() => user.id),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** Stock movement ledger (migration 050, ADR-024): one row per batch quantity
+ *  change, written only by the trg_batch_stock_movement trigger. Read-only to
+ *  the app. No FKs on product/batch/branch: history outlives deletes. */
+export const stock_movement = pgTable("stock_movement", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  seq: bigint("seq", { mode: "number" }).notNull(),
+  organization_id: text("organization_id").notNull().references(() => organization.id, { onDelete: "cascade" }),
+  branch_id: uuid("branch_id").notNull(),
+  product_id: uuid("product_id").notNull(),
+  batch_id: uuid("batch_id").notNull(),
+  batch_number: text("batch_number"),
+  expiry_date: date("expiry_date"),
+  kind: text("kind").notNull(),
+  quantity_before: integer("quantity_before").notNull(),
+  quantity_delta: integer("quantity_delta").notNull(),
+  quantity_after: integer("quantity_after").notNull(),
+  source_type: text("source_type"),
+  source_id: text("source_id"),
+  source_ref: text("source_ref"),
+  note: text("note"),
+  actor_id: text("actor_id"),
+  backfilled: boolean("backfilled").notNull().default(false),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
