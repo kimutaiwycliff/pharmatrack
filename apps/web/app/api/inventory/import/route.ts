@@ -12,6 +12,7 @@ import {
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { deriveGenericName } from "@/lib/generic-name"
 import { resolveDefaultCategory } from "@/lib/catalog/defaultCategory"
+import { tagStockChange } from "@/lib/stock/ledger"
 
 const MAX_ROWS = 2000
 
@@ -327,12 +328,15 @@ export async function POST(request: NextRequest) {
     if (!r.opening_qty || r.opening_qty <= 0) return "ok"
     if (!branchId) return "opening stock skipped (no branch selected)"
     if (!r.expiry_date) return "opening stock skipped (no expiry date) — receive it with its expiry later"
-    await withTenant(ctx!, (db) => db.insert(product_batch).values({
-      organization_id: ctx!.organizationId, product_id: productId, branch_id: branchId!,
-      batch_number: r.batch_number ?? "OPENING", expiry_date: r.expiry_date!,
-      quantity_received: r.opening_qty!, quantity_remaining: r.opening_qty!,
-      cost_price: r.cost_price == null ? null : String(r.cost_price), received_by: ctx!.userId,
-    }))
+    await withTenant(ctx!, async (db) => {
+      await tagStockChange(db, { kind: "import", actorId: ctx!.userId, note: "Opening stock from CSV import" })
+      await db.insert(product_batch).values({
+        organization_id: ctx!.organizationId, product_id: productId, branch_id: branchId!,
+        batch_number: r.batch_number ?? "OPENING", expiry_date: r.expiry_date!,
+        quantity_received: r.opening_qty!, quantity_remaining: r.opening_qty!,
+        cost_price: r.cost_price == null ? null : String(r.cost_price), received_by: ctx!.userId,
+      })
+    })
     return "ok"
   }
 

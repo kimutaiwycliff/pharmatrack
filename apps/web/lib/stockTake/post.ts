@@ -7,6 +7,7 @@ import { applyCount, countDelta, generateInternalBarcode, summariseCount, taxono
 import { resolveDefaultCategory } from "@/lib/catalog/defaultCategory"
 import { deriveGenericName } from "@/lib/generic-name"
 import { findBarcodeConflict } from "@/lib/products/barcodeConflict"
+import { tagStockChange } from "@/lib/stock/ledger"
 
 // Stock take (ADR-020) — turning a counted session into stock. `planSession`
 // is read-only (the review screen and the approval check); `postSession`
@@ -106,6 +107,7 @@ export async function planSession(db: DrizzleDB, session: Session): Promise<Plan
  */
 export async function postSession(db: DrizzleDB, ctx: { organizationId: string; userId: string }, session: Session, plan: Plan) {
   const note = `Stock take: ${session.title}`
+  await tagStockChange(db, { kind: "stock_take", sourceType: "stock_count", sourceId: session.id, ref: session.title, actorId: ctx.userId })
   let adjusted = 0, batchesAdded = 0, productsAdded = 0, pricesSet = 0
   const results = new Map<string, Record<string, unknown>>()
 

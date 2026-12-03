@@ -45,6 +45,8 @@ async function seed(orgId: string, tag: string) {
   const [b] = await admin.insert(s.branch).values({ organization_id: orgId, name: `${tag}-branch` }).returning()
   const [p] = await admin.insert(s.product).values({ organization_id: orgId, name: `${tag}-product`, base_unit: "tablet", selling_price: "5.00" }).returning()
   await admin.insert(s.role_permission).values({ organization_id: orgId, role: "cashier", capability: "reports.view", allowed: true })
+  // ADR-024: receiving a batch writes its first stock_movement row (trigger).
+  await admin.insert(s.product_batch).values({ organization_id: orgId, product_id: p.id, branch_id: b.id, batch_number: `${tag}-B1`, expiry_date: "2027-06-30", quantity_received: 10, quantity_remaining: 10 })
   const [po] = await admin.insert(s.purchase_order).values({ organization_id: orgId, branch_id: b.id, po_number: `PO-${tag}` }).returning()
   await admin.insert(s.purchase_order_item).values({ purchase_order_id: po.id, product_id: p.id, product_name: p.name, quantity_ordered: 3 })
   const [dev] = await admin.insert(s.device).values({ organization_id: orgId, branch_id: b.id, name: `${tag}-tablet`, device_code: "D01", token_hash: `hash-${tag}` }).returning()
@@ -100,6 +102,7 @@ async function run() {
     ["notification_state", s.notification_state],
     ["mpesa_stk_request", s.mpesa_stk_request],
     ["org_addon", s.org_addon], ["counter_order", s.counter_order], ["counter_order_item", s.counter_order_item],
+    ["product_batch", s.product_batch], ["stock_movement", s.stock_movement],
   ]
 
   // Each org sees only its own rows on each table.
@@ -112,6 +115,25 @@ async function run() {
       ok(`${name}: org A sees its own (${ownVisible}), none of org B`)
     else
       bad(`${name}: leaked=${fromOtherOrg} own=${ownVisible} visible=${rows.length} total=${all.length}`)
+  }
+
+  // stock_movement is append-only and written only by its trigger: the app
+  // role can't insert, rewrite or delete history, even its own (ADR-024).
+  {
+    const [mine] = await admin.select().from(s.stock_movement).where(eq(s.stock_movement.organization_id, T1)).limit(1)
+    const attempts: Array<[string, (db: any) => Promise<unknown>]> = [
+      ["insert", (db) => db.insert(s.stock_movement).values({ ...mine, id: crypto.randomUUID(), seq: undefined })],
+      ["update", (db) => db.update(s.stock_movement).set({ note: "rewritten" }).where(eq(s.stock_movement.id, mine.id))],
+      ["delete", (db) => db.delete(s.stock_movement).where(eq(s.stock_movement.id, mine.id))],
+    ]
+    for (const [verb, run] of attempts) {
+      try {
+        await withTenant(T1, run)
+        bad(`stock_movement: app role could ${verb} history`)
+      } catch {
+        ok(`stock_movement: app role can't ${verb} history`)
+      }
+    }
   }
 
   // purchase_order_item has no organization_id — it's scoped through its PO.

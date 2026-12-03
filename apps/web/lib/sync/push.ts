@@ -10,6 +10,7 @@ import { isLateSync } from "./time"
 import { pushItem, type PushResult, type SaleItem } from "./push-schema"
 import { z } from "zod"
 import { needsMpesaCheck } from "./mpesa-check"
+import { tagStockChange } from "@/lib/stock/ledger"
 
 // Applies a device's uploaded items in order, each in its own transaction, so
 // one bad item never blocks the rest of the day. Sales keep what happened on
@@ -160,6 +161,10 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
     created_at: soldAt, device_id: ctx.device.id, synced_at: new Date(),
   }).returning({ id: sale.id })
   const saleId = saleRow!.id
+  await tagStockChange(db, {
+    kind: "sale", sourceType: "sale", sourceId: saleId, ref: it.receipt_number, actorId: it.cashier_id,
+    note: `Synced from till "${ctx.device.name}"`,
+  })
 
   for (const line of it.items) {
     const p = prodMap.get(line.product_id)
