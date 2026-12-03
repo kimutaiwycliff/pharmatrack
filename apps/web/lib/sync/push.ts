@@ -173,9 +173,9 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
       if (!flags.includes("price_mismatch")) flags.push("price_mismatch")
     }
 
-    // FEFO decrement. The device only sold within its allowance, so stock is
-    // normally there; if a web write-off ate it meanwhile, the shortfall is
-    // recorded unallocated and flagged — the sale itself stands.
+    // FEFO decrement. Tills share one pool (ADR-023), so while this device was
+    // offline another till (or a write-off) may have taken the same stock.
+    // The shortfall is recorded unallocated and flagged — the sale stands.
     const batches = p ? await db.select({ id: product_batch.id, qty: product_batch.quantity_remaining, batch_number: product_batch.batch_number, cost: product_batch.cost_price })
       .from(product_batch)
       .where(and(eq(product_batch.product_id, line.product_id), eq(product_batch.branch_id, ctx.branchId), gt(product_batch.quantity_remaining, 0)))
@@ -207,7 +207,7 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
         base_unit: line.base_unit, product_strength: line.product_strength, unit_cost: p?.cost_price ?? null,
       })
       await issue(db, ctx, "oversell", { sale_id: saleId, product_id: p ? line.product_id : undefined, details: {
-        product_name: line.product_name, sold: line.quantity, unbacked: remaining, reason: p ? "stock_removed_while_offline" : "product_deleted",
+        product_name: line.product_name, sold: line.quantity, unbacked: remaining, reason: p ? "sold_elsewhere_while_offline" : "product_deleted",
       } })
       if (!flags.includes("oversell")) flags.push("oversell")
     }

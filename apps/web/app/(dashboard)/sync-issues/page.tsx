@@ -20,7 +20,7 @@ interface Issue {
 const KINDS: Record<string, { label: string; icon: React.ElementType; tone: string; help: string; describe: (i: Issue) => string }> = {
   oversell: {
     label: "Sold more than the shelf", icon: PackageX, tone: "text-red-600 dark:text-red-400",
-    help: "Stock was removed on the web (e.g. a write-off) while the device was offline and had already sold it. Recount and adjust.",
+    help: "While this till was offline, the same stock was also sold on another till or removed (e.g. a write-off), so the count says more was sold than there was. Count the shelf and adjust.",
     describe: (i) => `${i.details.product_name ?? i.product_name ?? "Item"}: ${i.details.unbacked} of ${i.details.sold} sold with no stock left`,
   },
   price_mismatch: {
