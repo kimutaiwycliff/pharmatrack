@@ -266,7 +266,9 @@ export function quantitiesByProduct(sales: Pick<SalePayload, "items">[]): Map<st
   return out
 }
 
-/** What the till may sell of a product: never more than the device's allowance or the cached stock. */
-export function sellableQty(allowance: number | null | undefined, stock: number | null | undefined): number {
-  return Math.max(0, Math.min(allowance ?? 0, stock ?? 0))
+/** What the till may sell of a product: its local stock (server stock − its
+ *  own unsynced sales). Tills share one pool (ADR-023); the allowance argument
+ *  is ignored and kept only so older call sites still compile. */
+export function sellableQty(_allowance: number | null | undefined, stock: number | null | undefined): number {
+  return Math.max(0, stock ?? 0)
 }

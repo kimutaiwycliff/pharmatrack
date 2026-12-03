@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, isNull, or, sql } from "drizzle-orm"
+import { and, asc, eq, gt, gte, inArray, isNull, or, sql } from "drizzle-orm"
 import {
   product, product_pack_size, category, staff_profile, user, role_permission, sync_tombstone, product_stock,
   device, device_stock_allocation, organization, branch, type DrizzleDB,
@@ -24,6 +24,12 @@ export interface PullArgs {
   after: { ts: Date; id: string } | null
   /** True only when the device has no unsynced sales (else its pending sales would be double-counted). */
   refreshAllocation: boolean
+  /** ADR-023: the till sells from the shared pool (no allowances) and, after
+   *  its first full download, wants only the stock that changed since `since`. */
+  pool?: boolean
+  /** Pool tills ask for the whole stock list now and then (start-up, every
+   *  30 min) in case a long transaction committed behind their cursor. */
+  fullStock?: boolean
 }
 
 export async function buildPull(db: DrizzleDB, dev: DeviceRow, args: PullArgs) {
@@ -63,13 +69,24 @@ export async function buildPull(db: DrizzleDB, dev: DeviceRow, args: PullArgs) {
     role: role_permission.role, capability: role_permission.capability, allowed: role_permission.allowed,
   }).from(role_permission) : []
 
-  // Live stock for the branch — always full (one number per product).
-  const stock = firstPage ? await db.select({
-    product_id: product_stock.product_id, stock_on_hand: product_stock.stock_on_hand, earliest_expiry: product_stock.earliest_expiry,
-  }).from(product_stock).where(eq(product_stock.branch_id, dev.branch_id)) : []
+  // Live stock for the branch: one number per product. Pool tills (ADR-023)
+  // syncing from a cursor get only products whose batches changed since then
+  // (product.stock_changed_at, migration 049); everyone else gets it all.
+  const stockChanges = !!args.pool && !!since && !args.fullStock
+  const stockCols = { product_id: product_stock.product_id, stock_on_hand: product_stock.stock_on_hand, earliest_expiry: product_stock.earliest_expiry }
+  const stock = !firstPage ? []
+    : stockChanges
+      ? await db.select(stockCols).from(product_stock).where(and(
+          eq(product_stock.branch_id, dev.branch_id),
+          inArray(product_stock.product_id, db.select({ id: product.id }).from(product).where(gt(product.stock_changed_at, since!))),
+        ))
+      : await db.select(stockCols).from(product_stock).where(eq(product_stock.branch_id, dev.branch_id))
 
   let allocation: { items: Array<{ product_id: string; quantity: number }>; reserved_until: string; share: number } | null = null
-  if (firstPage && args.refreshAllocation) {
+  if (firstPage && args.pool) {
+    // Pool tills hold nothing: clear any allowance left from before.
+    await db.delete(device_stock_allocation).where(eq(device_stock_allocation.device_id, dev.id))
+  } else if (firstPage && args.refreshAllocation) {
     const a = await refreshAllocation(db, dev)
     allocation = { items: [...a.allowances].map(([product_id, quantity]) => ({ product_id, quantity })), reserved_until: a.reservedUntil.toISOString(), share: a.share }
   } else if (firstPage) {
@@ -97,6 +114,8 @@ export async function buildPull(db: DrizzleDB, dev: DeviceRow, args: PullArgs) {
     has_more: hasMore,
     next: hasMore && last ? { ts: last.updated_at.toISOString(), id: last.id } : null,
     full: !args.since,
+    // "changes": `stock` lists only products whose stock changed; keep the rest.
+    stock_mode: stockChanges ? "changes" as const : "full" as const,
     device: firstPage ? { id: dev.id, name: dev.name, code: dev.device_code, branch_id: dev.branch_id } : undefined,
     organization: firstPage ? { id: dev.organization_id, name: org?.name ?? null } : undefined,
     branch: firstPage ? { id: dev.branch_id, name: br?.name ?? null, address: br?.address ?? null, phone: br?.phone ?? null } : undefined,

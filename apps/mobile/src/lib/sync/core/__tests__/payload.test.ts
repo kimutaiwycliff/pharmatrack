@@ -162,10 +162,11 @@ describe("helpers", () => {
     const p = buildSalePayload(args())
     expect(quantitiesByProduct([p, p]).get(line().productId)).toBe(6)
   })
-  it("sellable is the smaller of allowance and stock", () => {
+  it("sellable is the local stock (shared pool)", () => {
+    // ADR-023: local stock alone decides; no per-device allowance.
     expect(sellableQty(5, 3)).toBe(3)
-    expect(sellableQty(2, 30)).toBe(2)
-    expect(sellableQty(null, 30)).toBe(0)
+    expect(sellableQty(2, 30)).toBe(30)
+    expect(sellableQty(null, 30)).toBe(30)
     expect(sellableQty(4, -2)).toBe(0)
   })
 })

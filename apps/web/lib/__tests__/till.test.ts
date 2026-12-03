@@ -57,6 +57,16 @@ async function shift() {
 }
 
 describe("pull", () => {
+  it("changes-only stock updates just the listed products and drops allowances (ADR-023)", async () => {
+    await applyPullPage(pull(), { ...newPullContext(true, true), last: true })
+    const ctx = { ...newPullContext(false, false), pool: true, last: true }
+    await applyPullPage(pull({ full: false, stock_mode: "changes", allocation: null, stock: [{ product_id: P2, stock_on_hand: 3, earliest_expiry: null }] }), ctx)
+    const db = tillDB()
+    expect((await db.products.get(P1))?.stock_on_hand).toBe(100) // not listed: kept
+    expect((await db.products.get(P2))?.stock_on_hand).toBe(3)
+    expect(await db.allowances.count()).toBe(0)
+  })
+
   it("applies products, stock, allowance and roster", async () => {
     await applyPullPage(pull(), { ...newPullContext(true, true), last: true })
     const db = tillDB()
@@ -102,14 +112,21 @@ describe("commitTillSale", () => {
     expect((await tillDB().shifts.get(s.client_id))?.cash_sales_cents).toBe(1800)
   })
 
-  it("never sells more than this computer's share", async () => {
+  it("sells past its old share: tills share one pool (ADR-023)", async () => {
+    const s = await shift()
+    await commitTillSale({ cashierId: STAFF, shiftClientId: s.client_id, lines: cartToLines([cartLine(P1, "Panadol", 41, 5)]), payment: { method: "cash", tenderedCents: 50_000 } })
+    expect((await outboxCounts()).pendingSales).toBe(1)
+    expect((await tillDB().products.get(P1))?.stock_on_hand).toBe(59)
+  })
+
+  it("never sells more than the stock it knows of", async () => {
     const s = await shift()
     await expect(
-      commitTillSale({ cashierId: STAFF, shiftClientId: s.client_id, lines: cartToLines([cartLine(P1, "Panadol", 41, 5)]), payment: { method: "cash", tenderedCents: 50_000 } }),
+      commitTillSale({ cashierId: STAFF, shiftClientId: s.client_id, lines: cartToLines([cartLine(P1, "Panadol", 101, 5)]), payment: { method: "cash", tenderedCents: 60_000 } }),
     ).rejects.toBeInstanceOf(AllowanceError)
     // Nothing was written: no receipt number used, stock untouched.
     expect((await outboxCounts()).pendingSales).toBe(0)
-    expect((await tillDB().allowances.get(P1))?.quantity).toBe(40)
+    expect((await tillDB().products.get(P1))?.stock_on_hand).toBe(100)
     expect(await tillDB().counters.count()).toBe(0)
   })
 
