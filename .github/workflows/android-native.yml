@@ -1,0 +1,67 @@
+# ADR-022 — the native Kotlin Android app (apps/android). Checks only: the
+# shared-rules fixtures are current, Kotlin matches them, and the app builds.
+# Signed release publishing is added at cut-over (it needs the upload
+# keystore as a repository secret, which the owner adds).
+name: android-native
+
+on:
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - "packages/core/src/**"
+      - "packages/core/fixtures/**"
+      - "packages/core/scripts/export-fixtures.ts"
+      - ".github/workflows/android-native.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/android/**"
+      - "packages/core/src/**"
+      - "packages/core/fixtures/**"
+      - "packages/core/scripts/export-fixtures.ts"
+
+concurrency:
+  group: android-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: native app · fixtures · tests · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Shared-rules fixtures are up to date
+        run: |
+          pnpm install --frozen-lockfile --filter @pharmatrack/core...
+          pnpm --filter @pharmatrack/core fixtures
+          git diff --exit-code packages/core/fixtures || { echo "::error::packages/core/fixtures is stale — run: pnpm --filter @pharmatrack/core fixtures"; exit 1; }
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Android platform
+        run: sdkmanager "platforms;android-37.2"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Kotlin core matches TypeScript, data layer tests
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :core:domain:test :core:data:testDebugUnitTest
+
+      - name: Build (beta, debug-signed)
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :app:assembleBetaRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pharmatrack-native-beta
+          path: apps/android/app/build/outputs/apk/beta/release/*.apk
+          retention-days: 7

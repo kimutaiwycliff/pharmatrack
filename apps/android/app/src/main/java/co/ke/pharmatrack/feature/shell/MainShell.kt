@@ -105,6 +105,7 @@ private fun Tabs(session: SessionState, open: (ShellRoute) -> Unit, onSignOut: (
         containerColor = Pt.colors.bg,
     ) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            co.ke.pharmatrack.update.UpdateBanner(LocalGraph.current.updater)
             if (session.stale) {
                 Banner("Offline — showing the last saved details. ${session.error ?: ""}".trim(), Tone.Warning, Modifier.padding(Space.md), Icons.Outlined.CloudOff)
             }

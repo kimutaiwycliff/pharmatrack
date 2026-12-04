@@ -21,6 +21,7 @@ class AppGraph(app: Application) {
     val auth = AuthRepository(api)
     val session = SessionRepository(api, prefs)
     val devices = DeviceRepository(api, prefs)
+    val updater = co.ke.pharmatrack.update.Updater(app, api.http)
 }
 
 class PharmaTrackApp : Application() {
