@@ -19,7 +19,7 @@ val keystoreProps: Properties? = listOfNotNull(
 // EAS auto-incremented the Expo app's versionCode to 29 (v1.3.0-29). Native
 // builds must always be higher; pass -PptVersionCode=… for real releases.
 val ptVersionCode = (findProperty("ptVersionCode") as String?)?.toInt() ?: 100
-val ptVersionName = (findProperty("ptVersionName") as String?) ?: "2.0.0-phase0"
+val ptVersionName = (findProperty("ptVersionName") as String?) ?: "2.0.0-dev"
 
 android {
     namespace = "co.ke.pharmatrack"
@@ -91,6 +91,13 @@ kotlin {
 
 dependencies {
     implementation(project(":core:domain"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:data"))
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.compose.material3.adaptive.navigation.suite)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

@@ -37,11 +37,9 @@ import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Phase0Screen() {
+fun Phase0Screen(onBack: () -> Unit) {
     Scaffold(
-        topBar = {
-            LargeTopAppBar(title = { Text("PharmaTrack 2.0 · Phase 0 checks") })
-        },
+        topBar = { co.ke.pharmatrack.designsystem.PtTopBar("Upgrade check", onBack) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),

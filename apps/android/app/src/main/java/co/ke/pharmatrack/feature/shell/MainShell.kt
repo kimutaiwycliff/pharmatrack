@@ -1,0 +1,159 @@
+package co.ke.pharmatrack.feature.shell
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Construction
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
+import co.ke.pharmatrack.AppGraph
+import co.ke.pharmatrack.LocalGraph
+import co.ke.pharmatrack.data.repo.SessionState
+import co.ke.pharmatrack.designsystem.Banner
+import co.ke.pharmatrack.designsystem.ButtonKind
+import co.ke.pharmatrack.designsystem.EmptyState
+import co.ke.pharmatrack.designsystem.Pt
+import co.ke.pharmatrack.designsystem.PtButton
+import co.ke.pharmatrack.designsystem.PtTopBar
+import co.ke.pharmatrack.designsystem.Space
+import co.ke.pharmatrack.designsystem.Tone
+import co.ke.pharmatrack.nav.MENU
+import co.ke.pharmatrack.nav.Tab
+import co.ke.pharmatrack.nav.barTabs
+import co.ke.pharmatrack.nav.homeTab
+import kotlinx.coroutines.launch
+
+/** Screens pushed over the tabs (More-menu items, settings, diagnostics). */
+sealed interface ShellRoute {
+    data object Tabs : ShellRoute
+    data class Menu(val id: String) : ShellRoute
+    data object UpgradeCheck : ShellRoute
+}
+
+@Composable
+fun MainShell(graph: AppGraph, onSignOut: () -> Unit) {
+    val session by graph.session.state.collectAsState()
+    if (!session.subscriptionOk) { SubscriptionGate(session, onSignOut); return }
+    val stack = remember { mutableStateListOf<ShellRoute>(ShellRoute.Tabs) }
+    CompositionLocalProvider(LocalGraph provides graph) {
+        NavDisplay(
+            backStack = stack,
+            onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
+            transitionSpec = { slideInHorizontally { it / 4 } + fadeIn() togetherWith slideOutHorizontally { -it / 8 } + fadeOut() },
+            popTransitionSpec = { slideInHorizontally { -it / 8 } + fadeIn() togetherWith slideOutHorizontally { it / 4 } + fadeOut() },
+            entryProvider = { route ->
+                val back = { stack.removeAt(stack.lastIndex); Unit }
+                when (route) {
+                    ShellRoute.Tabs -> NavEntry(route) { Tabs(session, open = { stack.add(it) }, onSignOut = onSignOut) }
+                    is ShellRoute.Menu -> NavEntry(route) {
+                        when (route.id) {
+                            "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) })
+                            else -> ComingSoon(MENU.firstOrNull { it.id == route.id }?.label ?: "This screen", onBack = back)
+                        }
+                    }
+                    ShellRoute.UpgradeCheck -> NavEntry(route) { UpgradeCheckScreen(onBack = back) }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun Tabs(session: SessionState, open: (ShellRoute) -> Unit, onSignOut: () -> Unit) {
+    val tabs = barTabs(session.permissions, session.planCode)
+    var current by rememberSaveable { mutableStateOf(homeTab(session.permissions, session.planCode)) }
+    if (tabs.none { it.tab == current }) current = tabs.first().tab
+    NavigationSuiteScaffold(
+        navigationSuiteItems = {
+            tabs.forEach { t ->
+                item(selected = current == t.tab, onClick = { current = t.tab }, icon = { Icon(t.icon, null) }, label = { Text(t.title) })
+            }
+        },
+        containerColor = Pt.colors.bg,
+    ) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            if (session.stale) {
+                Banner("Offline — showing the last saved details. ${session.error ?: ""}".trim(), Tone.Warning, Modifier.padding(Space.md), Icons.Outlined.CloudOff)
+            }
+            when (current) {
+                Tab.More -> MoreScreen(session, onOpen = { open(ShellRoute.Menu(it)) }, onSignOut = onSignOut)
+                else -> ComingSoon(tabs.first { it.tab == current }.title, onBack = null)
+            }
+        }
+    }
+}
+
+/** Screens not ported yet in this build (ADR-022 phases 2–4). */
+@Composable
+fun ComingSoon(title: String, onBack: (() -> Unit)?) {
+    Column(Modifier.fillMaxSize()) {
+        if (onBack != null) PtTopBar(title, onBack)
+        EmptyState(
+            if (onBack == null) title else "Coming soon",
+            "$title is being rebuilt for the new app. Use pharmatrack.co.ke for it until then.",
+            Icons.Outlined.Construction,
+        )
+    }
+}
+
+/** web/mobile SubscriptionGate: block the app unless the plan is trialing or active. */
+@Composable
+private fun SubscriptionGate(session: SessionState, onSignOut: () -> Unit) {
+    val messages = mapOf(
+        "past_due" to "Your subscription payment is overdue.",
+        "suspended" to "This pharmacy's subscription is suspended.",
+        "cancelled" to "This pharmacy's subscription was cancelled.",
+    )
+    val owner = session.me?.role == "owner"
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize().padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.lg, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(Icons.Outlined.Lock, null, tint = Pt.colors.amber)
+        Text("Subscription needed", style = MaterialTheme.typography.titleLarge)
+        Text(messages[session.me?.subStatus] ?: "No active subscription was found for this pharmacy.", color = Pt.colors.textSecondary, textAlign = TextAlign.Center)
+        Text(
+            if (owner) "Renew on pharmatrack.co.ke (Settings → Billing), or contact us and we'll help." else "Ask the pharmacy owner to renew the subscription.",
+            color = Pt.colors.textSecondary, textAlign = TextAlign.Center,
+        )
+        Column(Modifier.widthIn(max = 360.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            session.me?.contact?.let { c ->
+                PtButton("WhatsApp us", { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.whatsappLink))) }, Modifier.fillMaxWidth())
+                PtButton("Email us", { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.mailtoLink))) }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+            }
+            PtButton("Log out", onSignOut, Modifier.fillMaxWidth(), kind = ButtonKind.Ghost)
+        }
+    }
+}
+
