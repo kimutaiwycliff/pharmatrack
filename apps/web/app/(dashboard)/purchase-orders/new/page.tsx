@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ArrowLeft, Loader2, Plus, Search, Sparkles, Trash2, Truck, Minus, Info } from "lucide-react"
+import { ArrowLeft, Check, ChevronDown, Loader2, Plus, Search, Sparkles, Trash2, Truck, Minus, Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useBranchScope } from "@/lib/hooks/useBranchScope"
@@ -74,6 +74,9 @@ export default function RestockPlannerPage() {
   const [startWith, setStartWith] = useStartWith()
   const [ticks, setTicks] = useState<Record<string, boolean>>({})
   const [selectedOnly, setSelectedOnly] = useState(false)
+  // "I'll pick": the list shows only picks; unticked suggestions fold away below.
+  const [showRest, setShowRest] = useState(false)
+  const [flash, setFlash] = useState<string | null>(null)
   const [expected, setExpected] = useState("")
   const [creating, setCreating] = useState<string | null>(null)
 
@@ -101,6 +104,12 @@ export default function RestockPlannerPage() {
       .map((l) => ({ ...l, included: ticks[l.product_id] ?? tickedByDefault(l.reason, startWith) }))
   }, [data, edits, removed, ticks, startWith])
   const selectedCount = lines.filter((l) => l.included).length
+  const pickMode = startWith === "pick"
+  const hideUnticked = selectedOnly || pickMode
+  const unpicked = useMemo(() => {
+    const order = { out_of_stock: 0, low_stock: 1, demand: 2, manual: 3 } as const
+    return lines.filter((l) => !l.included).sort((a, b) => order[a.reason] - order[b.reason] || a.name.localeCompare(b.name))
+  }, [lines])
   const reasonCounts = useMemo(() => {
     const c = new Map<Line["reason"], string[]>()
     for (const l of lines) c.set(l.reason, [...(c.get(l.reason) ?? []), l.product_id])
@@ -111,13 +120,13 @@ export default function RestockPlannerPage() {
     const nameOf = (id: string) => suppliers.find((s) => s.id === id)?.name ?? "Supplier"
     const g = new Map<string, Line[]>()
     for (const l of lines) {
-      if (selectedOnly && !l.included) continue
+      if (hideUnticked && !l.included) continue
       const key = l.supplier_id ?? NO_SUPPLIER
       g.set(key, [...(g.get(key) ?? []), l])
     }
     // Named suppliers first, "no supplier" last.
     return [...g.entries()].sort(([a], [b]) => (a === NO_SUPPLIER ? 1 : b === NO_SUPPLIER ? -1 : nameOf(a).localeCompare(nameOf(b))))
-  }, [lines, suppliers, selectedOnly])
+  }, [lines, suppliers, hideUnticked])
 
   const lineTotal = (l: Line) => (l.cost == null ? 0 : l.cost * l.packs)
   const groupTotal = (ls: Line[]) => ls.filter((l) => l.included).reduce((s, l) => s + lineTotal(l), 0)
@@ -132,6 +141,14 @@ export default function RestockPlannerPage() {
     setStartWith(v)
     setTicks({}) // re-apply the choice; typed quantities and costs stay
     setSelectedOnly(false)
+    setShowRest(false)
+  }
+
+  /** Bring a line into view and highlight it briefly (after the list re-renders). */
+  function reveal(id: string) {
+    setFlash(id)
+    setTimeout(() => document.getElementById(`po-row-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 60)
+    setTimeout(() => setFlash((f) => (f === id ? null : f)), 1800)
   }
 
   function update(id: string, patch: Partial<Line>) {
@@ -143,8 +160,14 @@ export default function RestockPlannerPage() {
   function addProduct(p: ProductWithStock) {
     const id = p.product_id || (p as { id?: string }).id
     if (!id) return
-    if (lines.some((l) => l.product_id === id)) {
-      toast.info(`${p.name} is already on the list`)
+    const existing = lines.find((l) => l.product_id === id)
+    if (existing) {
+      // Already suggested (or added): pick it rather than refuse it.
+      if (!existing.included) {
+        tick([id], true)
+        toast.success(`${existing.name} picked · ${existing.packs} pack${existing.packs === 1 ? "" : "s"} suggested`)
+      }
+      reveal(id)
       return
     }
     const upp = p.units_per_pack ?? 1
@@ -159,6 +182,7 @@ export default function RestockPlannerPage() {
         supplier_id: null, included: true, hint: `${p.stock_on_hand ?? 0} ${p.base_unit ?? "unit"}s on hand`, reason: "manual",
       },
     }))
+    reveal(id)
   }
 
   // One key per supplier group's order: a retried submission can't create the
@@ -297,19 +321,25 @@ export default function RestockPlannerPage() {
             <span className="flex-1" />
             <button type="button" onClick={() => tick(lines.map((l) => l.product_id), true)} className="h-7 px-2 rounded-md font-semibold text-[var(--pt-green-700)] hover:bg-[var(--pt-muted)]">Select all</button>
             <button type="button" onClick={() => tick(lines.map((l) => l.product_id), false)} className="h-7 px-2 rounded-md font-semibold text-[var(--pt-text-secondary)] hover:bg-[var(--pt-muted)]">Clear all</button>
-            <label className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[var(--pt-text-secondary)] cursor-pointer hover:bg-[var(--pt-muted)]">
+            {!pickMode && <label className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[var(--pt-text-secondary)] cursor-pointer hover:bg-[var(--pt-muted)]">
               <input type="checkbox" checked={selectedOnly} onChange={(e) => setSelectedOnly(e.target.checked)} className="accent-[var(--pt-green)]" />
               Selected only
-            </label>
+            </label>}
           </div>
         )}
       </div>
 
-      <AddProductBar branchId={branchId} onAdd={addProduct} />
+      <AddProductBar branchId={branchId} onAdd={addProduct} lines={lines}
+        placeholder={pickMode ? "Search a drug to add it to this order…" : "Add another product to order…"} />
 
       {isLoading ? (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-40 rounded-xl bg-[var(--pt-muted-strong)] animate-pulse" />)}
+        </div>
+      ) : groups.length === 0 && lines.length > 0 && pickMode ? (
+        <div className="bg-[var(--pt-surface)] rounded-xl border border-dashed border-[var(--pt-border)] py-10 px-6 text-center">
+          <p className="font-semibold">Your order is empty</p>
+          <p className="text-sm text-[var(--pt-text-secondary)] mt-1">Search for a drug above to add it, or pick from the {unpicked.length} suggestions below.</p>
         </div>
       ) : groups.length === 0 && lines.length > 0 ? (
         <div className="bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] py-14 px-6 text-center">
@@ -351,7 +381,8 @@ export default function RestockPlannerPage() {
               )}
               <div className="divide-y divide-[var(--pt-border)]">
                 {ls.map((l) => (
-                  <div key={l.product_id} className={`px-4 sm:px-5 ${l.included ? "py-3" : "py-2.5"}`}>
+                  <div key={l.product_id} id={`po-row-${l.product_id}`}
+                    className={`px-4 sm:px-5 transition-colors duration-700 ${l.included ? "py-3" : "py-2.5"} ${flash === l.product_id ? "bg-[var(--pt-green-50)]" : ""}`}>
                     <div className="flex items-start gap-3">
                       <input id={`po-line-${l.product_id}`} type="checkbox" checked={l.included} onChange={(e) => tick([l.product_id], e.target.checked)}
                         className="mt-0.5 w-4 h-4 accent-[var(--pt-green)] shrink-0" />
@@ -411,6 +442,39 @@ export default function RestockPlannerPage() {
         </div>
       )}
 
+      {/* "I'll pick": the suggestions not picked, folded away until wanted. */}
+      {pickMode && !isLoading && unpicked.length > 0 && (
+        <section className="mt-4 bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] overflow-hidden">
+          <button type="button" onClick={() => setShowRest((v) => !v)} aria-expanded={showRest}
+            className="w-full flex items-center justify-between gap-2 px-4 sm:px-5 py-3 text-left hover:bg-[var(--pt-muted)]">
+            <span className="text-sm font-semibold">
+              Suggestions you haven&apos;t picked <span className="text-[var(--pt-text-secondary)] font-normal">· {unpicked.length}</span>
+            </span>
+            <span className="flex items-center gap-1 text-xs font-semibold text-[var(--pt-green-700)]">
+              {showRest ? "Hide" : "Show"} <ChevronDown size={14} className={`transition-transform ${showRest ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+          {showRest && (
+            <div className="divide-y divide-[var(--pt-border)] border-t border-[var(--pt-border)]">
+              {unpicked.map((l) => (
+                <label key={l.product_id} className="flex items-start gap-3 px-4 sm:px-5 py-2.5 cursor-pointer hover:bg-[var(--pt-muted)]">
+                  <input type="checkbox" checked={false} onChange={() => { tick([l.product_id], true); reveal(l.product_id) }}
+                    className="mt-0.5 w-4 h-4 accent-[var(--pt-green)] shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-semibold">{l.name}{l.strength ? ` ${l.strength}` : ""}</span>
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${REASON[l.reason].cls}`}>{REASON[l.reason].label}</span>
+                    </span>
+                    {l.hint && <span className="block text-xs text-[var(--pt-text-secondary)] mt-0.5">{l.hint}</span>}
+                  </span>
+                  <span className="text-xs text-[var(--pt-text-secondary)] shrink-0 mt-0.5">{l.packs} pack{l.packs === 1 ? "" : "s"}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Sticky budget bar */}
       {lines.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 lg:left-60 z-30 border-t border-[var(--pt-border)] bg-[var(--pt-surface)]/95 backdrop-blur px-4 sm:px-7 pt-3"
@@ -436,7 +500,9 @@ export default function RestockPlannerPage() {
 }
 
 /** Search the catalogue and add anything the planner didn't suggest. */
-function AddProductBar({ branchId, onAdd }: { branchId: string; onAdd: (p: ProductWithStock) => void }) {
+function AddProductBar({ branchId, onAdd, lines, placeholder }: {
+  branchId: string; onAdd: (p: ProductWithStock) => void; lines: Line[]; placeholder: string
+}) {
   const [q, setQ] = useState("")
   const debounced = useDebounce(q, 250)
   const { data, isFetching } = useQuery<{ products: ProductWithStock[] }>({
@@ -449,20 +515,40 @@ function AddProductBar({ branchId, onAdd }: { branchId: string; onAdd: (p: Produ
     },
   })
   const results = debounced.trim().length >= 2 ? (data?.products ?? []).slice(0, 8) : []
+  const onList = new Map(lines.map((l) => [l.product_id, l]))
+  const choose = (p: ProductWithStock) => { onAdd(p); setQ("") }
   return (
     <div className="relative mb-4">
       <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pt-text-tertiary)]" />
-      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add another product to order…" className="pl-9 h-10" />
+      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} className="pl-9 h-10"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && results[0]) { e.preventDefault(); choose(results[0]) }
+          if (e.key === "Escape") setQ("")
+        }} />
       {isFetching && <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--pt-text-tertiary)]" />}
       {results.length > 0 && (
         <div className="absolute z-20 mt-1 w-full bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] shadow-lg overflow-hidden">
-          {results.map((p) => (
-            <button key={p.product_id} onClick={() => { onAdd(p); setQ("") }}
-              className="w-full text-left px-4 py-2.5 hover:bg-[var(--pt-muted)] flex items-center justify-between gap-3 text-sm">
-              <span className="truncate">{p.name}{p.strength ? ` ${p.strength}` : ""}</span>
-              <span className="text-xs text-[var(--pt-text-secondary)] shrink-0">{p.stock_on_hand ?? 0} on hand</span>
-            </button>
-          ))}
+          {results.map((p, i) => {
+            const l = onList.get(p.product_id || (p as { id?: string }).id || "")
+            return (
+              <button key={p.product_id} onClick={() => choose(p)}
+                className={`w-full text-left px-4 py-2.5 hover:bg-[var(--pt-muted)] flex items-center justify-between gap-3 text-sm ${i === 0 ? "bg-[var(--pt-muted)]/60" : ""}`}>
+                <span className="truncate">{p.name}{p.strength ? ` ${p.strength}` : ""}</span>
+                <span className="flex items-center gap-2 shrink-0 text-xs text-[var(--pt-text-secondary)]">
+                  {l?.included ? (
+                    <span className="flex items-center gap-1 font-semibold text-[var(--pt-green-700)]"><Check size={13} /> Picked</span>
+                  ) : l && l.reason !== "manual" ? (
+                    <>
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${REASON[l.reason].cls}`}>{REASON[l.reason].label}</span>
+                      <span>suggest {l.packs} pack{l.packs === 1 ? "" : "s"}</span>
+                    </>
+                  ) : (
+                    <span>{p.stock_on_hand ?? 0} on hand</span>
+                  )}
+                </span>
+              </button>
+            )
+          })}
         </div>
       )}
     </div>

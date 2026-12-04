@@ -15,7 +15,7 @@ export type StartWith = "all" | "urgent" | "pick"
 export const START_OPTIONS: { key: StartWith; label: string; hint: string }[] = [
   { key: "all", label: "All suggestions", hint: "Out of stock, low and selling fast are ticked." },
   { key: "urgent", label: "Out of stock & low", hint: "Only what has run out or is below its reorder level is ticked." },
-  { key: "pick", label: "I'll pick", hint: "Nothing is ticked. Tick the items you want." },
+  { key: "pick", label: "I'll pick", hint: "Nothing is ticked. Search for drugs to add, or open the suggestions below." },
 ]
 
 export function tickedByDefault(reason: SuggestReason | "manual", startWith: StartWith): boolean {
