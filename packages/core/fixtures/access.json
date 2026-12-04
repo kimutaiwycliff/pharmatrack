@@ -1,0 +1,896 @@
+{
+  "capabilities": [
+    {
+      "input": null,
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "products.delete_permanent",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "credit.write_off",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "settings.organization",
+        "billing.manage",
+        "orders.send",
+        "orders.collect"
+      ]
+    }
+  ],
+  "resolvePermissions": [
+    {
+      "input": "owner",
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "products.delete_permanent",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "credit.write_off",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "settings.organization",
+        "billing.manage",
+        "orders.send",
+        "orders.collect"
+      ]
+    },
+    {
+      "input": "manager",
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "orders.send",
+        "orders.collect"
+      ]
+    },
+    {
+      "input": "pharmacist",
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "stock.receive",
+        "stock.count",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "appointments.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "orders.send"
+      ]
+    },
+    {
+      "input": "cashier",
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "orders.send",
+        "orders.collect"
+      ]
+    },
+    {
+      "input": "unknown",
+      "expected": []
+    },
+    {
+      "input": "",
+      "expected": []
+    }
+  ],
+  "homeRouteFor": [
+    {
+      "input": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "products.delete_permanent",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "credit.write_off",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "settings.organization",
+        "billing.manage",
+        "orders.send",
+        "orders.collect"
+      ],
+      "expected": {
+        "home": "/dashboard",
+        "backOffice": true
+      }
+    },
+    {
+      "input": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "orders.send",
+        "orders.collect"
+      ],
+      "expected": {
+        "home": "/dashboard",
+        "backOffice": true
+      }
+    },
+    {
+      "input": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "stock.receive",
+        "stock.count",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "appointments.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "orders.send"
+      ],
+      "expected": {
+        "home": "/dashboard",
+        "backOffice": true
+      }
+    },
+    {
+      "input": [
+        "pos.sell",
+        "pos.discount",
+        "orders.send",
+        "orders.collect"
+      ],
+      "expected": {
+        "home": "/pos",
+        "backOffice": false
+      }
+    },
+    {
+      "input": [],
+      "expected": {
+        "home": "/pos",
+        "backOffice": false
+      }
+    },
+    {
+      "input": [
+        "pos.sell"
+      ],
+      "expected": {
+        "home": "/pos",
+        "backOffice": false
+      }
+    },
+    {
+      "input": [
+        "sales.view_all"
+      ],
+      "expected": {
+        "home": "/sales",
+        "backOffice": true
+      }
+    },
+    {
+      "input": [
+        "products.view",
+        "pos.sell"
+      ],
+      "expected": {
+        "home": "/inventory",
+        "backOffice": true
+      }
+    }
+  ],
+  "hasFeature": [
+    {
+      "input": [
+        "starter",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "mpesa_stk"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "prescriptions"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "multi_branch"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "central_reporting"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "etims"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "sha"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "mpesa_stk"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "prescriptions"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "multi_branch"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "central_reporting"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "growth",
+        "etims"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "growth",
+        "sha"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "growth",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "mpesa_stk"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "prescriptions"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "multi_branch"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "central_reporting"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "etims"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "sha"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "mpesa_stk"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "prescriptions"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "multi_branch"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "central_reporting"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "etims"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "sha"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "mpesa_stk"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "prescriptions"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "multi_branch"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "central_reporting"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "etims"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "sha"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "pos"
+      ],
+      "expected": true
+    }
+  ],
+  "effectivePlanCode": [
+    {
+      "input": [
+        "trialing",
+        "starter"
+      ],
+      "expected": "growth"
+    },
+    {
+      "input": [
+        "active",
+        "enterprise"
+      ],
+      "expected": "enterprise"
+    },
+    {
+      "input": [
+        "active",
+        null
+      ],
+      "expected": "starter"
+    },
+    {
+      "input": [
+        "past_due",
+        "growth"
+      ],
+      "expected": "growth"
+    },
+    {
+      "input": [
+        null,
+        "gold"
+      ],
+      "expected": "starter"
+    },
+    {
+      "input": [
+        "trialing",
+        null
+      ],
+      "expected": "growth"
+    }
+  ]
+}
