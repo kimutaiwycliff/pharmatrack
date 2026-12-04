@@ -309,6 +309,41 @@ Also:
 - **Open:** the keystore download from EAS needs the owner. Then: signed
   build, cert check, on-phone upgrade check (apps/android/README.md).
 
+## Phase 1 notes (2026-12-04)
+
+The owner chose to skip the separate on-phone Phase 0 check and test
+everything together before cut-over. Built in Phase 1:
+
+- **Sign-in:** till PIN, email + password (Turnstile sheet using the same
+  `/app-captcha` page and `ReactNativeWebView.postMessage` bridge), Google
+  (Custom Tab → Better Auth's Expo proxy → `pharmatrack://…?cookie=`),
+  forgot password, device approval with "approve here".
+- **Carry-over by design:** secrets are written in expo-secure-store's own
+  format (prefs `SecureStore`, Keystore alias
+  `AES/GCM/NoPadding:key_v1:keystoreUnauthenticated`), and the session cookie
+  in @better-auth/expo's JSON format under `pharmatrack_cookie`. A phone
+  signed in on 1.x stays signed in on 2.0 with its device key, with no
+  migration step. Only the SQLite data (outbox, catalogue) needs importing
+  (Phase 2/5).
+- **Shell:** Navigation 3, adaptive navigation suite, tabs and More menu from
+  the same permission/plan rules (fixture-checked), subscription gate, offline
+  copy of `/api/mobile/me`, Settings, upgrade check kept as a diagnostics screen.
+- **Updater:** its own manifest `android/native/latest.json`
+  (`version, versionCode, apkKey, sha256, minVersionCode, notes`), SHA-256
+  checked, installed with `PackageInstaller`.
+- **CI:** `.github/workflows/android-native.yml` (fixtures current, Kotlin
+  fixture tests, data tests, beta build). Release publishing is added at
+  cut-over, once the owner adds the keystore secret.
+
+Deviations from the plan above:
+- **No Hilt:** a plain `AppGraph` wires a handful of singletons; lighter build.
+- **`core:network` + `core:data` are one module** (`core:data`) until it grows.
+  Feature screens live in `app/feature/*` packages for now.
+- **Room moves to Phase 2** with the sync tables; Phase 1 needs only DataStore.
+- **Sentry/GlitchTip waits for a mobile DSN** (none is provisioned yet, the
+  same as the Expo app).
+- Release APK at the end of Phase 1: **7.4 MB**.
+
 ## Phases
 
 Each phase ends with a **Definition of Done** on a physical phone, not only in

@@ -4,9 +4,10 @@ The Kotlin + Jetpack Compose rebuild of the Android app (ADR-022). It will
 replace `apps/mobile` (Expo) as **version 2.0** of the same app
 (`co.ke.pharmatrack.mobile`, same signing key), installed as a normal update.
 
-**Status: Phase 0 (go/no-go spike).** The app is one "Phase 0 checks" screen.
+**Status: Phase 1 (foundations).** Sign-in, device approval, the app shell,
+settings and the updater work; selling, stock and the rest are Phases 2–4.
 **Never install a `prod` build on a pharmacy's phone yet.** It replaces the
-till app with a test screen.
+till app with one that can't sell yet.
 
 ## Build
 
