@@ -70,6 +70,8 @@ android {
         }
     }
 
+    compileOptions { isCoreLibraryDesugaringEnabled = true }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -104,5 +106,6 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     testImplementation(libs.junit)
 }

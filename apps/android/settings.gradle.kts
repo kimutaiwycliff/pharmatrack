@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 rootProject.name = "pharmatrack-android"
 include(":app")
 include(":core:domain")
+include(":core:designsystem")
+include(":core:data")
