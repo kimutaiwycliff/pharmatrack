@@ -47,9 +47,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # The runner image ships the Android SDK; add the platform this app compiles against.
       - name: Android platform
-        run: sdkmanager "platforms;android-37.2"
+        run: |
+          SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37.2" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > apps/android/local.properties
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Kotlin core matches TypeScript, data layer tests
