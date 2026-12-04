@@ -256,7 +256,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                 <p className="text-sm font-semibold">{i.product_name}{i.product_strength ? ` ${i.product_strength}` : ""}</p>
                 <p className="text-xs text-[var(--pt-text-secondary)] mt-0.5">
                   Batch <span className="font-mono">{i.batch_number}</span> · exp {day(i.expiry_date)}
-                  {i.po_line ? " · on the order" : ""}
+                  {i.po_line ? " · on the order" : inv.purchase_order_id ? " · not on the order" : ""}
                 </p>
               </div>
               <div className="text-sm">
@@ -264,7 +264,9 @@ export function InvoiceDetail({ id }: { id: string }) {
                   {i.packs} × {i.pack_label ?? (i.units_per_pack > 1 ? `pack of ${i.units_per_pack}` : "unit")}
                   {i.units_per_pack > 1 && <span className="text-[var(--pt-text-tertiary)]"> = {i.quantity.toLocaleString("en-KE")}</span>}
                 </p>
-                {i.pack_cost != null && (
+                {i.pack_cost === 0 ? (
+                  <p className="text-xs font-semibold text-[var(--pt-green-700)] mt-0.5">Free (bonus)</p>
+                ) : i.pack_cost != null && (
                   <p className="text-xs text-[var(--pt-text-secondary)] tabular-nums mt-0.5">{formatKES(i.pack_cost)} each · {formatKES(i.line_total ?? 0)}</p>
                 )}
               </div>

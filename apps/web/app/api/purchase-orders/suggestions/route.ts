@@ -79,7 +79,8 @@ export async function GET(request: NextRequest) {
       if (b.supplier_id && !lastSupplier.has(b.product_id)) lastSupplier.set(b.product_id, b.supplier_id)
       if (b.cost_price == null) continue
       const c = Number(b.cost_price)
-      if (!lastCost.has(b.product_id)) lastCost.set(b.product_id, c)
+      // Free (bonus) packs cost 0: not a price to budget the next order with.
+      if (c > 0 && !lastCost.has(b.product_id)) lastCost.set(b.product_id, c)
       if (b.received_at.getTime() >= avgSince && b.qty > 0) {
         const a = avgAcc.get(b.product_id) ?? { cost: 0, qty: 0 }
         a.cost += c * b.qty; a.qty += b.qty

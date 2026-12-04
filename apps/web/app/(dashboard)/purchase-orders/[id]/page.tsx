@@ -19,6 +19,7 @@ import { useCan } from "@/lib/store/sessionStore"
 import { formatKES } from "@/lib/store/cartStore"
 import type { PurchaseOrderDetail } from "@/lib/purchasing/load"
 import type { PoPdfOrg } from "@/components/purchasing/PurchaseOrderPDF"
+import { useUrlParams } from "@/lib/hooks/useUrlParams"
 
 type Detail = { order: PurchaseOrderDetail; org: PoPdfOrg; invoices: OrderInvoice[] }
 
@@ -63,7 +64,10 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
   const canManage = useCan("purchasing.manage")
   const canReceive = useCan("purchasing.receive")
   const canSeeCost = useCan("cost.view")
-  const [mode, setMode] = useState<"view" | "receive">("view")
+  // ?receive=1 opens straight into receiving (Receive buttons elsewhere link here).
+  const [urlParams, setUrlParams] = useUrlParams({ receive: "" })
+  const mode: "view" | "receive" = urlParams.receive === "1" ? "receive" : "view"
+  const setMode = (m: "view" | "receive") => setUrlParams({ receive: m === "receive" ? "1" : "" }, { push: m === "receive" })
   const [showPrices, setShowPrices] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [emailOpen, setEmailOpen] = useState(false)
@@ -166,7 +170,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-bold tracking-tight">{mode === "receive" ? "Receive delivery" : order.supplier_name ?? "Purchase order"}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{mode === "receive" && receivable ? "Receive delivery" : order.supplier_name ?? "Purchase order"}</h1>
             <PoStatusBadge status={order.status} />
           </div>
           <p className="text-sm text-[var(--pt-text-secondary)] mt-0.5">
@@ -178,7 +182,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      {mode === "receive" ? (
+      {mode === "receive" && receivable ? (
         <ReceiveDeliveryPanel order={order} onCancel={() => setMode("view")} onDone={() => { setMode("view"); void refetch() }} />
       ) : (
         <>
