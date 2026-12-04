@@ -1,19 +1,12 @@
 import type { Metadata } from "next"
 import { connection } from "next/server"
-import { Bricolage_Grotesque } from "next/font/google"
+import { display } from "../fonts"
 import { platformContact } from "@/lib/platform-contact"
 import { MarketingNav } from "@/components/marketing/MarketingNav"
 import { MarketingFooter } from "@/components/marketing/MarketingFooter"
 import { Analytics } from "@/components/marketing/Analytics"
 import { ContactWidget } from "@/components/marketing/ContactWidget"
 import { STANDARD_TRIAL_DAYS } from "@/lib/launch-offer"
-
-// Distinctive display face for headlines — paired with the app's Inter body.
-const display = Bricolage_Grotesque({
-  subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["400", "500", "600", "700", "800"],
-})
 
 export const metadata: Metadata = {
   // absolute: the root template would otherwise append "· PharmaTrack" twice.

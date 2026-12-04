@@ -1,10 +1,9 @@
-import { Bricolage_Grotesque } from "next/font/google"
+import { display } from "./fonts"
 import { Cross } from "lucide-react"
 
 // Route-transition loading UI (App Router). Server-rendered + CSS-only so it
 // paints instantly, and shares the brand language of not-found / error:
 // the medical-cross mark, pulse rings and --pt- tokens.
-const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["700", "800"] })
 
 export default function Loading() {
   return (

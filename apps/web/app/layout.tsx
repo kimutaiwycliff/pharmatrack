@@ -1,20 +1,10 @@
 import type { Metadata, Viewport } from "next"
-import { Inter, JetBrains_Mono } from "next/font/google"
+import { inter, jetbrainsMono } from "./fonts"
 import { ThemeProvider } from "@/components/theme/ThemeProvider"
 import { ThemedToaster } from "@/components/theme/ThemedToaster"
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister"
 import { STANDARD_TRIAL_DAYS } from "@/lib/launch-offer"
 import "./globals.css"
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-})
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-})
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://pharmatrack.co.ke"
 

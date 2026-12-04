@@ -1,11 +1,10 @@
 import Link from "next/link"
-import { Bricolage_Grotesque } from "next/font/google"
+import { display } from "./fonts"
 import { Cross, ArrowRight, Search } from "lucide-react"
 
 // Brand display face (same as the marketing site) — this page lives at the app
 // root, outside the marketing layout that defines --font-display, so we load it
 // locally. Server-rendered + CSS-only animations = zero client JS, instant paint.
-const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "700", "800"] })
 
 export const metadata = {
   title: "Page not found",
