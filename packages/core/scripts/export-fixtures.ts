@@ -14,7 +14,9 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { applyDiscount, formatKES, fromCents, toCents } from "../src/money"
-import { normalizeKePhone } from "../src/phone"
+import { isValidKeMobile, keMobileError, normalizeKePhone } from "../src/phone"
+import { CAPABILITY_KEYS, STAFF_ROLES, homeRouteFor, hasBackOfficeAccess, resolvePermissions, type Capability } from "../src/permissions"
+import { PLAN_MATRIX, effectivePlanCode, hasFeature, type Feature } from "../src/entitlements"
 import { normalizeGTIN, parseBarcode } from "../src/barcode/parser"
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures")
@@ -61,6 +63,30 @@ write("phone", {
     ["712345678", "712 345 678", "0712345678", "254712345678", "+254712345678", "+254 712-345-678",
       "(0712) 345 678", "0112345678", "112345678", "0712", "+447911123456", "", "   ", "07123456789"],
     (s) => normalizeKePhone(s),
+  ),
+  keMobileError: cases(
+    ["0712345678", "0112345678", "+254712345678", "254 712 345 678", "712345678", "071234567", "07123456789",
+      "0201234567", "+447911123456", "07a2345678", "", "   ", "25471234567", "+2547123456789", "0812345678"],
+    (s) => ({ error: keMobileError(s), valid: isValidKeMobile(s) }),
+  ),
+})
+
+// Permissions (roles → capabilities) and plans (features) gate every screen.
+const allFeatures = [...new Set(Object.values(PLAN_MATRIX).flatMap((p) => [...p.features]))] as Feature[]
+write("access", {
+  capabilities: cases([null], () => [...CAPABILITY_KEYS]),
+  resolvePermissions: cases([...STAFF_ROLES, "unknown", ""], (role) => resolvePermissions(role)),
+  homeRouteFor: cases(
+    [...STAFF_ROLES.map((r) => resolvePermissions(r)), [], ["pos.sell"], ["sales.view_all"], ["products.view", "pos.sell"]] as Capability[][],
+    (perms) => ({ home: homeRouteFor(perms), backOffice: hasBackOfficeAccess(perms) }),
+  ),
+  hasFeature: cases(
+    ["starter", "growth", "enterprise", null, "gold"].flatMap((plan) => [...allFeatures, "pos"].map((f) => [plan, f] as const)),
+    ([plan, f]) => hasFeature(plan, f as Feature),
+  ),
+  effectivePlanCode: cases(
+    [["trialing", "starter"], ["active", "enterprise"], ["active", null], ["past_due", "growth"], [null, "gold"], ["trialing", null]] as Array<[string | null, string | null]>,
+    ([status, code]) => effectivePlanCode(status, code),
   ),
 })
 

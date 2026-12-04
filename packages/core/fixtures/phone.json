@@ -56,5 +56,112 @@
       "input": "07123456789",
       "expected": "+07123456789"
     }
+  ],
+  "keMobileError": [
+    {
+      "input": "0712345678",
+      "expected": {
+        "error": null,
+        "valid": true
+      }
+    },
+    {
+      "input": "0112345678",
+      "expected": {
+        "error": null,
+        "valid": true
+      }
+    },
+    {
+      "input": "+254712345678",
+      "expected": {
+        "error": null,
+        "valid": true
+      }
+    },
+    {
+      "input": "254 712 345 678",
+      "expected": {
+        "error": null,
+        "valid": true
+      }
+    },
+    {
+      "input": "712345678",
+      "expected": {
+        "error": null,
+        "valid": true
+      }
+    },
+    {
+      "input": "071234567",
+      "expected": {
+        "error": "A number starting with 0 has 10 digits; this has 9",
+        "valid": false
+      }
+    },
+    {
+      "input": "07123456789",
+      "expected": {
+        "error": "A number starting with 0 has 10 digits; this has 11",
+        "valid": false
+      }
+    },
+    {
+      "input": "0201234567",
+      "expected": {
+        "error": "Enter a Kenyan mobile number: 07… or 01… with 10 digits, or +254…",
+        "valid": false
+      }
+    },
+    {
+      "input": "+447911123456",
+      "expected": {
+        "error": "Enter a Kenyan mobile number: 07… or 01… with 10 digits, or +254…",
+        "valid": false
+      }
+    },
+    {
+      "input": "07a2345678",
+      "expected": {
+        "error": "Use digits only, e.g. 0712 345 678",
+        "valid": false
+      }
+    },
+    {
+      "input": "",
+      "expected": {
+        "error": "Enter the customer's phone number",
+        "valid": false
+      }
+    },
+    {
+      "input": "   ",
+      "expected": {
+        "error": "Enter the customer's phone number",
+        "valid": false
+      }
+    },
+    {
+      "input": "25471234567",
+      "expected": {
+        "error": "That number has 8 digits after 254; a Kenyan mobile has 9 (e.g. 0712 345 678)",
+        "valid": false
+      }
+    },
+    {
+      "input": "+2547123456789",
+      "expected": {
+        "error": "That number has 10 digits after 254; a Kenyan mobile has 9 (e.g. 0712 345 678)",
+        "valid": false
+      }
+    },
+    {
+      "input": "0812345678",
+      "expected": {
+        "error": "Enter a Kenyan mobile number: 07… or 01… with 10 digits, or +254…",
+        "valid": false
+      }
+    }
   ]
 }
