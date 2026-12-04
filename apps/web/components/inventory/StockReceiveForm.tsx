@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect, useCallback } from "react"
+import { OpenOrdersHint } from "@/components/purchasing/OpenOrdersHint"
 import { ScanLine, Trash2, CheckCircle2, Info, Plus, Search, Tag } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { parseBarcode, type BarcodeScanEvent } from "@pharmatrack/core"
@@ -370,6 +371,8 @@ export function StockReceiveForm({ branchId, suppliers, onDone }: Props) {
               ))}
             </select>
           </div>
+
+          {receiveList.length === 0 && <OpenOrdersHint branchId={branchId} supplierId={selectedSupplierId} />}
 
           <InvoiceFields
             value={invoice}

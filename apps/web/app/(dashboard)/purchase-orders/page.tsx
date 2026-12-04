@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { ClipboardCheck, Sparkles, Truck, ChevronRight, PackagePlus } from "lucide-react"
+import { ClipboardCheck, Sparkles, Truck, ChevronRight, PackagePlus, PackageCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PoStatusBadge } from "@/components/purchasing/PoStatusBadge"
 import { useBranchScope } from "@/lib/hooks/useBranchScope"
@@ -38,6 +38,7 @@ export default function PurchaseOrdersPage() {
   const { branchId, ready, isAll } = useBranchScope()
   const canManage = useCan("purchasing.manage")
   const canReceive = useCan("stock.receive")
+  const canReceiveOrders = useCan("purchasing.receive")
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("open")
   // Tab + invoice filters live in the URL so an invoice search can be shared.
   const [params, setParams] = useUrlParams({ tab: "orders", q: "", from: "", to: "", flagged: "" })
@@ -141,10 +142,10 @@ export default function PurchaseOrdersPage() {
       ) : (
         <div className="bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] overflow-hidden divide-y divide-[var(--pt-border)]">
           {orders.map((o) => (
+            <div key={o.id} className="flex items-center hover:bg-[var(--pt-muted)]/60 transition-colors">
             <Link
-              key={o.id}
               href={`/purchase-orders/${o.id}`}
-              className="flex items-center gap-3 px-4 sm:px-5 py-3.5 hover:bg-[var(--pt-muted)]/60 transition-colors"
+              className="flex-1 min-w-0 flex items-center gap-3 pl-4 sm:pl-5 pr-2 py-3.5"
             >
               <div className="w-9 h-9 rounded-lg bg-[var(--pt-muted-strong)] flex items-center justify-center text-[var(--pt-text-secondary)] shrink-0">
                 <Truck size={16} />
@@ -162,8 +163,18 @@ export default function PurchaseOrdersPage() {
                 </p>
               </div>
               {o.total != null && <span className="text-sm font-semibold tabular-nums hidden sm:block">{formatKES(o.total)}</span>}
-              <ChevronRight size={16} className="text-[var(--pt-text-tertiary)] shrink-0" />
+              {!(canReceiveOrders && (o.status === "sent" || o.status === "partially_received")) && (
+                <ChevronRight size={16} className="text-[var(--pt-text-tertiary)] shrink-0" />
+              )}
             </Link>
+            {/* Delivery at the door: straight into checking it in, drugs filled from the order. */}
+            {canReceiveOrders && (o.status === "sent" || o.status === "partially_received") && (
+              <Link href={`/purchase-orders/${o.id}?receive=1`}
+                className="mr-3 sm:mr-4 shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] text-xs font-semibold text-[var(--pt-green-700)] hover:border-[var(--pt-green)]">
+                <PackageCheck size={14} /> Receive
+              </Link>
+            )}
+            </div>
           ))}
         </div>
       )}
