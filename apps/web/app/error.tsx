@@ -2,10 +2,9 @@
 
 import { useEffect } from "react"
 import Link from "next/link"
-import { Bricolage_Grotesque } from "next/font/google"
+import { display } from "./fonts"
 import { AlertTriangle, RotateCcw, RefreshCw, Home } from "lucide-react"
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "700", "800"] })
 
 // Root error boundary. Its most common trigger is a stale/missing JS chunk during
 // client-side navigation (after a deploy the running tab references old hashes;
