@@ -137,6 +137,56 @@
         "expiryDate": null,
         "serialNumber": null
       }
+    },
+    {
+      "input": "010612345678901217271300",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": null,
+        "expiryDate": "2028-01-31",
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "010612345678901217270200",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": null,
+        "expiryDate": "2027-02-28",
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "\u001d0106123456789012",
+      "expected": {
+        "type": "GS1_128",
+        "gtin": "6123456789012",
+        "batchNumber": null,
+        "expiryDate": null,
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "1",
+      "expected": {
+        "type": "CODE39",
+        "gtin": null,
+        "batchNumber": null,
+        "expiryDate": null,
+        "serialNumber": null
+      }
+    },
+    {
+      "input": "ABC",
+      "expected": {
+        "type": "CODE39",
+        "gtin": null,
+        "batchNumber": null,
+        "expiryDate": null,
+        "serialNumber": null
+      }
     }
   ]
 }

@@ -18,6 +18,7 @@ import { isValidKeMobile, keMobileError, normalizeKePhone } from "../src/phone"
 import { CAPABILITY_KEYS, STAFF_ROLES, homeRouteFor, hasBackOfficeAccess, resolvePermissions, type Capability } from "../src/permissions"
 import { PLAN_MATRIX, effectivePlanCode, hasFeature, type Feature } from "../src/entitlements"
 import { normalizeGTIN, parseBarcode } from "../src/barcode/parser"
+import { scanFromSearchBox } from "../src/barcode/wedgeTiming"
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures")
 mkdirSync(outDir, { recursive: true })
@@ -90,6 +91,15 @@ write("access", {
   ),
 })
 
+write("wedge", {
+  scanFromSearchBox: cases(
+    [["6001234567890", "6001234567890"], ["augmentin", "augmentin"], ["", "6001234567890"], ["", "(01)06001234567890"],
+      ["0106123456789012\x1D10LOT", "0106123456789012\x1D10LOT"], ["12 34567", "12 34567"], ["", "PT12345678"], ["", "pt12345678"],
+      ["abcdef", "abcdef"], ["", "1234567"], ["123456", "x 123456"]] as Array<[string, string]>,
+    ([burst, value]) => scanFromSearchBox(burst, value),
+  ),
+})
+
 write("barcode", {
   normalizeGTIN: cases(["06001234567890", "16001234567890", "6001234567890", "12345678"], normalizeGTIN),
   parseBarcode: cases(
@@ -106,6 +116,11 @@ write("barcode", {
       "010612345678901210LOT7A",
       "0106123456789012172812002112345",
       "]C10106123456789012",
+      "010612345678901217271300",
+      "010612345678901217270200",
+      "\x1D0106123456789012",
+      "1",
+      "ABC",
     ],
     (raw) => {
       const r = parseBarcode(raw)
