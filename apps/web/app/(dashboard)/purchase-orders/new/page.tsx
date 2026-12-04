@@ -16,6 +16,7 @@ import type { RestockSuggestion } from "@/lib/purchasing/serialize"
 import type { ProductWithStock } from "@pharmatrack/types"
 import { useIdempotencyKey } from "@/lib/api/useIdempotencyKey"
 import { useSuppliers } from "@/lib/hooks/useSuppliers"
+import { START_OPTIONS, tickedByDefault, useStartWith, type StartWith } from "@/lib/purchasing/restockSelection"
 
 interface Line {
   product_id: string
@@ -68,6 +69,11 @@ export default function RestockPlannerPage() {
   // Lines the user has edited/added, keyed by product. Suggestions fill in the rest.
   const [edits, setEdits] = useState<Record<string, Line>>({})
   const [removed, setRemoved] = useState<Set<string>>(new Set())
+  // What's ticked: the "Start with" choice decides, until the user ticks or
+  // unticks a line themselves (`ticks` holds those choices).
+  const [startWith, setStartWith] = useStartWith()
+  const [ticks, setTicks] = useState<Record<string, boolean>>({})
+  const [selectedOnly, setSelectedOnly] = useState(false)
   const [expected, setExpected] = useState("")
   const [creating, setCreating] = useState<string | null>(null)
 
@@ -90,24 +96,43 @@ export default function RestockPlannerPage() {
     const base = (data?.suggestions ?? []).map(fromSuggestion)
     const map = new Map(base.map((l) => [l.product_id, l]))
     for (const [id, l] of Object.entries(edits)) map.set(id, l)
-    return [...map.values()].filter((l) => !removed.has(l.product_id))
-  }, [data, edits, removed])
+    return [...map.values()]
+      .filter((l) => !removed.has(l.product_id))
+      .map((l) => ({ ...l, included: ticks[l.product_id] ?? tickedByDefault(l.reason, startWith) }))
+  }, [data, edits, removed, ticks, startWith])
+  const selectedCount = lines.filter((l) => l.included).length
+  const reasonCounts = useMemo(() => {
+    const c = new Map<Line["reason"], string[]>()
+    for (const l of lines) c.set(l.reason, [...(c.get(l.reason) ?? []), l.product_id])
+    return (["out_of_stock", "low_stock", "demand", "manual"] as const).filter((r) => c.has(r)).map((r) => ({ reason: r, ids: c.get(r)! }))
+  }, [lines])
 
   const groups = useMemo(() => {
     const nameOf = (id: string) => suppliers.find((s) => s.id === id)?.name ?? "Supplier"
     const g = new Map<string, Line[]>()
     for (const l of lines) {
+      if (selectedOnly && !l.included) continue
       const key = l.supplier_id ?? NO_SUPPLIER
       g.set(key, [...(g.get(key) ?? []), l])
     }
     // Named suppliers first, "no supplier" last.
     return [...g.entries()].sort(([a], [b]) => (a === NO_SUPPLIER ? 1 : b === NO_SUPPLIER ? -1 : nameOf(a).localeCompare(nameOf(b))))
-  }, [lines, suppliers])
+  }, [lines, suppliers, selectedOnly])
 
   const lineTotal = (l: Line) => (l.cost == null ? 0 : l.cost * l.packs)
   const groupTotal = (ls: Line[]) => ls.filter((l) => l.included).reduce((s, l) => s + lineTotal(l), 0)
   const grandTotal = groups.reduce((s, [, ls]) => s + groupTotal(ls), 0)
   const includedGroups = groups.filter(([, ls]) => ls.some((l) => l.included))
+
+  function tick(ids: string[], on: boolean) {
+    setTicks((t) => ({ ...t, ...Object.fromEntries(ids.map((id) => [id, on])) }))
+  }
+
+  function chooseStart(v: StartWith) {
+    setStartWith(v)
+    setTicks({}) // re-apply the choice; typed quantities and costs stay
+    setSelectedOnly(false)
+  }
 
   function update(id: string, patch: Partial<Line>) {
     const current = lines.find((l) => l.product_id === id)
@@ -124,6 +149,7 @@ export default function RestockPlannerPage() {
     }
     const upp = p.units_per_pack ?? 1
     setRemoved((r) => { const n = new Set(r); n.delete(id); return n })
+    setTicks((t) => { const n = { ...t }; delete n[id]; return n })
     setEdits((e) => ({
       ...e,
       [id]: {
@@ -210,7 +236,7 @@ export default function RestockPlannerPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2"><Sparkles size={20} className="text-[var(--pt-green)]" /> Restock planner</h1>
           <p className="text-sm text-[var(--pt-text-secondary)] mt-0.5">
-            Items that are low or won&apos;t last, sized from recent sales and grouped by supplier. Adjust anything, then create draft orders.
+            Items that are out, low or won&apos;t last, sized from recent sales and grouped by supplier. Choose what to start with, tick what you want, then create draft orders.
           </p>
         </div>
       </div>
@@ -244,11 +270,53 @@ export default function RestockPlannerPage() {
         </label>
       </div>
 
+      {/* What to start with, and quick ticking */}
+      <div className="bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] p-3 sm:p-4 mb-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+          <span className="text-xs font-semibold text-[var(--pt-text-secondary)] uppercase tracking-wide shrink-0">Start with</span>
+          <div role="radiogroup" aria-label="Start with" className="grid grid-cols-3 sm:inline-grid rounded-lg border border-[var(--pt-border)] bg-[var(--pt-muted)] p-0.5 gap-0.5">
+            {START_OPTIONS.map((o) => (
+              <button key={o.key} type="button" role="radio" aria-checked={startWith === o.key} onClick={() => chooseStart(o.key)}
+                className={`min-h-8 px-2.5 py-1 rounded-md text-[13px] font-medium leading-tight transition-colors ${startWith === o.key
+                  ? "bg-[var(--pt-surface)] text-[var(--pt-text)] shadow-sm"
+                  : "text-[var(--pt-text-secondary)] hover:text-[var(--pt-text)]"}`}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-xs text-[var(--pt-text-secondary)]">{START_OPTIONS.find((o) => o.key === startWith)!.hint}</span>
+        </div>
+        {lines.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {reasonCounts.map(({ reason, ids }) => (
+              <button key={reason} type="button" onClick={() => tick(ids, true)} title={`Tick all “${REASON[reason].label}” items`}
+                className={`px-2 h-6 rounded font-bold hover:ring-1 hover:ring-current ${REASON[reason].cls}`}>
+                {REASON[reason].label} {ids.length}
+              </button>
+            ))}
+            <span className="flex-1" />
+            <button type="button" onClick={() => tick(lines.map((l) => l.product_id), true)} className="h-7 px-2 rounded-md font-semibold text-[var(--pt-green-700)] hover:bg-[var(--pt-muted)]">Select all</button>
+            <button type="button" onClick={() => tick(lines.map((l) => l.product_id), false)} className="h-7 px-2 rounded-md font-semibold text-[var(--pt-text-secondary)] hover:bg-[var(--pt-muted)]">Clear all</button>
+            <label className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[var(--pt-text-secondary)] cursor-pointer hover:bg-[var(--pt-muted)]">
+              <input type="checkbox" checked={selectedOnly} onChange={(e) => setSelectedOnly(e.target.checked)} className="accent-[var(--pt-green)]" />
+              Selected only
+            </label>
+          </div>
+        )}
+      </div>
+
       <AddProductBar branchId={branchId} onAdd={addProduct} />
 
       {isLoading ? (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-40 rounded-xl bg-[var(--pt-muted-strong)] animate-pulse" />)}
+        </div>
+      ) : groups.length === 0 && lines.length > 0 ? (
+        <div className="bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] py-14 px-6 text-center">
+          <p className="font-semibold">Nothing ticked yet</p>
+          <p className="text-sm text-[var(--pt-text-secondary)] mt-1">
+            <button type="button" onClick={() => setSelectedOnly(false)} className="font-semibold text-[var(--pt-green-700)] hover:underline">Show all {lines.length} items</button> and tick the ones to order.
+          </p>
         </div>
       ) : groups.length === 0 ? (
         <div className="bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] py-14 px-6 text-center">
@@ -261,9 +329,13 @@ export default function RestockPlannerPage() {
             <section key={key} className="bg-[var(--pt-surface)] rounded-xl border border-[var(--pt-border)] overflow-hidden">
               <header className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[var(--pt-muted)] border-b border-[var(--pt-border)]">
                 <div className="flex items-center gap-2 min-w-0">
+                  <input type="checkbox" checked={ls.every((l) => l.included)}
+                    ref={(el) => { if (el) el.indeterminate = ls.some((l) => l.included) && !ls.every((l) => l.included) }}
+                    onChange={(e) => tick(ls.map((l) => l.product_id), e.target.checked)}
+                    className="w-4 h-4 accent-[var(--pt-green)] shrink-0" aria-label={`Tick all items from ${supplierName(key === NO_SUPPLIER ? null : key)}`} />
                   <Truck size={16} className="text-[var(--pt-text-secondary)] shrink-0" />
                   <span className="font-semibold truncate">{supplierName(key === NO_SUPPLIER ? null : key)}</span>
-                  <span className="text-xs text-[var(--pt-text-secondary)]">{ls.filter((l) => l.included).length} items</span>
+                  <span className="text-xs text-[var(--pt-text-secondary)]">{ls.filter((l) => l.included).length} of {ls.length} ticked</span>
                 </div>
                 <div className="flex items-center gap-3">
                   {canSeeCost && <span className="text-sm font-semibold tabular-nums">{formatKES(groupTotal(ls))}</span>}
@@ -279,17 +351,18 @@ export default function RestockPlannerPage() {
               )}
               <div className="divide-y divide-[var(--pt-border)]">
                 {ls.map((l) => (
-                  <div key={l.product_id} className={`px-4 sm:px-5 py-3 ${l.included ? "" : "opacity-50"}`}>
+                  <div key={l.product_id} className={`px-4 sm:px-5 ${l.included ? "py-3" : "py-2.5"}`}>
                     <div className="flex items-start gap-3">
-                      <input type="checkbox" checked={l.included} onChange={(e) => update(l.product_id, { included: e.target.checked })}
-                        className="mt-1 accent-[var(--pt-green)]" aria-label={`Include ${l.name}`} />
+                      <input id={`po-line-${l.product_id}`} type="checkbox" checked={l.included} onChange={(e) => tick([l.product_id], e.target.checked)}
+                        className="mt-0.5 w-4 h-4 accent-[var(--pt-green)] shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold">{l.name}{l.strength ? ` ${l.strength}` : ""}</span>
+                          <label htmlFor={`po-line-${l.product_id}`} className={`text-sm font-semibold cursor-pointer ${l.included ? "" : "text-[var(--pt-text-secondary)]"}`}>{l.name}{l.strength ? ` ${l.strength}` : ""}</label>
                           <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${REASON[l.reason].cls}`}>{REASON[l.reason].label}</span>
                         </div>
                         {l.hint && <p className="text-xs text-[var(--pt-text-secondary)] mt-0.5">{l.hint}</p>}
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {/* Quantity, cost and supplier only for ticked lines, so a long list stays scannable. */}
+                        {l.included && <div className="mt-2 flex flex-wrap items-center gap-2">
                           <div className="flex items-center gap-1">
                             <button onClick={() => update(l.product_id, { packs: Math.max(1, l.packs - 1) })} aria-label="Fewer"
                               className="w-8 h-8 rounded-md border border-[var(--pt-border)] flex items-center justify-center hover:bg-[var(--pt-muted)]"><Minus size={13} /></button>
@@ -317,14 +390,17 @@ export default function RestockPlannerPage() {
                             <option value={NO_SUPPLIER}>No supplier</option>
                             {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                           </select>
-                        </div>
+                        </div>}
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
-                        {canSeeCost && <span className="text-sm font-semibold tabular-nums">{l.cost == null ? "—" : formatKES(lineTotal(l))}</span>}
-                        <button onClick={() => setRemoved((r) => new Set([...r, l.product_id]))} aria-label={`Remove ${l.name}`}
-                          className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--pt-text-tertiary)] hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-[var(--pt-red)]">
-                          <Trash2 size={13} />
-                        </button>
+                        {canSeeCost && l.included && <span className="text-sm font-semibold tabular-nums">{l.cost == null ? "—" : formatKES(lineTotal(l))}</span>}
+                        {/* Suggestions are unticked, not removed; only products added by hand can be taken off. */}
+                        {l.reason === "manual" && (
+                          <button onClick={() => setRemoved((r) => new Set([...r, l.product_id]))} aria-label={`Remove ${l.name}`}
+                            className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--pt-text-tertiary)] hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-[var(--pt-red)]">
+                            <Trash2 size={13} />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -336,17 +412,21 @@ export default function RestockPlannerPage() {
       )}
 
       {/* Sticky budget bar */}
-      {includedGroups.length > 0 && (
+      {lines.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 lg:left-60 z-30 border-t border-[var(--pt-border)] bg-[var(--pt-surface)]/95 backdrop-blur px-4 sm:px-7 pt-3"
           style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}>
           <div className="flex items-center justify-between gap-3 max-w-6xl">
             <div>
-              <p className="text-xs text-[var(--pt-text-secondary)]">{includedGroups.length} supplier{includedGroups.length === 1 ? "" : "s"} · {lines.filter((l) => l.included).length} items</p>
+              <p className="text-xs text-[var(--pt-text-secondary)]">
+                {selectedCount} of {lines.length} selected
+                {includedGroups.length > 0 ? ` · ${includedGroups.length} supplier${includedGroups.length === 1 ? "" : "s"}` : ""}
+              </p>
               {canSeeCost && <p className="text-lg font-bold tabular-nums">Budget {formatKES(grandTotal)}</p>}
             </div>
-            <Button onClick={() => createOrders(includedGroups.map(([k]) => k))} disabled={!!creating} className="gap-2">
+            <Button onClick={() => createOrders(includedGroups.map(([k]) => k))} disabled={!!creating || selectedCount === 0} className="gap-2">
               {creating === "all" ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
-              {includedGroups.length === 1 ? "Create draft order" : `Create ${includedGroups.length} draft orders`}
+              {selectedCount === 0 ? "Pick items to order"
+                : includedGroups.length === 1 ? "Create draft order" : `Create ${includedGroups.length} draft orders`}
             </Button>
           </div>
         </div>
