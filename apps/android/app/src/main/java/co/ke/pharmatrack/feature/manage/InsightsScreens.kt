@@ -114,9 +114,16 @@ private fun MixCard(mix: Mix) {
     }
 }
 
+/** A card title with an "Export CSV" action. */
 @Composable
-private fun TopProducts(title: String, top: List<TopProduct>) = PtCard(Modifier.fillMaxWidth()) {
-    Text(title, style = MaterialTheme.typography.titleSmall)
+private fun CardTitle(title: String, onCsv: (() -> Unit)?) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+    onCsv?.let { androidx.compose.material3.TextButton(it) { Text("Export CSV") } }
+}
+
+@Composable
+private fun TopProducts(title: String, top: List<TopProduct>, onCsv: (() -> Unit)? = null) = PtCard(Modifier.fillMaxWidth()) {
+    CardTitle(title, onCsv.takeIf { top.isNotEmpty() })
     if (top.isEmpty()) Text("No sales yet", color = Pt.colors.textSecondary)
     top.forEachIndexed { i, p -> Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -129,8 +136,8 @@ private fun TopProducts(title: String, top: List<TopProduct>) = PtCard(Modifier.
 }
 
 @Composable
-private fun RecentList(title: String, list: List<RecentSale>, openSale: (String) -> Unit) = PtCard(Modifier.fillMaxWidth()) {
-    Text(title, style = MaterialTheme.typography.titleSmall)
+private fun RecentList(title: String, list: List<RecentSale>, openSale: (String) -> Unit, onCsv: (() -> Unit)? = null) = PtCard(Modifier.fillMaxWidth()) {
+    CardTitle(title, onCsv.takeIf { list.isNotEmpty() })
     if (list.isEmpty()) Text("No sales yet", color = Pt.colors.textSecondary)
     list.forEach { s -> Row(Modifier.fillMaxWidth().clickable { openSale(s.id) }.padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(s.receipt ?: "—"); Text("${at(s.at)} · ${methodLabel(s.method)}", color = Pt.colors.textSecondary, style = MaterialTheme.typography.bodySmall) }
@@ -207,17 +214,20 @@ fun ReportsScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, openSa
         BranchChips(session, branch) { branch = it }
         val (from, to) = bounds(period)
         when (tab) {
-            0 -> SalesTab(g, from, to, branch, openSale)
-            1 -> ProfitTab(g, from, to, branch)
+            0 -> SalesTab(g, from, to, branch, openSale, canCost = session.can("cost.view"))
+            1 -> ProfitTab(g, from, to, branch, canCost = session.can("cost.view"))
             else -> StockValueTab(g, branch)
         }
     }
 }
 
 @Composable
-private fun SalesTab(g: AppGraph, from: String, to: String, branch: String?, openSale: (String) -> Unit) {
+private fun SalesTab(g: AppGraph, from: String, to: String, branch: String?, openSale: (String) -> Unit, canCost: Boolean) {
     val loader = rememberLoader(from, to, branch) { g.insights.sales(from, to, branch) }
     val c = Pt.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun share(kind: String, headers: List<String>, rows: List<List<Any?>>) =
+        runCatching { co.ke.pharmatrack.share.Share.csv(context, co.ke.pharmatrack.domain.Csv.fileName(kind, from, to), headers, rows) }
     Loaded(loader, "This report") { r ->
         Kpi("Sales", Modifier.fillMaxWidth()) {
             MoneyText(r.revenueCents, style = MaterialTheme.typography.headlineMedium)
@@ -234,19 +244,28 @@ private fun SalesTab(g: AppGraph, from: String, to: String, branch: String?, ope
         }
         MixCard(r.mix)
         if (r.cashiers.isNotEmpty()) PtCard(Modifier.fillMaxWidth()) {
-            Text("By cashier", style = MaterialTheme.typography.titleSmall)
+            CardTitle("By cashier") { share("sales-by-cashier", listOf("Cashier", "Sales", "Revenue (KES)"), r.cashiers.map { listOf(it.name, it.count, co.ke.pharmatrack.domain.Csv.kes(it.revenueCents)) }) }
             r.cashiers.forEach { k -> Row { Text(k.name, Modifier.weight(1f)); Text("${k.count} · ", color = c.textSecondary); MoneyText(k.revenueCents) } }
         }
-        TopProducts("Top products", r.top)
-        RecentList("Transactions${if (r.count > 100) " (latest 100)" else ""}", r.transactions, openSale)
+        TopProducts("Top products", r.top) {
+            val k = co.ke.pharmatrack.domain.Csv::kes
+            if (canCost) share("top-products", listOf("Product", "Quantity", "Revenue (KES)", "Cost (KES)", "Profit (KES)", "Margin (%)"),
+                r.top.map { p -> listOf(p.name, p.qty, k(p.revenueCents), p.profitCents?.let { k(p.revenueCents - it) }, p.profitCents?.let(k), p.margin?.let { Math.round(it * 1000) / 10.0 }) })
+            else share("top-products", listOf("Product", "Quantity", "Revenue (KES)"), r.top.map { p -> listOf(p.name, p.qty, k(p.revenueCents)) })
+        }
+        RecentList("Transactions${if (r.count > 100) " (latest 100)" else ""}", r.transactions, openSale) {
+            share("transactions", listOf("Receipt", "Date", "Payment method", "Total (KES)"),
+                r.transactions.map { listOf(it.receipt ?: "", at(it.at), methodLabel(it.method), co.ke.pharmatrack.domain.Csv.kes(it.totalCents)) })
+        }
         Text("Profit uses each batch's cost, or the product's cost when a batch has none.", color = c.textTertiary, style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
-private fun ProfitTab(g: AppGraph, from: String, to: String, branch: String?) {
+private fun ProfitTab(g: AppGraph, from: String, to: String, branch: String?, canCost: Boolean) {
     val loader = rememberLoader(from, to, branch) { g.insights.financial(from, to, branch) }
     val c = Pt.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
     Loaded(loader, "This report") { r ->
         KpiRow {
             Kpi("Revenue", Modifier.weight(1f)) { MoneyText(r.revenueCents, style = MaterialTheme.typography.titleLarge) }
@@ -257,6 +276,13 @@ private fun ProfitTab(g: AppGraph, from: String, to: String, branch: String?) {
             Kpi("Discounts", Modifier.weight(1f)) { MoneyText(r.discountCents, style = MaterialTheme.typography.titleLarge) }
         }
         if (r.months.isEmpty()) EmptyState("No sales in this period")
+        else androidx.compose.material3.TextButton({
+            val k = co.ke.pharmatrack.domain.Csv::kes
+            runCatching { co.ke.pharmatrack.share.Share.csv(context, co.ke.pharmatrack.domain.Csv.fileName("financial", from, to),
+                if (canCost) listOf("Month", "Transactions", "Revenue (KES)", "Discounts (KES)", "Gross profit (KES)", "Net revenue (KES)") else listOf("Month", "Transactions", "Revenue (KES)", "Discounts (KES)", "Net revenue (KES)"),
+                r.months.map { m -> if (canCost) listOf(m.month, m.count, k(m.revenueCents), k(m.discountCents), k(m.profitCents), k(m.revenueCents - m.discountCents))
+                    else listOf(m.month, m.count, k(m.revenueCents), k(m.discountCents), k(m.revenueCents - m.discountCents)) }) }
+        }) { Text("Export monthly CSV") }
         if (r.months.size > 1) PtCard(Modifier.fillMaxWidth()) {
             Text("Profit by month", style = MaterialTheme.typography.titleSmall)
             BarChart(r.months.map { it.profitCents.coerceAtLeast(0) }, r.months.map { runCatching { LocalDate.parse(it.month + "-01").format(DateTimeFormatter.ofPattern("MMM")) }.getOrDefault(it.month) })

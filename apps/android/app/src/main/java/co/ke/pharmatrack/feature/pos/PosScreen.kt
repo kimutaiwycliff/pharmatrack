@@ -358,6 +358,7 @@ private fun ReceiptSheet(g: AppGraph, done: SaleDone, onClose: () -> Unit, openP
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?text=" + Uri.encode(text)))) }
                         .onFailure { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share receipt")) }
                 }, Modifier.weight(1f), kind = ButtonKind.Secondary, icon = Icons.Outlined.Share)
+                PtButton("PDF", { runCatching { co.ke.pharmatrack.share.Share.receiptPdf(context, done.receipt, g.printer.paper) } }, Modifier.weight(0.7f), kind = ButtonKind.Secondary)
             }
             PtButton("New sale", onClose, Modifier.fillMaxWidth(), large = true)
         }

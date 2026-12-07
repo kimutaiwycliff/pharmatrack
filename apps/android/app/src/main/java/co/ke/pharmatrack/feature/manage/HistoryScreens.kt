@@ -115,6 +115,7 @@ fun SalesHistoryScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, o
 fun SaleDetailScreen(g: AppGraph, saleId: String, onBack: () -> Unit, toast: (String) -> Unit) {
     val loader = rememberLoader(saleId) { g.history.sale(saleId) }
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val c = Pt.colors
     Page("Sale", onBack) {
         Loaded(loader, "This sale") { d ->
@@ -129,7 +130,10 @@ fun SaleDetailScreen(g: AppGraph, saleId: String, onBack: () -> Unit, toast: (St
                 doc.mpesaReference?.let { Text("M-Pesa $it", color = c.textSecondary) }
                 doc.customer?.let { Text("Customer: $it${doc.customerPhone?.let { p -> " · $p" } ?: ""}", color = c.textSecondary) }
             }
-            PtButton("Reprint receipt", { scope.launch { try { g.printer.printReceipt(doc, false); toast("Printing…") } catch (e: PrinterError) { toast(e.message ?: "Couldn't print") } } }, Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                PtButton("Reprint receipt", { scope.launch { try { g.printer.printReceipt(doc, false); toast("Printing…") } catch (e: PrinterError) { toast(e.message ?: "Couldn't print") } } }, Modifier.weight(1f))
+                PtButton("Share PDF", { runCatching { co.ke.pharmatrack.share.Share.receiptPdf(context, doc, g.printer.paper) }.onFailure { toast("Couldn't make the PDF") } }, Modifier.weight(1f), kind = ButtonKind.Secondary)
+            }
             Surface(shape = RoundedCornerShape(8.dp), color = c.mutedStrong) {
                 Text(Receipts.preview(doc, g.printer.paper).joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 10.sp, modifier = Modifier.padding(Space.sm))
             }

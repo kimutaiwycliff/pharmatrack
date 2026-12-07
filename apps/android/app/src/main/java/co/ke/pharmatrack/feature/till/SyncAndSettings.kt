@@ -251,6 +251,7 @@ fun LocalSalesScreen(g: AppGraph, onBack: () -> Unit, toast: (String) -> Unit) {
     val branch by androidx.compose.runtime.produceState<co.ke.pharmatrack.data.sync.BranchInfo?>(null) { value = g.store.branch() }
     var open by remember { mutableStateOf<ReceiptDoc?>(null) }
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val c = Pt.colors
     Scaffold(topBar = { PtTopBar("Sales on this phone", onBack) }, containerColor = c.bg) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -274,7 +275,7 @@ fun LocalSalesScreen(g: AppGraph, onBack: () -> Unit, toast: (String) -> Unit) {
     open?.let { d -> AlertDialog(onDismissRequest = { open = null }, title = { Text("Receipt ${d.receiptNumber}") }, text = {
         Surface(shape = RoundedCornerShape(8.dp), color = c.mutedStrong) { Text(Receipts.preview(d, g.printer.paper).joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 10.sp, modifier = Modifier.padding(Space.sm).verticalScroll(rememberScrollState())) }
     }, confirmButton = { TextButton({ scope.launch { try { g.printer.printReceipt(d, false); toast("Printing…") } catch (e: PrinterError) { toast(e.message ?: "Couldn't print") } } }) { Text("Reprint") } },
-        dismissButton = { TextButton({ open = null }) { Text("Close") } }) }
+        dismissButton = { Row { TextButton({ runCatching { co.ke.pharmatrack.share.Share.receiptPdf(context, d, g.printer.paper) } }) { Text("Share PDF") }; TextButton({ open = null }) { Text("Close") } } }) }
 }
 
 /** Rebuild a receipt from a stored sale payload (outboxSaleToReceipt). */

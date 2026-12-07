@@ -15,6 +15,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { applyDiscount, formatKES, fromCents, toCents } from "../src/money"
 import { isValidKeMobile, keMobileError, normalizeKePhone } from "../src/phone"
+import { toCSV } from "../src/csv"
 import { CAPABILITIES, CAPABILITY_KEYS, PERMISSION_GROUPS, STAFF_ROLES, homeRouteFor, hasBackOfficeAccess, resolvePermissions, type Capability } from "../src/permissions"
 import { PLAN_MATRIX, effectivePlanCode, hasFeature, type Feature } from "../src/entitlements"
 import { normalizeGTIN, parseBarcode } from "../src/barcode/parser"
@@ -398,4 +399,17 @@ write("dur", {
     (c) => checkDur(c.new, c.allergies, c.active, DUR_ROWS),
   ),
   rows: cases([null], () => DUR_ROWS),
+})
+
+// Report CSV exports (shared by web, 1.x and the native app's share sheet).
+write("csv", {
+  toCSV: cases(
+    [
+      { headers: ["Product", "Quantity", "Revenue (KES)"], rows: [["Panadol 500mg", 12, 360], ["Amoxil, 250mg", 3, 450.5]] },
+      { headers: ["Note"], rows: [['He said "two"'], ["line one\nline two"], [""], ["-5"], ["=SUM(A1)"]] },
+      { headers: ["A", "B"], rows: [] },
+      { headers: ["Comma,head", "Quote\"head"], rows: [[0, -1.25]] },
+    ],
+    ({ headers, rows }) => toCSV(headers, rows as (string | number)[][]),
+  ),
 })
