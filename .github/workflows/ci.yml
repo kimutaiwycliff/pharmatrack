@@ -8,7 +8,7 @@ on:
   workflow_dispatch: # allow a manual re-deploy from the Actions tab
     inputs:
       android_apk:
-        description: "Build the Android APK (EAS) and publish it to the landing page, even with no mobile changes"
+        description: "Build the old Expo 1.x Android APK (EAS) and upload it to R2. Never changes the landing page: that is the native 2.x app (android-native.yml)."
         type: boolean
         default: false
 
@@ -560,10 +560,15 @@ jobs:
   # desktop-windows/desktop-macos above: deploy only runs on a push to main
   # outside pull_request, so this job (which touches the R2 write credentials)
   # never runs on a fork's PR.
+  #
+  # Since 2.0 (ADR-022) the website hands out the native Kotlin app
+  # (android-native.yml publishes it and android/latest.json). This Expo build
+  # only runs when asked for from the Run button (a 1.x fix for phones not yet
+  # moved), and it no longer touches the landing page's manifest.
   mobile-android:
     name: build + ship Android APK
     needs: [mobile-changes, mobile-verify, deploy]
-    if: needs.mobile-changes.outputs.mobile == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.android_apk && needs.mobile-changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -614,6 +619,4 @@ jobs:
           aws s3 cp apps/mobile/pharmatrack.apk \
             "s3://pharmatrack-releases/android/v${VERSION}/pharmatrack.apk" \
             --endpoint-url "$R2_ENDPOINT"
-          printf '{"version":"%s","apkKey":"android/v%s/pharmatrack.apk"}' "$VERSION" "$VERSION" > latest.json
-          aws s3 cp latest.json "s3://pharmatrack-releases/android/latest.json" \
-            --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control "public, max-age=60"
+          echo "Expo 1.x APK: https://dl.pharmatrack.co.ke/android/v${VERSION}/pharmatrack.apk (landing page unchanged)" >> "$GITHUB_STEP_SUMMARY"
