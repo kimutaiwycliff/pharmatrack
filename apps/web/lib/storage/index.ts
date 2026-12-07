@@ -11,3 +11,4 @@ export const putProductImage = backend.putProductImage
 export const getProductObject = backend.getProductObject
 export const deleteProductImage = backend.deleteProductImage
 export const productImageUrl = backend.productImageUrl
+export const listProductImages = backend.listProductImages

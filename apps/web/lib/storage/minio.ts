@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3"
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3"
 
 // ADR-004 — self-hosted MinIO (S3-compatible) for product images + backups.
 // MinIO is NOT exposed to the internet (bound to localhost / the compose network),
@@ -61,6 +61,18 @@ export async function getProductObject(
 
 export async function deleteProductImage(key: string): Promise<void> {
   await client().send(new DeleteObjectCommand({ Bucket: PRODUCTS_BUCKET(), Key: key }))
+}
+
+/** Every object in the products bucket under `prefix` (all of them when omitted). */
+export async function listProductImages(prefix?: string): Promise<Array<{ key: string; lastModified: Date }>> {
+  const out: Array<{ key: string; lastModified: Date }> = []
+  let token: string | undefined
+  do {
+    const res = await client().send(new ListObjectsV2Command({ Bucket: PRODUCTS_BUCKET(), Prefix: prefix, ContinuationToken: token }))
+    for (const o of res.Contents ?? []) if (o.Key) out.push({ key: o.Key, lastModified: o.LastModified ?? new Date(0) })
+    token = res.IsTruncated ? res.NextContinuationToken : undefined
+  } while (token)
+  return out
 }
 
 // Desktop/Android releases moved to Cloudflare R2 (public custom domain — see
