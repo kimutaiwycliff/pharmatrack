@@ -29,6 +29,7 @@ import { computeLock, lockMessage, type LockInput } from "../src/sync/lock"
 import { anchorsAfterSync, observeClock, trustedNow, EMPTY_ANCHORS } from "../src/sync/clock"
 import { afterPinAttempt, lockoutMinutesLeft } from "../src/sync/lockout"
 import { reducePushResults, type PushResult } from "../src/sync/push-result"
+import { checkDur, type DurInteractionRow } from "../src/dur"
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures")
 mkdirSync(outDir, { recursive: true })
@@ -363,4 +364,30 @@ write("sync", {
     ] as Array<{ batch: { seq: number; client_id: string }[]; results: PushResult[] }>,
     (c) => reducePushResults(c.batch, c.results),
   ),
+})
+
+// ── Drug utilisation review ───────────────────────────────────────────────────
+const DUR_ROWS: DurInteractionRow[] = [
+  { drugA: "Warfarin", drugB: "Aspirin", severity: "severe", note: "bleeding risk" },
+  { drugA: "aspirin", drugB: "warfarin", severity: "severe", note: "dup row" },
+  { drugA: "Ciprofloxacin", drugB: "Antacid", severity: "moderate", note: null },
+  { drugA: "Metformin", drugB: "Alcohol", severity: "mild", note: "lactic acidosis" },
+]
+write("dur", {
+  checkDur: cases(
+    [
+      { new: ["Amoxicillin 500mg caps"], allergies: "Penicillin", active: [] },
+      { new: ["Augmentin 625"], allergies: "penicillin; sulfa", active: [] },
+      { new: ["Septrin"], allergies: "sulfa", active: [] },
+      { new: ["Brufen 400mg"], allergies: "NSAIDs, dust", active: [] },
+      { new: ["Warfarin 5mg"], allergies: null, active: ["Aspirin 75mg"] },
+      { new: ["Ciprofloxacin 500"], allergies: "", active: ["Ciprofloxacin 250mg"] },
+      { new: ["Paracetamol", "Paracetamol 1g"], allergies: "none", active: [] },
+      { new: [], allergies: "penicillin", active: ["Warfarin"] },
+      { new: ["Metformin"], allergies: "met", active: ["Alcohol"] },
+      { new: ["ORS 1", "  "], allergies: "x/y\nz", active: [] },
+    ],
+    (c) => checkDur(c.new, c.allergies, c.active, DUR_ROWS),
+  ),
+  rows: cases([null], () => DUR_ROWS),
 })

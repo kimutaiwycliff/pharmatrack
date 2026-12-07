@@ -1,0 +1,190 @@
+{
+  "checkDur": [
+    {
+      "input": {
+        "new": [
+          "Amoxicillin 500mg caps"
+        ],
+        "allergies": "Penicillin",
+        "active": []
+      },
+      "expected": [
+        {
+          "type": "allergy",
+          "severity": "severe",
+          "message": "Patient allergy \"penicillin\" — \"Amoxicillin\" may be contraindicated"
+        }
+      ]
+    },
+    {
+      "input": {
+        "new": [
+          "Augmentin 625"
+        ],
+        "allergies": "penicillin; sulfa",
+        "active": []
+      },
+      "expected": [
+        {
+          "type": "allergy",
+          "severity": "severe",
+          "message": "Patient allergy \"penicillin\" — \"Augmentin\" may be contraindicated"
+        }
+      ]
+    },
+    {
+      "input": {
+        "new": [
+          "Septrin"
+        ],
+        "allergies": "sulfa",
+        "active": []
+      },
+      "expected": [
+        {
+          "type": "allergy",
+          "severity": "severe",
+          "message": "Patient allergy \"sulfa\" — \"Septrin\" may be contraindicated"
+        }
+      ]
+    },
+    {
+      "input": {
+        "new": [
+          "Brufen 400mg"
+        ],
+        "allergies": "NSAIDs, dust",
+        "active": []
+      },
+      "expected": [
+        {
+          "type": "allergy",
+          "severity": "severe",
+          "message": "Patient allergy \"nsaids\" — \"Brufen\" may be contraindicated"
+        }
+      ]
+    },
+    {
+      "input": {
+        "new": [
+          "Warfarin 5mg"
+        ],
+        "allergies": null,
+        "active": [
+          "Aspirin 75mg"
+        ]
+      },
+      "expected": [
+        {
+          "type": "interaction",
+          "severity": "severe",
+          "message": "Warfarin + Aspirin: bleeding risk"
+        }
+      ]
+    },
+    {
+      "input": {
+        "new": [
+          "Ciprofloxacin 500"
+        ],
+        "allergies": "",
+        "active": [
+          "Ciprofloxacin 250mg"
+        ]
+      },
+      "expected": [
+        {
+          "type": "duplicate",
+          "severity": "moderate",
+          "message": "\"Ciprofloxacin\" duplicates an active prescription for this patient"
+        }
+      ]
+    },
+    {
+      "input": {
+        "new": [
+          "Paracetamol",
+          "Paracetamol 1g"
+        ],
+        "allergies": "none",
+        "active": []
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "new": [],
+        "allergies": "penicillin",
+        "active": [
+          "Warfarin"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "new": [
+          "Metformin"
+        ],
+        "allergies": "met",
+        "active": [
+          "Alcohol"
+        ]
+      },
+      "expected": [
+        {
+          "type": "allergy",
+          "severity": "severe",
+          "message": "Patient allergy \"met\" — \"Metformin\" may be contraindicated"
+        },
+        {
+          "type": "interaction",
+          "severity": "mild",
+          "message": "Metformin + Alcohol: lactic acidosis"
+        }
+      ]
+    },
+    {
+      "input": {
+        "new": [
+          "ORS 1",
+          "  "
+        ],
+        "allergies": "x/y\nz",
+        "active": []
+      },
+      "expected": []
+    }
+  ],
+  "rows": [
+    {
+      "input": null,
+      "expected": [
+        {
+          "drugA": "Warfarin",
+          "drugB": "Aspirin",
+          "severity": "severe",
+          "note": "bleeding risk"
+        },
+        {
+          "drugA": "aspirin",
+          "drugB": "warfarin",
+          "severity": "severe",
+          "note": "dup row"
+        },
+        {
+          "drugA": "Ciprofloxacin",
+          "drugB": "Antacid",
+          "severity": "moderate",
+          "note": null
+        },
+        {
+          "drugA": "Metformin",
+          "drugB": "Alcohol",
+          "severity": "mild",
+          "note": "lactic acidosis"
+        }
+      ]
+    }
+  ]
+}
