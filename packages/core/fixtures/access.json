@@ -1,0 +1,1247 @@
+{
+  "capabilities": [
+    {
+      "input": null,
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "products.delete_permanent",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "credit.write_off",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "settings.organization",
+        "billing.manage",
+        "orders.send",
+        "orders.collect"
+      ]
+    }
+  ],
+  "capabilityCatalog": [
+    {
+      "input": null,
+      "expected": {
+        "groups": [
+          "Sales & POS",
+          "Shifts",
+          "Products & catalogue",
+          "Inventory & purchasing",
+          "Customers & clinical",
+          "Reports & insights",
+          "Staff & administration",
+          "Cashier station"
+        ],
+        "capabilities": [
+          {
+            "key": "pos.sell",
+            "group": "Sales & POS",
+            "label": "Sell at the till",
+            "description": "Open the POS, ring up sales and take payment.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "pos.discount",
+            "group": "Sales & POS",
+            "label": "Give discounts",
+            "description": "Apply discounts at the till, up to each product's maximum discount.",
+            "requires": [
+              "pos.sell"
+            ],
+            "addon": null
+          },
+          {
+            "key": "pos.credit",
+            "group": "Sales & POS",
+            "label": "Sell on credit",
+            "description": "Let a customer take goods now and pay later, when the owner has turned credit sales on. Needs the customer's name and phone.",
+            "requires": [
+              "pos.sell"
+            ],
+            "addon": null
+          },
+          {
+            "key": "sales.view_all",
+            "group": "Sales & POS",
+            "label": "See everyone's sales",
+            "description": "View sales made by other staff. Without this, staff only see their own sales.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "shifts.view_all",
+            "group": "Shifts",
+            "label": "View shift history",
+            "description": "Open the Shifts page with every staff member's shifts, floats and variances.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "shifts.close_others",
+            "group": "Shifts",
+            "label": "Force-close other people's shifts",
+            "description": "End a shift someone else left open (e.g. they forgot to clock out).",
+            "requires": [
+              "shifts.view_all"
+            ],
+            "addon": null
+          },
+          {
+            "key": "products.view",
+            "group": "Products & catalogue",
+            "label": "Browse products & inventory",
+            "description": "Open the back-office Products and Inventory pages.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "products.create",
+            "group": "Products & catalogue",
+            "label": "Add products",
+            "description": "Create new products, pack sizes and categories, and upload product images.",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "products.edit",
+            "group": "Products & catalogue",
+            "label": "Edit & deactivate products",
+            "description": "Change product details and selling prices, or deactivate/reactivate a product.",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "products.delete",
+            "group": "Products & catalogue",
+            "label": "Delete unused products",
+            "description": "Delete a product that has never had stock or sales.",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "products.delete_permanent",
+            "group": "Products & catalogue",
+            "label": "Permanently delete products with history",
+            "description": "Erase a product along with its batches and stock adjustments. Past receipts keep the product name.",
+            "requires": [
+              "products.delete"
+            ],
+            "addon": null
+          },
+          {
+            "key": "cost.view",
+            "group": "Products & catalogue",
+            "label": "See & edit cost prices",
+            "description": "View cost prices, margins and profit, and change product/batch costs.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "categories.manage",
+            "group": "Products & catalogue",
+            "label": "Rename & delete categories",
+            "description": "Rename and delete categories (anyone who can add products can create new ones).",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "catalog.seed",
+            "group": "Products & catalogue",
+            "label": "Load the drug catalog",
+            "description": "Seed/unseed the Kenyan essential medicines catalog and review seeded items.",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "stock.receive",
+            "group": "Inventory & purchasing",
+            "label": "Receive stock",
+            "description": "Add new batches (batch number, expiry, quantity) and bulk-import stock.",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "stock.adjust",
+            "group": "Inventory & purchasing",
+            "label": "Adjust & write off stock",
+            "description": "Correct counts, record damage, expiry write-offs and losses.",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "stock.count",
+            "group": "Inventory & purchasing",
+            "label": "Do stock takes",
+            "description": "Count shelves in Stock take and post small differences. Bigger differences and controlled drugs wait for someone who can adjust stock.",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "suppliers.manage",
+            "group": "Inventory & purchasing",
+            "label": "Edit suppliers",
+            "description": "Edit supplier contact details (anyone who can receive stock can add a new supplier).",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "purchasing.manage",
+            "group": "Inventory & purchasing",
+            "label": "Create & send purchase orders",
+            "description": "Build restock orders, see the budget and send them to suppliers.",
+            "requires": [
+              "products.view"
+            ],
+            "addon": null
+          },
+          {
+            "key": "purchasing.receive",
+            "group": "Inventory & purchasing",
+            "label": "Receive purchase orders",
+            "description": "Check in deliveries against a purchase order and record their batches.",
+            "requires": [
+              "stock.receive"
+            ],
+            "addon": null
+          },
+          {
+            "key": "customers.manage",
+            "group": "Customers & clinical",
+            "label": "Edit customers",
+            "description": "Update customer details, allergies and reminder preferences.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "credit.manage",
+            "group": "Customers & clinical",
+            "label": "Manage debtors",
+            "description": "Open Debtors, see what customers owe and record their repayments.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "credit.write_off",
+            "group": "Customers & clinical",
+            "label": "Write off debts",
+            "description": "Clear some or all of a customer's balance that won't be paid.",
+            "requires": [
+              "credit.manage"
+            ],
+            "addon": null
+          },
+          {
+            "key": "appointments.manage",
+            "group": "Customers & clinical",
+            "label": "Book & manage appointments",
+            "description": "Open Appointments, book, reschedule and cancel.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "appointment_services.manage",
+            "group": "Customers & clinical",
+            "label": "Manage appointment services",
+            "description": "Edit the list of services and their recurrence intervals.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "prescriptions.manage",
+            "group": "Customers & clinical",
+            "label": "Manage prescriptions",
+            "description": "Open Prescriptions, record and update prescriptions (with interaction checks).",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "dashboard.view",
+            "group": "Reports & insights",
+            "label": "View dashboard",
+            "description": "See the dashboard KPIs, charts and alerts.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "reports.view",
+            "group": "Reports & insights",
+            "label": "View reports",
+            "description": "Open sales, inventory, financial and controlled-substance reports and export CSVs.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "devices.manage",
+            "group": "Staff & administration",
+            "label": "Manage selling devices",
+            "description": "Register phones/tablets for offline selling, revoke them, adjust their stock share, and resolve sync issues.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "sync.override",
+            "group": "Shifts",
+            "label": "Unlock a device after a missed sync",
+            "description": "Use your PIN to let a device keep selling until noon when it couldn't sync before midnight.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "branches.all",
+            "group": "Staff & administration",
+            "label": "Work across all branches",
+            "description": "Switch between branches and see every branch's data. Without this, staff are locked to their assigned branch.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "staff.manage",
+            "group": "Staff & administration",
+            "label": "Manage staff",
+            "description": "View staff, invite, change roles and branches, set PINs, suspend.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "branches.manage",
+            "group": "Staff & administration",
+            "label": "Edit branches",
+            "description": "Rename branches and change their details.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "settings.organization",
+            "group": "Staff & administration",
+            "label": "Organisation settings",
+            "description": "Edit the pharmacy's name, registration and contact details; add branches; M-Pesa setup.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "billing.manage",
+            "group": "Staff & administration",
+            "label": "Billing & subscription",
+            "description": "View and pay for the PharmaTrack subscription.",
+            "requires": [],
+            "addon": null
+          },
+          {
+            "key": "orders.send",
+            "group": "Cashier station",
+            "label": "Send orders to the cashier",
+            "description": "At an order desk, send the customer's order to the cashier to pay.",
+            "requires": [
+              "pos.sell"
+            ],
+            "addon": "cashier_station"
+          },
+          {
+            "key": "orders.collect",
+            "group": "Cashier station",
+            "label": "Run the cashier station",
+            "description": "Take payment for orders, hand the goods over, remove lines and cancel orders.",
+            "requires": [
+              "pos.sell"
+            ],
+            "addon": "cashier_station"
+          }
+        ]
+      }
+    }
+  ],
+  "resolvePermissions": [
+    {
+      "input": "owner",
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "products.delete_permanent",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "credit.write_off",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "settings.organization",
+        "billing.manage",
+        "orders.send",
+        "orders.collect"
+      ]
+    },
+    {
+      "input": "manager",
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "orders.send",
+        "orders.collect"
+      ]
+    },
+    {
+      "input": "pharmacist",
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "stock.receive",
+        "stock.count",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "appointments.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "orders.send"
+      ]
+    },
+    {
+      "input": "cashier",
+      "expected": [
+        "pos.sell",
+        "pos.discount",
+        "orders.send",
+        "orders.collect"
+      ]
+    },
+    {
+      "input": "unknown",
+      "expected": []
+    },
+    {
+      "input": "",
+      "expected": []
+    }
+  ],
+  "homeRouteFor": [
+    {
+      "input": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "products.delete_permanent",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "credit.write_off",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "settings.organization",
+        "billing.manage",
+        "orders.send",
+        "orders.collect"
+      ],
+      "expected": {
+        "home": "/dashboard",
+        "backOffice": true
+      }
+    },
+    {
+      "input": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "shifts.view_all",
+        "shifts.close_others",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "products.delete",
+        "cost.view",
+        "categories.manage",
+        "catalog.seed",
+        "stock.receive",
+        "stock.adjust",
+        "stock.count",
+        "suppliers.manage",
+        "purchasing.manage",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "appointments.manage",
+        "appointment_services.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "reports.view",
+        "devices.manage",
+        "sync.override",
+        "branches.all",
+        "staff.manage",
+        "branches.manage",
+        "orders.send",
+        "orders.collect"
+      ],
+      "expected": {
+        "home": "/dashboard",
+        "backOffice": true
+      }
+    },
+    {
+      "input": [
+        "pos.sell",
+        "pos.discount",
+        "pos.credit",
+        "sales.view_all",
+        "products.view",
+        "products.create",
+        "products.edit",
+        "stock.receive",
+        "stock.count",
+        "purchasing.receive",
+        "customers.manage",
+        "credit.manage",
+        "appointments.manage",
+        "prescriptions.manage",
+        "dashboard.view",
+        "orders.send"
+      ],
+      "expected": {
+        "home": "/dashboard",
+        "backOffice": true
+      }
+    },
+    {
+      "input": [
+        "pos.sell",
+        "pos.discount",
+        "orders.send",
+        "orders.collect"
+      ],
+      "expected": {
+        "home": "/pos",
+        "backOffice": false
+      }
+    },
+    {
+      "input": [],
+      "expected": {
+        "home": "/pos",
+        "backOffice": false
+      }
+    },
+    {
+      "input": [
+        "pos.sell"
+      ],
+      "expected": {
+        "home": "/pos",
+        "backOffice": false
+      }
+    },
+    {
+      "input": [
+        "sales.view_all"
+      ],
+      "expected": {
+        "home": "/sales",
+        "backOffice": true
+      }
+    },
+    {
+      "input": [
+        "products.view",
+        "pos.sell"
+      ],
+      "expected": {
+        "home": "/inventory",
+        "backOffice": true
+      }
+    }
+  ],
+  "hasFeature": [
+    {
+      "input": [
+        "starter",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "starter",
+        "mpesa_stk"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "prescriptions"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "multi_branch"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "central_reporting"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "etims"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "sha"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "starter",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "mpesa_stk"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "prescriptions"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "multi_branch"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "growth",
+        "central_reporting"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "growth",
+        "etims"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "growth",
+        "sha"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "growth",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "mpesa_stk"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "prescriptions"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "multi_branch"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "central_reporting"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "etims"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "sha"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "enterprise",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        null,
+        "mpesa_stk"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "prescriptions"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "multi_branch"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "central_reporting"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "etims"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "sha"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        null,
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "inventory"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "offline_pos"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "mpesa"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "dashboard"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "appointments"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "reminders"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "reports"
+      ],
+      "expected": true
+    },
+    {
+      "input": [
+        "gold",
+        "mpesa_stk"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "prescriptions"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "multi_branch"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "central_reporting"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "etims"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "sha"
+      ],
+      "expected": false
+    },
+    {
+      "input": [
+        "gold",
+        "pos"
+      ],
+      "expected": true
+    }
+  ],
+  "effectivePlanCode": [
+    {
+      "input": [
+        "trialing",
+        "starter"
+      ],
+      "expected": "growth"
+    },
+    {
+      "input": [
+        "active",
+        "enterprise"
+      ],
+      "expected": "enterprise"
+    },
+    {
+      "input": [
+        "active",
+        null
+      ],
+      "expected": "starter"
+    },
+    {
+      "input": [
+        "past_due",
+        "growth"
+      ],
+      "expected": "growth"
+    },
+    {
+      "input": [
+        null,
+        "gold"
+      ],
+      "expected": "starter"
+    },
+    {
+      "input": [
+        "trialing",
+        null
+      ],
+      "expected": "growth"
+    }
+  ]
+}

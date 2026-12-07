@@ -1,3 +1,4 @@
+import { UpgradeCard } from "../../src/features/upgrade/components/UpgradeCard"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ScrollView, StyleSheet, View, useWindowDimensions, type TextInput } from "react-native"
 import Animated from "react-native-reanimated"
@@ -462,6 +463,7 @@ export default function Pos() {
     <Screen style={styles.container} edges={["top", "left", "right"]}>
       {header}
       {OFFLINE_EDITION ? null : <SyncBanners />}
+      {OFFLINE_EDITION || gate ? null : <UpgradeCard />}
       {/* R3: gates can hold an input (DeviceGate's phone name) — scroll + lift them above the keyboard. */}
       {/* Gate ↔ till ↔ receipt swap with a quick cross-fade. (No layout
           transition here: it would also animate every keyboard open/close.) */}

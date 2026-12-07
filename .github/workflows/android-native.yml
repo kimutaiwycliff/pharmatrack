@@ -1,0 +1,177 @@
+# ADR-022 — the native Kotlin Android app (apps/android). On PRs and main:
+# the shared-rules fixtures are current, Kotlin matches them, the app builds.
+# Run by hand (Actions → android-native → Run workflow) it also publishes a
+# signed release to dl.pharmatrack.co.ke — see docs/android-cutover.md.
+# Publishing needs repository secrets ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD (the owner adds these) plus the existing R2_* ones.
+name: android-native
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "versionName, e.g. 2.0.0"
+        required: true
+      version_code:
+        description: "versionCode: 200 or more, higher than any release before (docs/android-cutover.md)"
+        required: true
+      channel:
+        description: "beta = early-update phones only; stable = every 2.0 phone"
+        type: choice
+        options: [beta, stable]
+        default: beta
+      min_version_code:
+        description: "Optional: phones below this versionCode must update"
+        required: false
+      notes:
+        description: "One line shown with the update"
+        required: false
+      landing:
+        description: "Also make this the APK on the website's download button (new installs)"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - "packages/core/src/**"
+      - "packages/core/fixtures/**"
+      - "packages/core/scripts/export-fixtures.ts"
+      - ".github/workflows/android-native.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/android/**"
+      - "packages/core/src/**"
+      - "packages/core/fixtures/**"
+      - "packages/core/scripts/export-fixtures.ts"
+
+concurrency:
+  group: android-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: native app · fixtures · tests · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Shared-rules fixtures are up to date
+        run: |
+          pnpm install --frozen-lockfile --filter @pharmatrack/core...
+          pnpm --filter @pharmatrack/core fixtures
+          git diff --exit-code packages/core/fixtures || { echo "::error::packages/core/fixtures is stale — run: pnpm --filter @pharmatrack/core fixtures"; exit 1; }
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # The runner image ships the Android SDK; add the platform this app compiles against.
+      - name: Android platform
+        run: |
+          SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37.2" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > apps/android/local.properties
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Kotlin core matches TypeScript, data layer tests
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :core:domain:test :core:data:testDebugUnitTest :app:testProdDebugUnitTest
+
+      - name: Build (beta, debug-signed)
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :app:assembleBetaRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pharmatrack-native-beta
+          path: apps/android/app/build/outputs/apk/beta/release/*.apk
+          retention-days: 7
+
+  publish:
+    name: signed release → dl.pharmatrack.co.ke
+    if: github.event_name == 'workflow_dispatch'
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: android-release
+    env:
+      VERSION: ${{ inputs.version }}
+      VERSION_CODE: ${{ inputs.version_code }}
+      R2_BUCKET: pharmatrack-releases
+      # The live app's signing certificate (ADR-022 Phase 0): anything else can't update phones.
+      EXPECTED_CERT_SHA256: dfa0c04a32e3d49b5af9e3fe843019654156180c6f1094e641fac2a6b13d0b8a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the inputs
+        run: |
+          [[ "$VERSION" =~ ^2\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must look like 2.0.0"; exit 1; }
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] && [ "$VERSION_CODE" -ge 200 ] && [ "$VERSION_CODE" -lt 900 ] || { echo "::error::version_code must be 200–899 (900+ is kept for a rollback build)"; exit 1; }
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Android platform
+        run: |
+          SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > apps/android/local.properties
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          [ -n "$KEYSTORE_B64" ] || { echo "::error::ANDROID_KEYSTORE_B64 secret is missing"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/keys"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keys/upload.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/keys/upload.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > "$RUNNER_TEMP/keys/keystore.properties"
+          echo "PT_KEYSTORE_PROPERTIES=$RUNNER_TEMP/keys/keystore.properties" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :app:assembleProdRelease -PptVersionCode="$VERSION_CODE" -PptVersionName="$VERSION"
+      - name: Signed with the live app's key?
+        run: |
+          APK=apps/android/app/build/outputs/apk/prod/release/app-prod-release.apk
+          CERT=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          [ "$CERT" = "$EXPECTED_CERT_SHA256" ] || { echo "::error::APK is signed with $CERT, not the live app's key — refusing to publish"; exit 1; }
+          echo "SHA256=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+      - name: Upload APK and manifest to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          CHANNEL: ${{ inputs.channel }}
+          MIN_CODE: ${{ inputs.min_version_code }}
+          NOTES: ${{ inputs.notes }}
+          LANDING: ${{ inputs.landing }}
+        run: |
+          KEY="android/native/v${VERSION}/pharmatrack.apk"
+          aws s3 cp "$APK" "s3://${R2_BUCKET}/${KEY}" --endpoint-url "$R2_ENDPOINT" --content-type application/vnd.android.package-archive
+          python3 - <<'PY'
+          import json, os
+          m = {"version": os.environ["VERSION"], "versionCode": int(os.environ["VERSION_CODE"]),
+               "apkKey": f"android/native/v{os.environ['VERSION']}/pharmatrack.apk", "sha256": os.environ["SHA256"]}
+          if os.environ.get("MIN_CODE"): m["minVersionCode"] = int(os.environ["MIN_CODE"])
+          if os.environ.get("NOTES"): m["notes"] = os.environ["NOTES"]
+          json.dump(m, open("manifest.json", "w"))
+          json.dump({"version": m["version"], "apkKey": m["apkKey"]}, open("landing.json", "w"))
+          PY
+          NAME=$([ "$CHANNEL" = stable ] && echo latest || echo beta)
+          aws s3 cp manifest.json "s3://${R2_BUCKET}/android/native/${NAME}.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache
+          # A stable release is also the newest beta, so beta phones never sit on an older one.
+          [ "$CHANNEL" = stable ] && aws s3 cp manifest.json "s3://${R2_BUCKET}/android/native/beta.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache
+          [ "$LANDING" = true ] && aws s3 cp landing.json "s3://${R2_BUCKET}/android/latest.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache
+          echo "Published $VERSION ($VERSION_CODE) to $NAME: https://dl.pharmatrack.co.ke/$KEY  sha256 $SHA256" >> "$GITHUB_STEP_SUMMARY"

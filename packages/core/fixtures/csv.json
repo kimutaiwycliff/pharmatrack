@@ -1,0 +1,76 @@
+{
+  "toCSV": [
+    {
+      "input": {
+        "headers": [
+          "Product",
+          "Quantity",
+          "Revenue (KES)"
+        ],
+        "rows": [
+          [
+            "Panadol 500mg",
+            12,
+            360
+          ],
+          [
+            "Amoxil, 250mg",
+            3,
+            450.5
+          ]
+        ]
+      },
+      "expected": "Product,Quantity,Revenue (KES)\nPanadol 500mg,12,360\n\"Amoxil, 250mg\",3,450.5"
+    },
+    {
+      "input": {
+        "headers": [
+          "Note"
+        ],
+        "rows": [
+          [
+            "He said \"two\""
+          ],
+          [
+            "line one\nline two"
+          ],
+          [
+            ""
+          ],
+          [
+            "-5"
+          ],
+          [
+            "=SUM(A1)"
+          ]
+        ]
+      },
+      "expected": "Note\n\"He said \"\"two\"\"\"\n\"line one\nline two\"\n\n-5\n=SUM(A1)"
+    },
+    {
+      "input": {
+        "headers": [
+          "A",
+          "B"
+        ],
+        "rows": []
+      },
+      "expected": "A,B"
+    },
+    {
+      "input": {
+        "headers": [
+          "Comma,head",
+          "Quote\"head"
+        ],
+        "rows": [
+          [
+            0,
+            -1.25
+          ]
+        ]
+      },
+      "expected": "\"Comma,head\",\"Quote\"\"head\"\n0,-1.25"
+    }
+  ]
+}

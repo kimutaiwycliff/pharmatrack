@@ -1,0 +1,262 @@
+{
+  "toCents": [
+    {
+      "input": "0",
+      "expected": 0
+    },
+    {
+      "input": "1",
+      "expected": 100
+    },
+    {
+      "input": "3.5",
+      "expected": 350
+    },
+    {
+      "input": "3.50",
+      "expected": 350
+    },
+    {
+      "input": "3.505",
+      "expected": 351
+    },
+    {
+      "input": "3.504",
+      "expected": 350
+    },
+    {
+      "input": "3.999",
+      "expected": 400
+    },
+    {
+      "input": "0.01",
+      "expected": 1
+    },
+    {
+      "input": "0.005",
+      "expected": 1
+    },
+    {
+      "input": "0.004",
+      "expected": 0
+    },
+    {
+      "input": "-3.50",
+      "expected": -350
+    },
+    {
+      "input": "-0.015",
+      "expected": -2
+    },
+    {
+      "input": "123456.78",
+      "expected": 12345678
+    },
+    {
+      "input": "999999999.99",
+      "expected": 99999999999
+    },
+    {
+      "input": " 12.30 ",
+      "expected": 1230
+    },
+    {
+      "input": "12.",
+      "error": true
+    },
+    {
+      "input": ".5",
+      "error": true
+    },
+    {
+      "input": "abc",
+      "error": true
+    },
+    {
+      "input": "1e3",
+      "error": true
+    },
+    {
+      "input": "",
+      "error": true
+    },
+    {
+      "input": "1,000",
+      "error": true
+    },
+    {
+      "input": "00012.10",
+      "expected": 1210
+    }
+  ],
+  "fromCents": [
+    {
+      "input": 0,
+      "expected": "0.00"
+    },
+    {
+      "input": 1,
+      "expected": "0.01"
+    },
+    {
+      "input": 9,
+      "expected": "0.09"
+    },
+    {
+      "input": 10,
+      "expected": "0.10"
+    },
+    {
+      "input": 99,
+      "expected": "0.99"
+    },
+    {
+      "input": 100,
+      "expected": "1.00"
+    },
+    {
+      "input": 350,
+      "expected": "3.50"
+    },
+    {
+      "input": 12345600,
+      "expected": "123456.00"
+    },
+    {
+      "input": -1,
+      "expected": "-0.01"
+    },
+    {
+      "input": -350,
+      "expected": "-3.50"
+    },
+    {
+      "input": -12345600,
+      "expected": "-123456.00"
+    },
+    {
+      "input": 100000000000,
+      "expected": "1000000000.00"
+    }
+  ],
+  "formatKES": [
+    {
+      "input": 0,
+      "expected": "KES 0.00"
+    },
+    {
+      "input": 5,
+      "expected": "KES 0.05"
+    },
+    {
+      "input": 350,
+      "expected": "KES 3.50"
+    },
+    {
+      "input": 100000,
+      "expected": "KES 1,000.00"
+    },
+    {
+      "input": 12345600,
+      "expected": "KES 123,456.00"
+    },
+    {
+      "input": 99999999999,
+      "expected": "KES 999,999,999.99"
+    },
+    {
+      "input": -350,
+      "expected": "-KES 3.50"
+    },
+    {
+      "input": -100000,
+      "expected": "-KES 1,000.00"
+    }
+  ],
+  "applyDiscount": [
+    {
+      "input": [
+        1000,
+        0
+      ],
+      "expected": 1000
+    },
+    {
+      "input": [
+        1000,
+        100
+      ],
+      "expected": 0
+    },
+    {
+      "input": [
+        1000,
+        10
+      ],
+      "expected": 900
+    },
+    {
+      "input": [
+        999,
+        10
+      ],
+      "expected": 899
+    },
+    {
+      "input": [
+        995,
+        5
+      ],
+      "expected": 945
+    },
+    {
+      "input": [
+        1,
+        50
+      ],
+      "expected": 0
+    },
+    {
+      "input": [
+        3,
+        50
+      ],
+      "expected": 1
+    },
+    {
+      "input": [
+        5,
+        50
+      ],
+      "expected": 2
+    },
+    {
+      "input": [
+        12345,
+        12.5
+      ],
+      "expected": 10802
+    },
+    {
+      "input": [
+        1000,
+        101
+      ],
+      "error": true
+    },
+    {
+      "input": [
+        1000,
+        -1
+      ],
+      "error": true
+    },
+    {
+      "input": [
+        -1000,
+        10
+      ],
+      "expected": -900
+    }
+  ]
+}

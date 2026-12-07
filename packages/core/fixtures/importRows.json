@@ -1,0 +1,800 @@
+{
+  "guessField": [
+    {
+      "input": "Name",
+      "expected": "name"
+    },
+    {
+      "input": "Product Name",
+      "expected": "name"
+    },
+    {
+      "input": "ITEM DESCRIPTION",
+      "expected": "name"
+    },
+    {
+      "input": "Generic",
+      "expected": "generic_name"
+    },
+    {
+      "input": "Brand Name",
+      "expected": "brand_name"
+    },
+    {
+      "input": "Mfr",
+      "expected": "manufacturer"
+    },
+    {
+      "input": "Barcode",
+      "expected": "gtin"
+    },
+    {
+      "input": "EAN",
+      "expected": "gtin"
+    },
+    {
+      "input": "Item Code",
+      "expected": "barcode_raw"
+    },
+    {
+      "input": "Strength",
+      "expected": "strength"
+    },
+    {
+      "input": "Form",
+      "expected": "dosage_form"
+    },
+    {
+      "input": "UoM",
+      "expected": "base_unit"
+    },
+    {
+      "input": "Department",
+      "expected": "category"
+    },
+    {
+      "input": "Sub Category",
+      "expected": "subcategory"
+    },
+    {
+      "input": "Pack",
+      "expected": "pack_label"
+    },
+    {
+      "input": "Pack Size",
+      "expected": "units_per_pack"
+    },
+    {
+      "input": "Units per pack",
+      "expected": "units_per_pack"
+    },
+    {
+      "input": "Cost",
+      "expected": "cost_price"
+    },
+    {
+      "input": "Buying Price (KES)",
+      "expected": "cost_price"
+    },
+    {
+      "input": "Pack cost",
+      "expected": "pack_cost_price"
+    },
+    {
+      "input": "Selling price",
+      "expected": "selling_price"
+    },
+    {
+      "input": "Retail Price",
+      "expected": "selling_price"
+    },
+    {
+      "input": "Price per box",
+      "expected": "pack_selling_price"
+    },
+    {
+      "input": "Selling price per pack",
+      "expected": "pack_selling_price"
+    },
+    {
+      "input": "Reorder",
+      "expected": "reorder_level"
+    },
+    {
+      "input": "Min stock",
+      "expected": "reorder_level"
+    },
+    {
+      "input": "Supplier",
+      "expected": "supplier"
+    },
+    {
+      "input": "Vendor name",
+      "expected": "supplier"
+    },
+    {
+      "input": "Controlled?",
+      "expected": "is_controlled"
+    },
+    {
+      "input": "POM",
+      "expected": "requires_prescription"
+    },
+    {
+      "input": "Rx only",
+      "expected": "requires_prescription"
+    },
+    {
+      "input": "Qty",
+      "expected": "opening_qty"
+    },
+    {
+      "input": "Stock on hand",
+      "expected": "opening_qty"
+    },
+    {
+      "input": "Batch No.",
+      "expected": "batch_number"
+    },
+    {
+      "input": "Lot",
+      "expected": "batch_number"
+    },
+    {
+      "input": "Expiry",
+      "expected": "expiry_date"
+    },
+    {
+      "input": "Exp. Date",
+      "expected": "expiry_date"
+    },
+    {
+      "input": "Best before",
+      "expected": "expiry_date"
+    },
+    {
+      "input": "Notes",
+      "expected": ""
+    },
+    {
+      "input": "PPB Reg No",
+      "expected": ""
+    },
+    {
+      "input": "",
+      "expected": ""
+    },
+    {
+      "input": "   ",
+      "expected": ""
+    },
+    {
+      "input": "Something else",
+      "expected": ""
+    },
+    {
+      "input": "Strip price",
+      "expected": "pack_selling_price"
+    },
+    {
+      "input": "carton cost price",
+      "expected": "pack_cost_price"
+    }
+  ],
+  "autoMapping": [
+    {
+      "input": [
+        "Name",
+        "Product Name",
+        "ITEM DESCRIPTION",
+        "Generic",
+        "Brand Name",
+        "Mfr",
+        "Barcode",
+        "EAN",
+        "Item Code",
+        "Strength",
+        "Form",
+        "UoM"
+      ],
+      "expected": {
+        "name": "Name",
+        "generic_name": "Generic",
+        "brand_name": "Brand Name",
+        "manufacturer": "Mfr",
+        "gtin": "Barcode",
+        "barcode_raw": "Item Code",
+        "strength": "Strength",
+        "dosage_form": "Form",
+        "base_unit": "UoM"
+      }
+    },
+    {
+      "input": [
+        "Generic name",
+        "Price",
+        "Qty"
+      ],
+      "expected": {
+        "selling_price": "Price",
+        "opening_qty": "Qty",
+        "name": "Generic name"
+      }
+    },
+    {
+      "input": [
+        "Drug",
+        "Generic",
+        "SP"
+      ],
+      "expected": {
+        "name": "Drug",
+        "generic_name": "Generic",
+        "selling_price": "SP"
+      }
+    },
+    {
+      "input": [],
+      "expected": {}
+    },
+    {
+      "input": [
+        "Item",
+        "Generic",
+        "Pack size",
+        "Price per box",
+        "Cost price per pack",
+        "Qty",
+        "Expiry",
+        "Batch",
+        "Controlled?"
+      ],
+      "expected": {
+        "name": "Item",
+        "generic_name": "Generic",
+        "units_per_pack": "Pack size",
+        "pack_selling_price": "Price per box",
+        "pack_cost_price": "Cost price per pack",
+        "opening_qty": "Qty",
+        "expiry_date": "Expiry",
+        "batch_number": "Batch",
+        "is_controlled": "Controlled?"
+      }
+    }
+  ],
+  "cleanNumber": [
+    {
+      "input": 12,
+      "expected": "12"
+    },
+    {
+      "input": 12.5,
+      "expected": "12.5"
+    },
+    {
+      "input": "1,200.50",
+      "expected": "1200.5"
+    },
+    {
+      "input": "KES 1,200",
+      "expected": "1200"
+    },
+    {
+      "input": "Ksh. 45/=",
+      "expected": "45"
+    },
+    {
+      "input": "KSHS 3",
+      "expected": "3"
+    },
+    {
+      "input": " 7 ",
+      "expected": "7"
+    },
+    {
+      "input": "abc",
+      "expected": ""
+    },
+    {
+      "input": "",
+      "expected": ""
+    },
+    {
+      "input": null,
+      "expected": ""
+    },
+    {
+      "input": "-3.5",
+      "expected": "-3.5"
+    },
+    {
+      "input": "1e3",
+      "expected": "1"
+    },
+    {
+      "input": "12.50 per tab",
+      "expected": "12.5"
+    },
+    {
+      "input": "007",
+      "expected": "7"
+    },
+    {
+      "input": 0,
+      "expected": "0"
+    },
+    {
+      "input": "0.10",
+      "expected": "0.1"
+    }
+  ],
+  "cleanDate": [
+    {
+      "input": "2027-03-31",
+      "expected": "2027-03-31"
+    },
+    {
+      "input": "2027/3/1",
+      "expected": "2027-03-01"
+    },
+    {
+      "input": "31/03/2027",
+      "expected": "2027-03-31"
+    },
+    {
+      "input": "1/4/27",
+      "expected": "2027-04-01"
+    },
+    {
+      "input": "03/2027",
+      "expected": "2027-03-31"
+    },
+    {
+      "input": "2027-03",
+      "expected": "2027-03-31"
+    },
+    {
+      "input": "3-27",
+      "expected": "2027-03-31"
+    },
+    {
+      "input": "Mar-27",
+      "expected": "2027-03-31"
+    },
+    {
+      "input": "MAR 2027",
+      "expected": "2027-03-31"
+    },
+    {
+      "input": "15 Mar 2027",
+      "expected": "2027-03-15"
+    },
+    {
+      "input": "March 2027",
+      "expected": "2027-03-31"
+    },
+    {
+      "input": "15-mar-27",
+      "expected": "2027-03-15"
+    },
+    {
+      "input": "Feb 2028",
+      "expected": "2028-02-29"
+    },
+    {
+      "input": "2/2028",
+      "expected": "2028-02-29"
+    },
+    {
+      "input": 46000,
+      "expected": "2025-12-09"
+    },
+    {
+      "input": 45000.6,
+      "expected": "2023-03-16"
+    },
+    {
+      "input": "46000",
+      "expected": "2025-12-09"
+    },
+    {
+      "input": 12,
+      "expected": null
+    },
+    {
+      "input": "31/02/2027",
+      "expected": null
+    },
+    {
+      "input": "13/2027",
+      "expected": null
+    },
+    {
+      "input": "1999-01-01",
+      "expected": null
+    },
+    {
+      "input": "",
+      "expected": null
+    },
+    {
+      "input": null,
+      "expected": null
+    },
+    {
+      "input": "next year",
+      "expected": null
+    },
+    {
+      "input": "Sept 2027",
+      "expected": "2027-09-30"
+    }
+  ],
+  "toImportRows": [
+    {
+      "input": {
+        "headers": [
+          "Item",
+          "Generic",
+          "Pack size",
+          "Price per box",
+          "Cost price per pack",
+          "Qty",
+          "Expiry",
+          "Batch",
+          "Controlled?"
+        ],
+        "rows": [
+          [
+            "Panadol 500mg",
+            "Paracetamol",
+            10,
+            "KES 50",
+            "30",
+            20,
+            "Mar-27",
+            "B1",
+            "no"
+          ],
+          [
+            "Amoxil",
+            "",
+            1,
+            120,
+            "",
+            0,
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Brufen",
+            "Ibuprofen",
+            "",
+            "",
+            5,
+            "3",
+            "garbage",
+            "B2",
+            "yes"
+          ],
+          [
+            "No price",
+            "",
+            12,
+            "",
+            "",
+            5,
+            "",
+            "",
+            ""
+          ],
+          [
+            "Pack+unit",
+            "",
+            10,
+            100,
+            60,
+            1,
+            "2027-01-15",
+            "B3",
+            ""
+          ]
+        ],
+        "hasBranch": true
+      },
+      "expected": [
+        {
+          "data": {
+            "name": "Panadol 500mg",
+            "generic_name": "Paracetamol",
+            "units_per_pack": "10",
+            "opening_qty": "20",
+            "expiry_date": "2027-03-31",
+            "batch_number": "B1",
+            "is_controlled": "no",
+            "selling_price": "5",
+            "cost_price": "3"
+          },
+          "problems": [],
+          "warnings": []
+        },
+        {
+          "data": {
+            "name": "Amoxil",
+            "units_per_pack": "1",
+            "opening_qty": "0",
+            "selling_price": "120"
+          },
+          "problems": [],
+          "warnings": []
+        },
+        {
+          "data": {
+            "name": "Brufen",
+            "generic_name": "Ibuprofen",
+            "opening_qty": "3",
+            "batch_number": "B2",
+            "is_controlled": "yes",
+            "cost_price": "5"
+          },
+          "problems": [
+            "can't read expiry \"garbage\"",
+            "no selling price"
+          ],
+          "warnings": [
+            "stock skipped — no expiry date"
+          ]
+        },
+        {
+          "data": {
+            "name": "No price",
+            "units_per_pack": "12",
+            "opening_qty": "5"
+          },
+          "problems": [
+            "no selling price"
+          ],
+          "warnings": [
+            "stock skipped — no expiry date"
+          ]
+        },
+        {
+          "data": {
+            "name": "Pack+unit",
+            "units_per_pack": "10",
+            "opening_qty": "1",
+            "expiry_date": "2027-01-15",
+            "batch_number": "B3",
+            "selling_price": "10",
+            "cost_price": "6"
+          },
+          "problems": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "input": {
+        "headers": [
+          "Item",
+          "Generic",
+          "Pack size",
+          "Price per box",
+          "Cost price per pack",
+          "Qty",
+          "Expiry",
+          "Batch",
+          "Controlled?"
+        ],
+        "rows": [
+          [
+            "Panadol 500mg",
+            "Paracetamol",
+            10,
+            "KES 50",
+            "30",
+            20,
+            "Mar-27",
+            "B1",
+            "no"
+          ],
+          [
+            "Amoxil",
+            "",
+            1,
+            120,
+            "",
+            0,
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Brufen",
+            "Ibuprofen",
+            "",
+            "",
+            5,
+            "3",
+            "garbage",
+            "B2",
+            "yes"
+          ],
+          [
+            "No price",
+            "",
+            12,
+            "",
+            "",
+            5,
+            "",
+            "",
+            ""
+          ],
+          [
+            "Pack+unit",
+            "",
+            10,
+            100,
+            60,
+            1,
+            "2027-01-15",
+            "B3",
+            ""
+          ]
+        ],
+        "hasBranch": false
+      },
+      "expected": [
+        {
+          "data": {
+            "name": "Panadol 500mg",
+            "generic_name": "Paracetamol",
+            "units_per_pack": "10",
+            "opening_qty": "20",
+            "expiry_date": "2027-03-31",
+            "batch_number": "B1",
+            "is_controlled": "no",
+            "selling_price": "5",
+            "cost_price": "3"
+          },
+          "problems": [],
+          "warnings": [
+            "stock skipped — no branch selected"
+          ]
+        },
+        {
+          "data": {
+            "name": "Amoxil",
+            "units_per_pack": "1",
+            "opening_qty": "0",
+            "selling_price": "120"
+          },
+          "problems": [],
+          "warnings": []
+        },
+        {
+          "data": {
+            "name": "Brufen",
+            "generic_name": "Ibuprofen",
+            "opening_qty": "3",
+            "batch_number": "B2",
+            "is_controlled": "yes",
+            "cost_price": "5"
+          },
+          "problems": [
+            "can't read expiry \"garbage\"",
+            "no selling price"
+          ],
+          "warnings": [
+            "stock skipped — no branch selected"
+          ]
+        },
+        {
+          "data": {
+            "name": "No price",
+            "units_per_pack": "12",
+            "opening_qty": "5"
+          },
+          "problems": [
+            "no selling price"
+          ],
+          "warnings": [
+            "stock skipped — no branch selected"
+          ]
+        },
+        {
+          "data": {
+            "name": "Pack+unit",
+            "units_per_pack": "10",
+            "opening_qty": "1",
+            "expiry_date": "2027-01-15",
+            "batch_number": "B3",
+            "selling_price": "10",
+            "cost_price": "6"
+          },
+          "problems": [],
+          "warnings": [
+            "stock skipped — no branch selected"
+          ]
+        }
+      ]
+    },
+    {
+      "input": {
+        "headers": [
+          "Name",
+          "Selling price",
+          "Selling price per pack",
+          "Units per pack",
+          "Cost price"
+        ],
+        "rows": [
+          [
+            "A",
+            10,
+            90,
+            10,
+            15
+          ],
+          [
+            "B",
+            5,
+            40,
+            1,
+            1
+          ]
+        ],
+        "hasBranch": true
+      },
+      "expected": [
+        {
+          "data": {
+            "name": "A",
+            "selling_price": "10",
+            "pack_selling_price": "90",
+            "units_per_pack": "10",
+            "cost_price": "15"
+          },
+          "problems": [],
+          "warnings": [
+            "cost is not below the selling price"
+          ]
+        },
+        {
+          "data": {
+            "name": "B",
+            "selling_price": "5",
+            "units_per_pack": "1",
+            "cost_price": "1"
+          },
+          "problems": [],
+          "warnings": []
+        }
+      ]
+    }
+  ]
+}

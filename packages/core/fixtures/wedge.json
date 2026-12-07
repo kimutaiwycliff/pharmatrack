@@ -1,0 +1,81 @@
+{
+  "scanFromSearchBox": [
+    {
+      "input": [
+        "6001234567890",
+        "6001234567890"
+      ],
+      "expected": "6001234567890"
+    },
+    {
+      "input": [
+        "augmentin",
+        "augmentin"
+      ],
+      "expected": null
+    },
+    {
+      "input": [
+        "",
+        "6001234567890"
+      ],
+      "expected": "6001234567890"
+    },
+    {
+      "input": [
+        "",
+        "(01)06001234567890"
+      ],
+      "expected": "(01)06001234567890"
+    },
+    {
+      "input": [
+        "0106123456789012\u001d10LOT",
+        "0106123456789012\u001d10LOT"
+      ],
+      "expected": "0106123456789012\u001d10LOT"
+    },
+    {
+      "input": [
+        "12 34567",
+        "12 34567"
+      ],
+      "expected": null
+    },
+    {
+      "input": [
+        "",
+        "PT12345678"
+      ],
+      "expected": "PT12345678"
+    },
+    {
+      "input": [
+        "",
+        "pt12345678"
+      ],
+      "expected": null
+    },
+    {
+      "input": [
+        "abcdef",
+        "abcdef"
+      ],
+      "expected": null
+    },
+    {
+      "input": [
+        "",
+        "1234567"
+      ],
+      "expected": null
+    },
+    {
+      "input": [
+        "123456",
+        "x 123456"
+      ],
+      "expected": "123456"
+    }
+  ]
+}

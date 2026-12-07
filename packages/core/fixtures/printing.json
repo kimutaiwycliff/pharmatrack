@@ -1,0 +1,4549 @@
+{
+  "toPrinterText": [
+    {
+      "input": "2 × Strip – Café ’s • 5°",
+      "expected": "2 x Strip - Cafe 's * 5o"
+    },
+    {
+      "input": "药",
+      "expected": "?"
+    },
+    {
+      "input": "½ tab",
+      "expected": "1/2 tab"
+    },
+    {
+      "input": "€5 £3 © ® ™",
+      "expected": "EUR5 GBP3 (c) (R) TM"
+    },
+    {
+      "input": "a b",
+      "expected": "a b"
+    },
+    {
+      "input": "a b",
+      "expected": "a b"
+    },
+    {
+      "input": "ﬁne",
+      "expected": "fine"
+    },
+    {
+      "input": "x²",
+      "expected": "x2"
+    },
+    {
+      "input": "💊 pills",
+      "expected": "? pills"
+    },
+    {
+      "input": "a\tb",
+      "expected": "a?b"
+    },
+    {
+      "input": "a\nb",
+      "expected": "a\nb"
+    },
+    {
+      "input": "Ñandú",
+      "expected": "Nandu"
+    },
+    {
+      "input": "…",
+      "expected": "..."
+    },
+    {
+      "input": "µg",
+      "expected": "ug"
+    }
+  ],
+  "wrapText": [
+    {
+      "input": [
+        "Supercalifragilistic",
+        8
+      ],
+      "expected": [
+        "Supercal",
+        "ifragili",
+        "stic"
+      ]
+    },
+    {
+      "input": [
+        "a b c",
+        1
+      ],
+      "expected": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "input": [
+        "",
+        5
+      ],
+      "expected": [
+        ""
+      ]
+    },
+    {
+      "input": [
+        "  spaced   words ",
+        10
+      ],
+      "expected": [
+        "spaced",
+        "words"
+      ]
+    },
+    {
+      "input": [
+        "abcdefgh",
+        4
+      ],
+      "expected": [
+        "abcd",
+        "efgh"
+      ]
+    },
+    {
+      "input": [
+        "line\nbreak",
+        20
+      ],
+      "expected": [
+        "line break"
+      ]
+    },
+    {
+      "input": [
+        "Paracetamol 500mg Tablets BP",
+        32
+      ],
+      "expected": [
+        "Paracetamol 500mg Tablets BP"
+      ]
+    }
+  ],
+  "pairLine": [
+    {
+      "input": [
+        "Receipt",
+        "R-1",
+        32
+      ],
+      "expected": "Receipt                      R-1"
+    },
+    {
+      "input": [
+        "A very long label that will not fit at all",
+        "KES 1,000.00",
+        32
+      ],
+      "expected": "A very long label . KES 1,000.00"
+    },
+    {
+      "input": [
+        "x",
+        "a right side longer than the width!",
+        20
+      ],
+      "expected": "a right side longer "
+    },
+    {
+      "input": [
+        "abc",
+        "def",
+        7
+      ],
+      "expected": "abc def"
+    },
+    {
+      "input": [
+        "",
+        "KES 5.00",
+        16
+      ],
+      "expected": "        KES 5.00"
+    },
+    {
+      "input": [
+        "Café ½",
+        "KES 1.00",
+        16
+      ],
+      "expected": "Cafe 1. KES 1.00"
+    }
+  ],
+  "ops": [
+    {
+      "input": "init",
+      "expected": "1b401b7400"
+    },
+    {
+      "input": "size09",
+      "expected": "1d2107"
+    },
+    {
+      "input": "size22",
+      "expected": "1d2111"
+    },
+    {
+      "input": "size1614",
+      "expected": "1d2110"
+    },
+    {
+      "input": "feedNeg",
+      "expected": "1b6400"
+    },
+    {
+      "input": "feed300",
+      "expected": "1b64ff"
+    },
+    {
+      "input": "alignL",
+      "expected": "1b6100"
+    },
+    {
+      "input": "alignC",
+      "expected": "1b6101"
+    },
+    {
+      "input": "alignR",
+      "expected": "1b6102"
+    },
+    {
+      "input": "bold",
+      "expected": "1b45011b4500"
+    },
+    {
+      "input": "raster",
+      "expected": "1d76300002003000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f1d7630000200020060616263"
+    },
+    {
+      "input": "rasterShort",
+      "expected": "1d76300002000300010203000000"
+    },
+    {
+      "input": "drawer",
+      "expected": "1b700019fa"
+    },
+    {
+      "input": "cut",
+      "expected": "1d564203"
+    },
+    {
+      "input": "status1",
+      "expected": "100401"
+    },
+    {
+      "input": "status4",
+      "expected": "100404"
+    }
+  ],
+  "receiptRows": [
+    {
+      "input": [
+        "SAMPLE",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "SAMPLE",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets                           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules                         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount                            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal                              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount                              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL         KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)                           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "FULL",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Westlands",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Mpaka Rd, Nairobi",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Tel: 0712 345 678",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "shop@example.co.ke",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Licence No: PPB/123",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "KRA PIN: P051234567X",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Open 24 hours",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Ask for our loyalty card",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Customer                 Mary W.",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "M-Pesa ref            SGH7K2L9QX",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Asante!",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Keep in a cool, dry place",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "FULL",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Westlands",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Mpaka Rd, Nairobi",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Tel: 0712 345 678",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "shop@example.co.ke",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Licence No: PPB/123",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "KRA PIN: P051234567X",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Open 24 hours",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Ask for our loyalty card",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Customer                                 Mary W.",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets                           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules                         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount                            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal                              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount                              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL         KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)                           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "M-Pesa ref                            SGH7K2L9QX",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Asante!",
+          "align": "center",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Keep in a cool, dry place",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "QTY_FIX",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Augmentin 625mg Tablets",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  3 x Strip of 10 @ 4115.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "                   KES 12,345.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL              KES 12,345.00",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "Paid (Cash)        KES 12,345.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "QTY_FIX",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Augmentin 625mg Tablets",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  3 x Strip of 10 @ 4115.00        KES 12,345.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL      KES 12,345.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)                        KES 12,345.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "BIG",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Augmentin 625mg Tablets",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  3 x Strip of 10 @ 4115.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "                   KES 12,345.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL           KES 1,234,567.89",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "Paid (Card)     KES 1,234,567.89",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "BIG",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Augmentin 625mg Tablets",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  3 x Strip of 10 @ 4115.00        KES 12,345.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL   KES 1,234,567.89",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Card)                     KES 1,234,567.89",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "CREDIT",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "ON CREDIT - TO PAY    KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "Customer phone     +254712345678",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "CREDIT",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets                           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules                         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount                            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal                              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount                              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL         KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "ON CREDIT - TO PAY                    KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "Customer phone                     +254712345678",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "NO_FOOTER",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "NO_FOOTER",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets                           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules                         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount                            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal                              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount                              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL         KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)                           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "LEGACY_FOOTER",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Karibu tena",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "LEGACY_FOOTER",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets                           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules                         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount                            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal                              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount                              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL         KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)                           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Karibu tena",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "LOGO",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "LOGO",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets                           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules                         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount                            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal                              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount                              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL         KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)                           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "WIDE_LOGO",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "WIDE_LOGO",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "YOUR PHARMACY",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Paracetamol 500mg",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  20 tablets                           KES 40.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Amoxicillin 500mg Capsules",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  21 capsules                         KES 210.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "  Discount                            -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal                              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount                              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL         KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)                           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "UNICODE",
+        "58mm"
+      ],
+      "expected": [
+        {
+          "text": "CAFE AFYA -",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "NANDU",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Vitamin D 1000 IU * 30 caps 1/2",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  2 x Bottle          KES 999.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "--------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    },
+    {
+      "input": [
+        "UNICODE",
+        "80mm"
+      ],
+      "expected": [
+        {
+          "text": "CAFE AFYA - NANDU",
+          "align": "center",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Receipt                                 R-000123",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Date                            15/10/2026 14:05",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Served by                                   Jane",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Vitamin D 1000 IU * 30 caps 1/2",
+          "align": "left",
+          "bold": true,
+          "big": false
+        },
+        {
+          "text": "  2 x Bottle                          KES 999.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Subtotal                              KES 250.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Discount                              -KES 10.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "TOTAL         KES 240.00",
+          "align": "left",
+          "bold": true,
+          "big": true
+        },
+        {
+          "text": "Paid (Cash)                           KES 500.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Change                                KES 260.00",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "------------------------------------------------",
+          "align": "left",
+          "bold": false,
+          "big": false
+        },
+        {
+          "text": "Thank you - get well soon",
+          "align": "center",
+          "bold": false,
+          "big": false
+        }
+      ]
+    }
+  ],
+  "receiptPreview": [
+    {
+      "input": [
+        "SAMPLE",
+        "58mm"
+      ],
+      "expected": [
+        " YOUR PHARMACY",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "--------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules         KES 210.00",
+        "  Discount            -KES 10.00",
+        "--------------------------------",
+        "Subtotal              KES 250.00",
+        "Discount              -KES 10.00",
+        "TOTAL KES 240.00",
+        "Paid (Cash)           KES 500.00",
+        "Change                KES 260.00",
+        "--------------------------------",
+        "   Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "SAMPLE",
+        "80mm"
+      ],
+      "expected": [
+        "     YOUR PHARMACY",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets                           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules                         KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "------------------------------------------------",
+        "           Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "FULL",
+        "58mm"
+      ],
+      "expected": [
+        " YOUR PHARMACY",
+        "           Westlands",
+        "       Mpaka Rd, Nairobi",
+        "       Tel: 0712 345 678",
+        "       shop@example.co.ke",
+        "      Licence No: PPB/123",
+        "      KRA PIN: P051234567X",
+        "         Open 24 hours",
+        "    Ask for our loyalty card",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "Customer                 Mary W.",
+        "--------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules         KES 210.00",
+        "  Discount            -KES 10.00",
+        "--------------------------------",
+        "Subtotal              KES 250.00",
+        "Discount              -KES 10.00",
+        "TOTAL KES 240.00",
+        "Paid (Cash)           KES 500.00",
+        "Change                KES 260.00",
+        "M-Pesa ref            SGH7K2L9QX",
+        "--------------------------------",
+        "            Asante!",
+        "   Keep in a cool, dry place"
+      ]
+    },
+    {
+      "input": [
+        "FULL",
+        "80mm"
+      ],
+      "expected": [
+        "     YOUR PHARMACY",
+        "                   Westlands",
+        "               Mpaka Rd, Nairobi",
+        "               Tel: 0712 345 678",
+        "               shop@example.co.ke",
+        "              Licence No: PPB/123",
+        "              KRA PIN: P051234567X",
+        "                 Open 24 hours",
+        "            Ask for our loyalty card",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "Customer                                 Mary W.",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets                           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules                         KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "M-Pesa ref                            SGH7K2L9QX",
+        "------------------------------------------------",
+        "                    Asante!",
+        "           Keep in a cool, dry place"
+      ]
+    },
+    {
+      "input": [
+        "QTY_FIX",
+        "58mm"
+      ],
+      "expected": [
+        " YOUR PHARMACY",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "--------------------------------",
+        "Augmentin 625mg Tablets",
+        "  3 x Strip of 10 @ 4115.00",
+        "                   KES 12,345.00",
+        "--------------------------------",
+        "TOTAL              KES 12,345.00",
+        "Paid (Cash)        KES 12,345.00",
+        "--------------------------------",
+        "   Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "QTY_FIX",
+        "80mm"
+      ],
+      "expected": [
+        "     YOUR PHARMACY",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Augmentin 625mg Tablets",
+        "  3 x Strip of 10 @ 4115.00        KES 12,345.00",
+        "------------------------------------------------",
+        "TOTAL      KES 12,345.00",
+        "Paid (Cash)                        KES 12,345.00",
+        "------------------------------------------------",
+        "           Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "BIG",
+        "58mm"
+      ],
+      "expected": [
+        " YOUR PHARMACY",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "--------------------------------",
+        "Augmentin 625mg Tablets",
+        "  3 x Strip of 10 @ 4115.00",
+        "                   KES 12,345.00",
+        "--------------------------------",
+        "TOTAL           KES 1,234,567.89",
+        "Paid (Card)     KES 1,234,567.89",
+        "--------------------------------",
+        "   Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "BIG",
+        "80mm"
+      ],
+      "expected": [
+        "     YOUR PHARMACY",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Augmentin 625mg Tablets",
+        "  3 x Strip of 10 @ 4115.00        KES 12,345.00",
+        "------------------------------------------------",
+        "TOTAL   KES 1,234,567.89",
+        "Paid (Card)                     KES 1,234,567.89",
+        "------------------------------------------------",
+        "           Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "CREDIT",
+        "58mm"
+      ],
+      "expected": [
+        " YOUR PHARMACY",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "--------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules         KES 210.00",
+        "  Discount            -KES 10.00",
+        "--------------------------------",
+        "Subtotal              KES 250.00",
+        "Discount              -KES 10.00",
+        "TOTAL KES 240.00",
+        "ON CREDIT - TO PAY    KES 240.00",
+        "Customer phone     +254712345678",
+        "--------------------------------",
+        "   Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "CREDIT",
+        "80mm"
+      ],
+      "expected": [
+        "     YOUR PHARMACY",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets                           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules                         KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "ON CREDIT - TO PAY                    KES 240.00",
+        "Customer phone                     +254712345678",
+        "------------------------------------------------",
+        "           Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "NO_FOOTER",
+        "58mm"
+      ],
+      "expected": [
+        " YOUR PHARMACY",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "--------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules         KES 210.00",
+        "  Discount            -KES 10.00",
+        "--------------------------------",
+        "Subtotal              KES 250.00",
+        "Discount              -KES 10.00",
+        "TOTAL KES 240.00",
+        "Paid (Cash)           KES 500.00",
+        "Change                KES 260.00"
+      ]
+    },
+    {
+      "input": [
+        "NO_FOOTER",
+        "80mm"
+      ],
+      "expected": [
+        "     YOUR PHARMACY",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets                           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules                         KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00"
+      ]
+    },
+    {
+      "input": [
+        "LEGACY_FOOTER",
+        "58mm"
+      ],
+      "expected": [
+        " YOUR PHARMACY",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "--------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules         KES 210.00",
+        "  Discount            -KES 10.00",
+        "--------------------------------",
+        "Subtotal              KES 250.00",
+        "Discount              -KES 10.00",
+        "TOTAL KES 240.00",
+        "Paid (Cash)           KES 500.00",
+        "Change                KES 260.00",
+        "--------------------------------",
+        "          Karibu tena"
+      ]
+    },
+    {
+      "input": [
+        "LEGACY_FOOTER",
+        "80mm"
+      ],
+      "expected": [
+        "     YOUR PHARMACY",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets                           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules                         KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "------------------------------------------------",
+        "                  Karibu tena"
+      ]
+    },
+    {
+      "input": [
+        "LOGO",
+        "58mm"
+      ],
+      "expected": [
+        " YOUR PHARMACY",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "--------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules         KES 210.00",
+        "  Discount            -KES 10.00",
+        "--------------------------------",
+        "Subtotal              KES 250.00",
+        "Discount              -KES 10.00",
+        "TOTAL KES 240.00",
+        "Paid (Cash)           KES 500.00",
+        "Change                KES 260.00",
+        "--------------------------------",
+        "   Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "LOGO",
+        "80mm"
+      ],
+      "expected": [
+        "     YOUR PHARMACY",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets                           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules                         KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "------------------------------------------------",
+        "           Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "WIDE_LOGO",
+        "58mm"
+      ],
+      "expected": [
+        " YOUR PHARMACY",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "--------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules         KES 210.00",
+        "  Discount            -KES 10.00",
+        "--------------------------------",
+        "Subtotal              KES 250.00",
+        "Discount              -KES 10.00",
+        "TOTAL KES 240.00",
+        "Paid (Cash)           KES 500.00",
+        "Change                KES 260.00",
+        "--------------------------------",
+        "   Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "WIDE_LOGO",
+        "80mm"
+      ],
+      "expected": [
+        "     YOUR PHARMACY",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets                           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules                         KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "------------------------------------------------",
+        "           Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "UNICODE",
+        "58mm"
+      ],
+      "expected": [
+        "  CAFE AFYA -",
+        "     NANDU",
+        "--------------------------------",
+        "Receipt                 R-000123",
+        "Date            15/10/2026 14:05",
+        "Served by                   Jane",
+        "--------------------------------",
+        "Vitamin D 1000 IU * 30 caps 1/2",
+        "  2 x Bottle          KES 999.00",
+        "--------------------------------",
+        "Subtotal              KES 250.00",
+        "Discount              -KES 10.00",
+        "TOTAL KES 240.00",
+        "Paid (Cash)           KES 500.00",
+        "Change                KES 260.00",
+        "--------------------------------",
+        "   Thank you - get well soon"
+      ]
+    },
+    {
+      "input": [
+        "UNICODE",
+        "80mm"
+      ],
+      "expected": [
+        "   CAFE AFYA - NANDU",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Vitamin D 1000 IU * 30 caps 1/2",
+        "  2 x Bottle                          KES 999.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "------------------------------------------------",
+        "           Thank you - get well soon"
+      ]
+    }
+  ],
+  "encodeReceipt": [
+    {
+      "input": {
+        "doc": "SAMPLE",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "SAMPLE",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c6574732020202020202020202020202020202020202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c6573202020202020202020202020202020202020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e74202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c2020202020202020202020202020202020202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e742020202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c2020202020202020204b4553203234302e30300a1b61001b45001d210050616964202843617368292020202020202020202020202020202020202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e676520202020202020202020202020202020202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "FULL",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61011b45001d2100576573746c616e64730a1b61011b45001d21004d70616b612052642c204e6169726f62690a1b61011b45001d210054656c3a203037313220333435203637380a1b61011b45001d210073686f70406578616d706c652e636f2e6b650a1b61011b45001d21004c6963656e6365204e6f3a205050422f3132330a1b61011b45001d21004b52412050494e3a2050303531323334353637580a1b61011b45001d21004f70656e20323420686f7572730a1b61011b45001d210041736b20666f72206f7572206c6f79616c747920636172640a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d2100437573746f6d657220202020202020202020202020202020204d61727920572e0a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21004d2d5065736120726566202020202020202020202020534748374b324c3951580a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21004173616e7465210a1b61011b45001d21004b65657020696e206120636f6f6c2c2064727920706c6163650a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "FULL",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61011b45001d2100576573746c616e64730a1b61011b45001d21004d70616b612052642c204e6169726f62690a1b61011b45001d210054656c3a203037313220333435203637380a1b61011b45001d210073686f70406578616d706c652e636f2e6b650a1b61011b45001d21004c6963656e6365204e6f3a205050422f3132330a1b61011b45001d21004b52412050494e3a2050303531323334353637580a1b61011b45001d21004f70656e20323420686f7572730a1b61011b45001d210041736b20666f72206f7572206c6f79616c747920636172640a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d2100437573746f6d65722020202020202020202020202020202020202020202020202020202020202020204d61727920572e0a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c6574732020202020202020202020202020202020202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c6573202020202020202020202020202020202020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e74202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c2020202020202020202020202020202020202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e742020202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c2020202020202020204b4553203234302e30300a1b61001b45001d210050616964202843617368292020202020202020202020202020202020202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e676520202020202020202020202020202020202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21004d2d506573612072656620202020202020202020202020202020202020202020202020202020534748374b324c3951580a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21004173616e7465210a1b61011b45001d21004b65657020696e206120636f6f6c2c2064727920706c6163650a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "QTY_FIX",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d21004175676d656e74696e203632356d67205461626c6574730a1b61001b45001d21002020332078205374726970206f66203130204020343131352e30300a1b61001b45001d2100202020202020202020202020202020202020204b45532031322c3334352e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d2100544f54414c20202020202020202020202020204b45532031322c3334352e30300a1b61001b45001d2100506169642028436173682920202020202020204b45532031322c3334352e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "QTY_FIX",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d21004175676d656e74696e203632356d67205461626c6574730a1b61001b45001d21002020332078205374726970206f66203130204020343131352e303020202020202020204b45532031322c3334352e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d2111544f54414c2020202020204b45532031322c3334352e30300a1b61001b45001d210050616964202843617368292020202020202020202020202020202020202020202020204b45532031322c3334352e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "BIG",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d21004175676d656e74696e203632356d67205461626c6574730a1b61001b45001d21002020332078205374726970206f66203130204020343131352e30300a1b61001b45001d2100202020202020202020202020202020202020204b45532031322c3334352e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d2100544f54414c20202020202020202020204b455320312c3233342c3536372e38390a1b61001b45001d2100506169642028436172642920202020204b455320312c3233342c3536372e38390a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "BIG",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d21004175676d656e74696e203632356d67205461626c6574730a1b61001b45001d21002020332078205374726970206f66203130204020343131352e303020202020202020204b45532031322c3334352e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d2111544f54414c2020204b455320312c3233342c3536372e38390a1b61001b45001d210050616964202843617264292020202020202020202020202020202020202020204b455320312c3233342c3536372e38390a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "CREDIT",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45011d21004f4e20435245444954202d20544f20504159202020204b4553203234302e30300a1b61001b45001d2100437573746f6d65722070686f6e6520202020202b3235343731323334353637380a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "CREDIT",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c6574732020202020202020202020202020202020202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c6573202020202020202020202020202020202020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e74202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c2020202020202020202020202020202020202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e742020202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c2020202020202020204b4553203234302e30300a1b61001b45011d21004f4e20435245444954202d20544f2050415920202020202020202020202020202020202020204b4553203234302e30300a1b61001b45001d2100437573746f6d65722070686f6e652020202020202020202020202020202020202020202b3235343731323334353637380a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "NO_FOOTER",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "NO_FOOTER",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c6574732020202020202020202020202020202020202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c6573202020202020202020202020202020202020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e74202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c2020202020202020202020202020202020202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e742020202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c2020202020202020204b4553203234302e30300a1b61001b45001d210050616964202843617368292020202020202020202020202020202020202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e676520202020202020202020202020202020202020202020202020202020202020204b4553203236302e30300a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "LEGACY_FOOTER",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21004b61726962752074656e610a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "LEGACY_FOOTER",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c6574732020202020202020202020202020202020202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c6573202020202020202020202020202020202020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e74202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c2020202020202020202020202020202020202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e742020202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c2020202020202020204b4553203234302e30300a1b61001b45001d210050616964202843617368292020202020202020202020202020202020202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e676520202020202020202020202020202020202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21004b61726962752074656e610a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "LOGO",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011d7630000200300000254a6f94b9de03284d7297bce1062b50759abfe4092e53789dc2e70c31567ba0c5ea0f34597ea3c8ed12375c81a6cbf0153a5f84a9cef3183d6287acd1f61b40658aafd4f91e43688db2d7fc21466b90b5daff24496e93b8dd02274c7196bb1d76300002000200e0052a4f1b64011b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "LOGO",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011d7630000200300000254a6f94b9de03284d7297bce1062b50759abfe4092e53789dc2e70c31567ba0c5ea0f34597ea3c8ed12375c81a6cbf0153a5f84a9cef3183d6287acd1f61b40658aafd4f91e43688db2d7fc21466b90b5daff24496e93b8dd02274c7196bb1d76300002000200e0052a4f1b64011b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c6574732020202020202020202020202020202020202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c6573202020202020202020202020202020202020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e74202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c2020202020202020202020202020202020202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e742020202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c2020202020202020204b4553203234302e30300a1b61001b45001d210050616964202843617368292020202020202020202020202020202020202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e676520202020202020202020202020202020202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "WIDE_LOGO",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "WIDE_LOGO",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c6574732020202020202020202020202020202020202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c6573202020202020202020202020202020202020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e74202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c2020202020202020202020202020202020202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e742020202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c2020202020202020204b4553203234302e30300a1b61001b45001d210050616964202843617368292020202020202020202020202020202020202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e676520202020202020202020202020202020202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "UNICODE",
+        "paper": "58mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111434146452041465941202d0a1b61011b45011d21114e414e44550a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d2100566974616d696e20442031303030204955202a203330206361707320312f320a1b61001b45001d2100202032207820426f74746c65202020202020202020204b4553203939392e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "UNICODE",
+        "paper": "80mm"
+      },
+      "expected": "1b401b74001b61011b45011d2111434146452041465941202d204e414e44550a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d2100566974616d696e20442031303030204955202a203330206361707320312f320a1b61001b45001d2100202032207820426f74746c6520202020202020202020202020202020202020202020202020204b4553203939392e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c2020202020202020202020202020202020202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e742020202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c2020202020202020204b4553203234302e30300a1b61001b45001d210050616964202843617368292020202020202020202020202020202020202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e676520202020202020202020202020202020202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "SAMPLE",
+        "paper": "58mm",
+        "openDrawer": true,
+        "copies": 2
+      },
+      "expected": "1b401b74001b700019fa1b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d5642031b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "SAMPLE",
+        "paper": "80mm",
+        "cut": false
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d210052656365697074202020202020202020202020202020202020202020202020202020202020202020522d3030303132330a1b61001b45001d2100446174652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d210053657276656420627920202020202020202020202020202020202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c6574732020202020202020202020202020202020202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c6573202020202020202020202020202020202020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e74202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c2020202020202020202020202020202020202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e742020202020202020202020202020202020202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c2020202020202020204b4553203234302e30300a1b61001b45001d210050616964202843617368292020202020202020202020202020202020202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e676520202020202020202020202020202020202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b6403"
+    },
+    {
+      "input": {
+        "doc": "SAMPLE",
+        "paper": "58mm",
+        "copies": 0
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "SAMPLE",
+        "paper": "58mm",
+        "copies": 5
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d5642031b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d5642031b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    },
+    {
+      "input": {
+        "doc": "SAMPLE",
+        "paper": "58mm",
+        "copies": 1.6
+      },
+      "expected": "1b401b74001b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d5642031b61011b45011d2111594f555220504841524d4143590a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100526563656970742020202020202020202020202020202020522d3030303132330a1b61001b45001d21004461746520202020202020202020202031352f31302f323032362031343a30350a1b61001b45001d2100536572766564206279202020202020202020202020202020202020204a616e650a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45011d210050617261636574616d6f6c203530306d670a1b61001b45001d210020203230207461626c65747320202020202020202020204b45532034302e30300a1b61001b45011d2100416d6f786963696c6c696e203530306d672043617073756c65730a1b61001b45001d2100202032312063617073756c65732020202020202020204b4553203231302e30300a1b61001b45001d21002020446973636f756e742020202020202020202020202d4b45532031302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61001b45001d2100537562746f74616c20202020202020202020202020204b4553203235302e30300a1b61001b45001d2100446973636f756e7420202020202020202020202020202d4b45532031302e30300a1b61001b45011d2111544f54414c204b4553203234302e30300a1b61001b45001d2100506169642028436173682920202020202020202020204b4553203530302e30300a1b61001b45001d21004368616e6765202020202020202020202020202020204b4553203236302e30300a1b61001b45001d21002d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61011b45001d21005468616e6b20796f75202d206765742077656c6c20736f6f6e0a1d21001b45001b61001b64031d564203"
+    }
+  ],
+  "encodeTestPage": [
+    {
+      "input": [
+        "58mm",
+        "XP-58 (Bluetooth)",
+        "Afya"
+      ],
+      "expected": "1b401b74001b61011b45011d211154455354205052494e540a1d21001b4500416679610a2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61005072696e746572202020202020202058502d35382028426c7565746f6f7468290a506170657220202020202020202020202035386d6d20283332206368617273290a54696d6520202020202020202020202031352f31302f323032362031343a30350a30313233343536373839303132333435363738393031323334353637383930310a1b610143656e74726564207465787420616e6420612072756c657220746861740a6669747320746865207061706572203d20616c6c207365742e0a1b64031d564203"
+    },
+    {
+      "input": [
+        "80mm",
+        "Kitchen (Network)",
+        null
+      ],
+      "expected": "1b401b74001b61011b45011d211154455354205052494e540a1d21001b4500506861726d61547261636b0a2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d0a1b61005072696e7465722020202020202020202020202020202020202020202020204b69746368656e20284e6574776f726b290a50617065722020202020202020202020202020202020202020202020202020202038306d6d20283438206368617273290a54696d652020202020202020202020202020202020202020202020202020202031352f31302f323032362031343a30350a3031323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536370a1b610143656e74726564207465787420616e6420612072756c657220746861740a6669747320746865207061706572203d20616c6c207365742e0a1b64031d564203"
+    }
+  ],
+  "qrRaster": [
+    {
+      "input": [
+        "https://wa.me/254712345678",
+        384,
+        4
+      ],
+      "expected": {
+        "width": 120,
+        "height": 116
+      }
+    },
+    {
+      "input": [
+        "tel:+254712345678",
+        576,
+        5
+      ],
+      "expected": {
+        "width": 152,
+        "height": 145
+      }
+    },
+    {
+      "input": [
+        "https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        384,
+        4
+      ],
+      "expected": {
+        "width": 296,
+        "height": 292
+      }
+    }
+  ],
+  "docs": [
+    {
+      "input": "SAMPLE",
+      "expected": {
+        "shopName": "Your Pharmacy",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Paracetamol 500mg",
+            "qtyLabel": "20 tablets",
+            "totalCents": 4000
+          },
+          {
+            "name": "Amoxicillin 500mg Capsules",
+            "qtyLabel": "21 capsules",
+            "totalCents": 21000,
+            "discountCents": 1000
+          }
+        ],
+        "subtotalCents": 25000,
+        "discountCents": 1000,
+        "totalCents": 24000,
+        "paymentLabel": "Cash",
+        "paidCents": 50000,
+        "changeCents": 26000
+      }
+    },
+    {
+      "input": "FULL",
+      "expected": {
+        "shopName": "Your Pharmacy",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Paracetamol 500mg",
+            "qtyLabel": "20 tablets",
+            "totalCents": 4000
+          },
+          {
+            "name": "Amoxicillin 500mg Capsules",
+            "qtyLabel": "21 capsules",
+            "totalCents": 21000,
+            "discountCents": 1000
+          }
+        ],
+        "subtotalCents": 25000,
+        "discountCents": 1000,
+        "totalCents": 24000,
+        "paymentLabel": "Cash",
+        "paidCents": 50000,
+        "changeCents": 26000,
+        "branchName": "Westlands",
+        "address": "Mpaka Rd, Nairobi",
+        "phone": "0712 345 678",
+        "email": "shop@example.co.ke",
+        "registration": "Licence No: PPB/123",
+        "kraPin": "P051234567X",
+        "headerLines": [
+          "Open 24 hours",
+          "Ask for our loyalty card"
+        ],
+        "customer": "Mary W.",
+        "mpesaReference": "SGH7K2L9QX",
+        "footerLines": [
+          "Asante!",
+          "Keep in a cool, dry place"
+        ]
+      }
+    },
+    {
+      "input": "QTY_FIX",
+      "expected": {
+        "shopName": "Your Pharmacy",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Augmentin 625mg Tablets",
+            "qtyLabel": "3 × Strip of 10",
+            "totalCents": 1234500,
+            "unitPriceCents": 411500
+          }
+        ],
+        "subtotalCents": 1234500,
+        "discountCents": 0,
+        "totalCents": 1234500,
+        "paymentLabel": "Cash",
+        "paidCents": 1234500,
+        "changeCents": 0
+      }
+    },
+    {
+      "input": "BIG",
+      "expected": {
+        "shopName": "Your Pharmacy",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Augmentin 625mg Tablets",
+            "qtyLabel": "3 × Strip of 10",
+            "totalCents": 1234500,
+            "unitPriceCents": 411500
+          }
+        ],
+        "subtotalCents": 123456789,
+        "discountCents": 0,
+        "totalCents": 123456789,
+        "paymentLabel": "Card",
+        "paidCents": null,
+        "changeCents": null
+      }
+    },
+    {
+      "input": "CREDIT",
+      "expected": {
+        "shopName": "Your Pharmacy",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Paracetamol 500mg",
+            "qtyLabel": "20 tablets",
+            "totalCents": 4000
+          },
+          {
+            "name": "Amoxicillin 500mg Capsules",
+            "qtyLabel": "21 capsules",
+            "totalCents": 21000,
+            "discountCents": 1000
+          }
+        ],
+        "subtotalCents": 25000,
+        "discountCents": 1000,
+        "totalCents": 24000,
+        "paymentLabel": "On credit",
+        "paidCents": null,
+        "changeCents": 0,
+        "owedCents": 24000,
+        "customerPhone": "+254712345678"
+      }
+    },
+    {
+      "input": "NO_FOOTER",
+      "expected": {
+        "shopName": "Your Pharmacy",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Paracetamol 500mg",
+            "qtyLabel": "20 tablets",
+            "totalCents": 4000
+          },
+          {
+            "name": "Amoxicillin 500mg Capsules",
+            "qtyLabel": "21 capsules",
+            "totalCents": 21000,
+            "discountCents": 1000
+          }
+        ],
+        "subtotalCents": 25000,
+        "discountCents": 1000,
+        "totalCents": 24000,
+        "paymentLabel": "Cash",
+        "paidCents": 50000,
+        "changeCents": 26000,
+        "footerLines": []
+      }
+    },
+    {
+      "input": "LEGACY_FOOTER",
+      "expected": {
+        "shopName": "Your Pharmacy",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Paracetamol 500mg",
+            "qtyLabel": "20 tablets",
+            "totalCents": 4000
+          },
+          {
+            "name": "Amoxicillin 500mg Capsules",
+            "qtyLabel": "21 capsules",
+            "totalCents": 21000,
+            "discountCents": 1000
+          }
+        ],
+        "subtotalCents": 25000,
+        "discountCents": 1000,
+        "totalCents": 24000,
+        "paymentLabel": "Cash",
+        "paidCents": 50000,
+        "changeCents": 26000,
+        "footer": "Karibu tena"
+      }
+    },
+    {
+      "input": "LOGO",
+      "expected": {
+        "shopName": "Your Pharmacy",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Paracetamol 500mg",
+            "qtyLabel": "20 tablets",
+            "totalCents": 4000
+          },
+          {
+            "name": "Amoxicillin 500mg Capsules",
+            "qtyLabel": "21 capsules",
+            "totalCents": 21000,
+            "discountCents": 1000
+          }
+        ],
+        "subtotalCents": 25000,
+        "discountCents": 1000,
+        "totalCents": 24000,
+        "paymentLabel": "Cash",
+        "paidCents": 50000,
+        "changeCents": 26000,
+        "logoRaster": {
+          "width": 16,
+          "height": 50,
+          "data": "ACVKb5S53gMoTXKXvOEGK1B1mr/kCS5TeJ3C5wwxVnugxeoPNFl+o8jtEjdcgabL8BU6X4SpzvMYPWKHrNH2G0Bliq/U+R5DaI2y1/whRmuQtdr/JEluk7jdAidMcZa74AUqTw=="
+        }
+      }
+    },
+    {
+      "input": "WIDE_LOGO",
+      "expected": {
+        "shopName": "Your Pharmacy",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Paracetamol 500mg",
+            "qtyLabel": "20 tablets",
+            "totalCents": 4000
+          },
+          {
+            "name": "Amoxicillin 500mg Capsules",
+            "qtyLabel": "21 capsules",
+            "totalCents": 21000,
+            "discountCents": 1000
+          }
+        ],
+        "subtotalCents": 25000,
+        "discountCents": 1000,
+        "totalCents": 24000,
+        "paymentLabel": "Cash",
+        "paidCents": 50000,
+        "changeCents": 26000,
+        "logoRaster": {
+          "width": 600,
+          "height": 1,
+          "data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      }
+    },
+    {
+      "input": "UNICODE",
+      "expected": {
+        "shopName": "Café Afya – Ñandú",
+        "receiptNumber": "R-000123",
+        "dateText": "15/10/2026 14:05",
+        "cashier": "Jane",
+        "lines": [
+          {
+            "name": "Vitamin D 1000 IU • 30 caps ½",
+            "qtyLabel": "2 × Bottle",
+            "totalCents": 99900
+          }
+        ],
+        "subtotalCents": 25000,
+        "discountCents": 1000,
+        "totalCents": 24000,
+        "paymentLabel": "Cash",
+        "paidCents": 50000,
+        "changeCents": 26000
+      }
+    }
+  ],
+  "applyReceiptProfile": [
+    {
+      "input": {
+        "doc": {
+          "shopName": "Westlands",
+          "receiptNumber": "R-000123",
+          "dateText": "15/10/2026 14:05",
+          "cashier": "Jane",
+          "lines": [
+            {
+              "name": "Paracetamol 500mg",
+              "qtyLabel": "20 tablets",
+              "totalCents": 4000,
+              "unitPriceCents": 200
+            },
+            {
+              "name": "Amoxicillin 500mg Capsules",
+              "qtyLabel": "21 capsules",
+              "totalCents": 21000,
+              "discountCents": 1000,
+              "unitPriceCents": 200
+            }
+          ],
+          "subtotalCents": 25000,
+          "discountCents": 1000,
+          "totalCents": 24000,
+          "paymentLabel": "Cash",
+          "paidCents": 50000,
+          "changeCents": 26000,
+          "branchName": "Westlands"
+        },
+        "profile": null,
+        "branch": null
+      },
+      "expected": [
+        "       WESTLANDS",
+        "                   Westlands",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets @ 2.00                    KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules @ 2.00                  KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "------------------------------------------------",
+        "           Thank you - get well soon"
+      ]
+    },
+    {
+      "input": {
+        "doc": {
+          "shopName": "Westlands",
+          "receiptNumber": "R-000123",
+          "dateText": "15/10/2026 14:05",
+          "cashier": "Jane",
+          "lines": [
+            {
+              "name": "Paracetamol 500mg",
+              "qtyLabel": "20 tablets",
+              "totalCents": 4000,
+              "unitPriceCents": 200
+            },
+            {
+              "name": "Amoxicillin 500mg Capsules",
+              "qtyLabel": "21 capsules",
+              "totalCents": 21000,
+              "discountCents": 1000,
+              "unitPriceCents": 200
+            }
+          ],
+          "subtotalCents": 25000,
+          "discountCents": 1000,
+          "totalCents": 24000,
+          "paymentLabel": "Cash",
+          "paidCents": 50000,
+          "changeCents": 26000,
+          "branchName": "Westlands"
+        },
+        "profile": {
+          "org": {
+            "name": "Afya Bora Ltd",
+            "registration_number": "PPB/987",
+            "phone": "0700 000 000",
+            "email": "afya@example.com",
+            "address": "Moi Ave"
+          },
+          "settings": {
+            "display_name": "Afya Bora",
+            "show_branch": true,
+            "show_address": true,
+            "show_phone": true,
+            "show_email": true,
+            "show_licence": true,
+            "kra_pin": "P0512",
+            "header_lines": [
+              "Open daily"
+            ],
+            "footer_lines": [
+              "Asante"
+            ],
+            "show_cashier": true,
+            "show_customer": true,
+            "show_unit_price": true,
+            "qr_url": "https://wa.me/254712345678",
+            "qr_caption": "Chat with us",
+            "logo": null,
+            "print_logo": true
+          }
+        },
+        "branch": {
+          "name": "Westlands",
+          "address": "Waiyaki Way",
+          "phone": "0711 111 111"
+        }
+      },
+      "expected": [
+        "       AFYA BORA",
+        "                   Westlands",
+        "                  Waiyaki Way",
+        "               Tel: 0711 111 111",
+        "                afya@example.com",
+        "              Licence No: PPB/987",
+        "                 KRA PIN: P0512",
+        "                   Open daily",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets @ 2.00                    KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules @ 2.00                  KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "------------------------------------------------",
+        "                     Asante"
+      ]
+    },
+    {
+      "input": {
+        "doc": {
+          "shopName": "Westlands",
+          "receiptNumber": "R-000123",
+          "dateText": "15/10/2026 14:05",
+          "cashier": "Jane",
+          "lines": [
+            {
+              "name": "Paracetamol 500mg",
+              "qtyLabel": "20 tablets",
+              "totalCents": 4000,
+              "unitPriceCents": 200
+            },
+            {
+              "name": "Amoxicillin 500mg Capsules",
+              "qtyLabel": "21 capsules",
+              "totalCents": 21000,
+              "discountCents": 1000,
+              "unitPriceCents": 200
+            }
+          ],
+          "subtotalCents": 25000,
+          "discountCents": 1000,
+          "totalCents": 24000,
+          "paymentLabel": "Cash",
+          "paidCents": 50000,
+          "changeCents": 26000,
+          "branchName": "Westlands"
+        },
+        "profile": {
+          "org": {
+            "name": "Afya Bora Ltd",
+            "registration_number": "PPB/987",
+            "phone": "0700 000 000",
+            "email": "afya@example.com",
+            "address": "Moi Ave"
+          },
+          "settings": {
+            "display_name": "westlands ",
+            "show_branch": true,
+            "show_address": true,
+            "show_phone": true,
+            "show_email": true,
+            "show_licence": true,
+            "kra_pin": "P0512",
+            "header_lines": [
+              "Open daily"
+            ],
+            "footer_lines": [
+              "Asante"
+            ],
+            "show_cashier": true,
+            "show_customer": true,
+            "show_unit_price": true,
+            "qr_url": "https://wa.me/254712345678",
+            "qr_caption": "Chat with us",
+            "logo": null,
+            "print_logo": true
+          }
+        },
+        "branch": {
+          "name": "Westlands"
+        }
+      },
+      "expected": [
+        "       WESTLANDS",
+        "                    Moi Ave",
+        "               Tel: 0700 000 000",
+        "                afya@example.com",
+        "              Licence No: PPB/987",
+        "                 KRA PIN: P0512",
+        "                   Open daily",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "Served by                                   Jane",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets @ 2.00                    KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules @ 2.00                  KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "------------------------------------------------",
+        "                     Asante"
+      ]
+    },
+    {
+      "input": {
+        "doc": {
+          "shopName": "Westlands",
+          "receiptNumber": "R-000123",
+          "dateText": "15/10/2026 14:05",
+          "cashier": "Jane",
+          "lines": [
+            {
+              "name": "Paracetamol 500mg",
+              "qtyLabel": "20 tablets",
+              "totalCents": 4000,
+              "unitPriceCents": 200
+            },
+            {
+              "name": "Amoxicillin 500mg Capsules",
+              "qtyLabel": "21 capsules",
+              "totalCents": 21000,
+              "discountCents": 1000,
+              "unitPriceCents": 200
+            }
+          ],
+          "subtotalCents": 25000,
+          "discountCents": 1000,
+          "totalCents": 24000,
+          "paymentLabel": "Cash",
+          "paidCents": 50000,
+          "changeCents": 26000,
+          "branchName": "Westlands",
+          "customer": "Mary"
+        },
+        "profile": {
+          "org": {
+            "name": "Afya Bora Ltd",
+            "registration_number": "PPB/987",
+            "phone": "0700 000 000",
+            "email": "afya@example.com",
+            "address": "Moi Ave"
+          },
+          "settings": {
+            "display_name": "Afya Bora",
+            "show_branch": false,
+            "show_address": false,
+            "show_phone": false,
+            "show_email": true,
+            "show_licence": false,
+            "kra_pin": "P0512",
+            "header_lines": [
+              "Open daily"
+            ],
+            "footer_lines": [
+              "Asante"
+            ],
+            "show_cashier": false,
+            "show_customer": false,
+            "show_unit_price": false,
+            "qr_url": "https://wa.me/254712345678",
+            "qr_caption": "Chat with us",
+            "logo": null,
+            "print_logo": false
+          }
+        },
+        "branch": {
+          "name": "Westlands",
+          "address": "Waiyaki Way"
+        }
+      },
+      "expected": [
+        "       AFYA BORA",
+        "                afya@example.com",
+        "                 KRA PIN: P0512",
+        "                   Open daily",
+        "------------------------------------------------",
+        "Receipt                                 R-000123",
+        "Date                            15/10/2026 14:05",
+        "------------------------------------------------",
+        "Paracetamol 500mg",
+        "  20 tablets                           KES 40.00",
+        "Amoxicillin 500mg Capsules",
+        "  21 capsules                         KES 210.00",
+        "  Discount                            -KES 10.00",
+        "------------------------------------------------",
+        "Subtotal                              KES 250.00",
+        "Discount                              -KES 10.00",
+        "TOTAL         KES 240.00",
+        "Paid (Cash)                           KES 500.00",
+        "Change                                KES 260.00",
+        "------------------------------------------------",
+        "                     Asante"
+      ]
+    }
+  ],
+  "normalizeReceiptSettings": [
+    {
+      "input": null,
+      "expected": {
+        "display_name": null,
+        "show_branch": true,
+        "show_address": true,
+        "show_phone": true,
+        "show_email": false,
+        "show_licence": true,
+        "kra_pin": null,
+        "header_lines": [],
+        "footer_lines": [
+          "Thank you - get well soon"
+        ],
+        "show_cashier": true,
+        "show_customer": true,
+        "show_unit_price": true,
+        "qr_url": null,
+        "qr_caption": null,
+        "logo": null,
+        "print_logo": true
+      }
+    },
+    {
+      "input": {},
+      "expected": {
+        "display_name": null,
+        "show_branch": true,
+        "show_address": true,
+        "show_phone": true,
+        "show_email": false,
+        "show_licence": true,
+        "kra_pin": null,
+        "header_lines": [],
+        "footer_lines": [
+          "Thank you - get well soon"
+        ],
+        "show_cashier": true,
+        "show_customer": true,
+        "show_unit_price": true,
+        "qr_url": null,
+        "qr_caption": null,
+        "logo": null,
+        "print_logo": true
+      }
+    },
+    {
+      "input": {
+        "display_name": "  Afya   Bora  ",
+        "header_lines": [
+          "a",
+          "",
+          "b",
+          "c"
+        ],
+        "footer_lines": [],
+        "kra_pin": " p05 ",
+        "qr_url": "javascript:alert(1)",
+        "logo": {
+          "data_url": "x"
+        }
+      },
+      "expected": {
+        "display_name": "Afya Bora",
+        "show_branch": true,
+        "show_address": true,
+        "show_phone": true,
+        "show_email": false,
+        "show_licence": true,
+        "kra_pin": "P05",
+        "header_lines": [
+          "a",
+          "b"
+        ],
+        "footer_lines": [],
+        "show_cashier": true,
+        "show_customer": true,
+        "show_unit_price": true,
+        "qr_url": null,
+        "qr_caption": null,
+        "logo": null,
+        "print_logo": true
+      }
+    },
+    {
+      "input": {
+        "footer_lines": [
+          "x",
+          "y",
+          "z",
+          "w"
+        ],
+        "show_email": "yes",
+        "qr_url": "TEL:+254700000000",
+        "qr_caption": "Call"
+      },
+      "expected": {
+        "display_name": null,
+        "show_branch": true,
+        "show_address": true,
+        "show_phone": true,
+        "show_email": false,
+        "show_licence": true,
+        "kra_pin": null,
+        "header_lines": [],
+        "footer_lines": [
+          "x",
+          "y",
+          "z"
+        ],
+        "show_cashier": true,
+        "show_customer": true,
+        "show_unit_price": true,
+        "qr_url": "TEL:+254700000000",
+        "qr_caption": "Call",
+        "logo": null,
+        "print_logo": true
+      }
+    }
+  ],
+  "validQrUrl": [
+    {
+      "input": "https://x.co/a",
+      "expected": "https://x.co/a"
+    },
+    {
+      "input": "tel:+254700000000",
+      "expected": "tel:+254700000000"
+    },
+    {
+      "input": "javascript:alert(1)",
+      "expected": null
+    },
+    {
+      "input": "http://a b",
+      "expected": null
+    },
+    {
+      "input": "",
+      "expected": null
+    },
+    {
+      "input": "ftp://x",
+      "expected": null
+    }
+  ],
+  "base64": [
+    {
+      "input": "",
+      "expected": {
+        "hex": "",
+        "back": ""
+      }
+    },
+    {
+      "input": "AAEC/w==",
+      "expected": {
+        "hex": "000102ff",
+        "back": "AAEC/w=="
+      }
+    },
+    {
+      "input": "AA$$",
+      "expected": {
+        "hex": "000000",
+        "back": "AAAA"
+      }
+    },
+    {
+      "input": "QUJD",
+      "expected": {
+        "hex": "414243",
+        "back": "QUJD"
+      }
+    }
+  ],
+  "isStatusByte": [
+    {
+      "input": 18,
+      "expected": true
+    },
+    {
+      "input": 22,
+      "expected": true
+    },
+    {
+      "input": 30,
+      "expected": true
+    },
+    {
+      "input": 0,
+      "expected": false
+    },
+    {
+      "input": 255,
+      "expected": false
+    },
+    {
+      "input": 19,
+      "expected": false
+    },
+    {
+      "input": 50,
+      "expected": true
+    }
+  ],
+  "printerHealth": [
+    {
+      "input": {
+        "configured": false
+      },
+      "expected": {
+        "tone": "none",
+        "label": "No printer",
+        "detail": "Set up a receipt printer in Settings → Printer & scanner."
+      }
+    },
+    {
+      "input": {
+        "configured": true,
+        "r": null
+      },
+      "expected": {
+        "tone": "warn",
+        "label": "Printer…",
+        "detail": "Checking the printer."
+      }
+    },
+    {
+      "input": {
+        "configured": true,
+        "r": {
+          "reachable": false,
+          "error": "No route"
+        }
+      },
+      "expected": {
+        "tone": "down",
+        "label": "Printer offline",
+        "detail": "No route"
+      }
+    },
+    {
+      "input": {
+        "configured": true,
+        "r": {
+          "reachable": true,
+          "printer": 18,
+          "offline": 50,
+          "paper": 18
+        }
+      },
+      "expected": {
+        "tone": "down",
+        "label": "Out of paper",
+        "detail": "Load a new paper roll."
+      }
+    },
+    {
+      "input": {
+        "configured": true,
+        "r": {
+          "reachable": true,
+          "printer": 18,
+          "offline": 22
+        }
+      },
+      "expected": {
+        "tone": "down",
+        "label": "Cover open",
+        "detail": "Close the printer cover."
+      }
+    },
+    {
+      "input": {
+        "configured": true,
+        "r": {
+          "reachable": true,
+          "printer": 26
+        }
+      },
+      "expected": {
+        "tone": "down",
+        "label": "Printer offline",
+        "detail": "The printer reports it is offline (error or paper)."
+      }
+    },
+    {
+      "input": {
+        "configured": true,
+        "r": {
+          "reachable": true,
+          "printer": 18,
+          "paper": 30
+        }
+      },
+      "expected": {
+        "tone": "warn",
+        "label": "Paper low",
+        "detail": "The paper roll is nearly finished."
+      }
+    },
+    {
+      "input": {
+        "configured": true,
+        "r": {
+          "reachable": true
+        }
+      },
+      "expected": {
+        "tone": "ok",
+        "label": "Printer connected",
+        "detail": "Connected. This printer doesn't report paper status, so keep an eye on the roll."
+      }
+    },
+    {
+      "input": {
+        "configured": true,
+        "r": {
+          "reachable": true,
+          "printer": 18,
+          "offline": 18,
+          "paper": 18
+        }
+      },
+      "expected": {
+        "tone": "ok",
+        "label": "Printer ready"
+      }
+    },
+    {
+      "input": {
+        "configured": true,
+        "r": {
+          "reachable": true,
+          "paper": 114
+        }
+      },
+      "expected": {
+        "tone": "down",
+        "label": "Out of paper",
+        "detail": "Load a new paper roll."
+      }
+    }
+  ],
+  "scannerHealth": [
+    {
+      "input": {
+        "connected": true,
+        "name": "Netum"
+      },
+      "expected": {
+        "tone": "ok",
+        "label": "Scanner connected",
+        "detail": "Connected (Netum). No scans yet."
+      }
+    },
+    {
+      "input": {
+        "connected": false,
+        "name": "Netum"
+      },
+      "expected": {
+        "tone": "down",
+        "label": "Scanner disconnected",
+        "detail": "No scanner connected — check it's switched on and paired, or use the camera."
+      }
+    },
+    {
+      "input": {
+        "lastScanAt": 700000
+      },
+      "expected": {
+        "tone": "ok",
+        "label": "Scanner working",
+        "detail": "Last scan 5 min ago."
+      }
+    },
+    {
+      "input": {
+        "lastScanAt": -1700000
+      },
+      "expected": {
+        "tone": "warn",
+        "label": "Scanner idle",
+        "detail": "Last scan 45 min ago. Scan any barcode to check it works."
+      }
+    },
+    {
+      "input": {
+        "lastScanAt": -107000000
+      },
+      "expected": {
+        "tone": "warn",
+        "label": "Scanner idle",
+        "detail": "Last scan 1 d ago. Scan any barcode to check it works."
+      }
+    },
+    {
+      "input": {
+        "lastScanAt": 980000
+      },
+      "expected": {
+        "tone": "ok",
+        "label": "Scanner working",
+        "detail": "Last scan just now."
+      }
+    },
+    {
+      "input": {},
+      "expected": {
+        "tone": "warn",
+        "label": "Scanner: no scans yet",
+        "detail": "No scans yet. Scan any barcode to check it works."
+      }
+    }
+  ],
+  "receiptNumber": [
+    {
+      "input": [
+        "d01",
+        1791752399000,
+        7
+      ],
+      "expected": "D01-261011-0007"
+    },
+    {
+      "input": [
+        "d01",
+        1791752400000,
+        7
+      ],
+      "expected": "D01-261012-0007"
+    },
+    {
+      "input": [
+        "  a!",
+        0,
+        1
+      ],
+      "expected": "D00-700101-0001"
+    },
+    {
+      "input": [
+        "TILL-NUMBER-9",
+        1767225600000,
+        123456
+      ],
+      "expected": "TILLNU-260101-123456"
+    },
+    {
+      "input": [
+        "X1",
+        0,
+        0
+      ],
+      "error": true
+    }
+  ],
+  "sanitizeDeviceCode": [
+    {
+      "input": "d01",
+      "expected": "D01"
+    },
+    {
+      "input": "  a!",
+      "expected": "D00"
+    },
+    {
+      "input": "Till-number-9",
+      "expected": "TILLNU"
+    },
+    {
+      "input": "",
+      "expected": "D00"
+    },
+    {
+      "input": "ÄB12",
+      "expected": "B12"
+    }
+  ],
+  "nextReceiptSeq": [
+    {
+      "input": [
+        null,
+        "261012"
+      ],
+      "expected": 1
+    },
+    {
+      "input": [
+        {
+          "dateKey": "261012",
+          "lastSeq": 7
+        },
+        "261012"
+      ],
+      "expected": 8
+    },
+    {
+      "input": [
+        {
+          "dateKey": "261011",
+          "lastSeq": 7
+        },
+        "261012"
+      ],
+      "expected": 1
+    }
+  ]
+}
