@@ -1,5 +1,5 @@
-import { mkdir, readFile, writeFile, rm } from "node:fs/promises"
-import { join, dirname, resolve, sep } from "node:path"
+import { mkdir, readFile, writeFile, rm, readdir, stat } from "node:fs/promises"
+import { join, dirname, resolve, sep, relative } from "node:path"
 
 // ADR-014 — Offline Edition storage backend. An offline install has no MinIO
 // (no internet, no docker-compose stack), so product images live on local
@@ -60,4 +60,22 @@ export async function getProductObject(
 export async function deleteProductImage(key: string): Promise<void> {
   await rm(pathFor(key), { force: true })
   await rm(metaPathFor(key), { force: true })
+}
+
+/** Every stored image under `prefix` (all of them when omitted); metadata files are skipped. */
+export async function listProductImages(prefix?: string): Promise<Array<{ key: string; lastModified: Date }>> {
+  const out: Array<{ key: string; lastModified: Date }> = []
+  async function walk(dir: string): Promise<void> {
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+    for (const e of entries) {
+      const full = join(dir, e.name)
+      if (e.isDirectory()) { await walk(full); continue }
+      if (!e.isFile() || e.name.endsWith(".meta.json")) continue
+      const key = relative(BASE_DIR, full).split(sep).join("/")
+      if (prefix && !key.startsWith(prefix)) continue
+      out.push({ key, lastModified: (await stat(full)).mtime })
+    }
+  }
+  await walk(BASE_DIR)
+  return out
 }

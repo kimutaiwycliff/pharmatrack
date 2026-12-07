@@ -11,6 +11,7 @@ import { findBarcodeConflict } from "@/lib/products/barcodeConflict"
 import { invalidateBarcodeCache } from "@/lib/products/barcodeCache"
 import { forbidden } from "@/lib/api-auth"
 import { getDeleteImpact, purgeProduct } from "@/lib/products/permanentDelete"
+import { deleteImageFiles, unusedImageKeys } from "@/lib/products/images"
 
 
 const updateSchema = z.object({
@@ -74,7 +75,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!canViewCost(ctx)) parsed.data.cost_price = undefined
 
   const out = await withTenant(ctx, async (db) => {
-    const [existing] = await db.select({ gtin: product.gtin, barcode_raw: product.barcode_raw, selling_price: product.selling_price, is_active: product.is_active })
+    const [existing] = await db.select({ gtin: product.gtin, barcode_raw: product.barcode_raw, selling_price: product.selling_price, is_active: product.is_active, image_url: product.image_url })
       .from(product).where(eq(product.id, id)).limit(1)
     if (!existing) return { status: 404 as const, body: { error: "Product not found" } }
 
@@ -100,15 +101,22 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       updated_at: new Date(),
     }).where(and(eq(product.id, id), eq(product.organization_id, ctx.organizationId))).returning()
 
+    // A replaced or removed photo: its file goes once nothing else shows it.
+    const freed = parsed.data.image_url !== undefined && parsed.data.image_url !== existing.image_url
+      ? await unusedImageKeys(db, ctx.organizationId, [existing.image_url]) : []
+
     const serialized = serialize(updated!)
     return {
       status: 200 as const,
       body: { product: canViewCost(ctx) ? serialized : omitCost(serialized) },
-      gtin: parsed.data.gtin ?? existing.gtin, raw: parsed.data.barcode_raw ?? existing.barcode_raw,
+      gtin: parsed.data.gtin ?? existing.gtin, raw: parsed.data.barcode_raw ?? existing.barcode_raw, freed,
     }
   })
 
-  if (out.status === 200) await invalidateBarcodeCache(ctx.organizationId, [out.gtin, out.raw])
+  if (out.status === 200) {
+    await invalidateBarcodeCache(ctx.organizationId, [out.gtin, out.raw])
+    await deleteImageFiles(out.freed)
+  }
   return NextResponse.json(out.body, { status: out.status })
 }
 
@@ -143,7 +151,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   }
 
   const out = await withTenant(ctx, async (db) => {
-    const [existing] = await db.select({ id: product.id, name: product.name, gtin: product.gtin, barcode_raw: product.barcode_raw })
+    const [existing] = await db.select({ id: product.id, name: product.name, gtin: product.gtin, barcode_raw: product.barcode_raw, image_url: product.image_url })
       .from(product).where(eq(product.id, id)).limit(1)
     if (!existing) return { status: 404 as const, body: { error: "Product not found" } }
 
@@ -153,7 +161,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       }
       const gone = await purgeProduct(db, { organizationId: ctx.organizationId, actorId: ctx.userId, productId: id })
       if (!gone) return { status: 404 as const, body: { error: "Product not found" } }
-      return { status: 200 as const, body: { ok: true, permanent: true }, gtin: gone.gtin, raw: gone.barcode_raw }
+      const freed = await unusedImageKeys(db, ctx.organizationId, [existing.image_url])
+      return { status: 200 as const, body: { ok: true, permanent: true }, gtin: gone.gtin, raw: gone.barcode_raw, freed }
     }
 
     // A plain delete would cascade-remove batches (losing receipt/stock history)
@@ -169,9 +178,13 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       organization_id: ctx.organizationId, actor_id: ctx.userId, action: "product.delete",
       entity: "product", entity_id: id, diff: { name: existing.name },
     })
-    return { status: 200 as const, body: { ok: true }, gtin: existing.gtin, raw: existing.barcode_raw }
+    const freed = await unusedImageKeys(db, ctx.organizationId, [existing.image_url])
+    return { status: 200 as const, body: { ok: true }, gtin: existing.gtin, raw: existing.barcode_raw, freed }
   })
 
-  if (out.status === 200) await invalidateBarcodeCache(ctx.organizationId, [out.gtin, out.raw])
+  if (out.status === 200) {
+    await invalidateBarcodeCache(ctx.organizationId, [out.gtin, out.raw])
+    await deleteImageFiles(out.freed)
+  }
   return NextResponse.json(out.body, { status: out.status })
 }

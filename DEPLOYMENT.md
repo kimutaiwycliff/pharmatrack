@@ -356,6 +356,10 @@ new migration files — if you added migrations, `rsync` `infra/` to the box fir
   `PURGE_TENANTS_INTERVAL_MS`), which permanently deletes tenants whose
   "Schedule deletion" grace window has passed — irreversible, so the first
   run after a long gap purges every overdue tenant at once.
+  It also calls `/api/cron/sweep-product-images` (default daily, override with
+  `SWEEP_IMAGES_INTERVAL_MS`), which deletes product photos no product uses
+  (replaced or removed photos, uploads never saved after 48 h, photos of purged
+  pharmacies). The first run clears everything left over from before this job.
   All targets are controlled by `CRON_TARGET_URL` in `.env`. It's the future
   home for a BullMQ worker; no queue jobs run yet.
 - RLS is the tenant boundary. Before shipping schema changes, keep `make test-rls`

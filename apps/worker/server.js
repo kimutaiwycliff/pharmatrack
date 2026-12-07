@@ -52,6 +52,11 @@ const PURGE_TENANTS_URL = `${TARGET.replace(/\/$/, "")}/api/cron/purge-tenants`
 const EXPIRE_ORDERS_INTERVAL_MS = Number(process.env.EXPIRE_ORDERS_INTERVAL_MS || 5 * 60 * 1000)
 const EXPIRE_ORDERS_URL = `${TARGET.replace(/\/$/, "")}/api/cron/expire-orders`
 
+// Daily: delete product photos no product uses any more (replaced, removed,
+// never saved, or left by a purged pharmacy). Idempotent.
+const SWEEP_IMAGES_INTERVAL_MS = Number(process.env.SWEEP_IMAGES_INTERVAL_MS || 24 * 60 * 60 * 1000)
+const SWEEP_IMAGES_URL = `${TARGET.replace(/\/$/, "")}/api/cron/sweep-product-images`
+
 function log(level, msg, extra) {
   process.stdout.write(
     JSON.stringify({ ts: new Date().toISOString(), level, svc: "worker", msg, ...extra }) + "\n",
@@ -98,6 +103,7 @@ const runPlatformDigest = () => runTick("platform-digest", DIGEST_URL)
 const runActivationEmails = () => runTick("activation-emails", ACTIVATION_URL)
 const runExpireOrders = () => runTick("expire-orders", EXPIRE_ORDERS_URL)
 const runPurgeTenants = () => runTick("purge-tenants", PURGE_TENANTS_URL)
+const runSweepImages = () => runTick("sweep-product-images", SWEEP_IMAGES_URL)
 
 log("info", "worker started", {
   reminderTarget: REMINDER_URL, reminderIntervalMs: INTERVAL_MS,
@@ -107,6 +113,7 @@ log("info", "worker started", {
   activationTarget: ACTIVATION_URL, activationIntervalMs: ACTIVATION_INTERVAL_MS,
   expireOrdersTarget: EXPIRE_ORDERS_URL, expireOrdersIntervalMs: EXPIRE_ORDERS_INTERVAL_MS,
   purgeTenantsTarget: PURGE_TENANTS_URL, purgeTenantsIntervalMs: PURGE_TENANTS_INTERVAL_MS,
+  sweepImagesTarget: SWEEP_IMAGES_URL, sweepImagesIntervalMs: SWEEP_IMAGES_INTERVAL_MS,
 })
 
 // Run once each on boot (web is gated by depends_on: service_healthy), then on interval.
@@ -117,6 +124,7 @@ runPlatformDigest()
 runActivationEmails()
 runExpireOrders()
 runPurgeTenants()
+runSweepImages()
 const timer = setInterval(runReminders, INTERVAL_MS)
 const subscriptionTimer = setInterval(runSubscriptionSweep, SUBSCRIPTION_INTERVAL_MS)
 const subscriptionReminderTimer = setInterval(runSubscriptionReminders, REMINDER_SWEEP_INTERVAL_MS)
@@ -124,6 +132,7 @@ const digestTimer = setInterval(runPlatformDigest, DIGEST_INTERVAL_MS)
 const activationTimer = setInterval(runActivationEmails, ACTIVATION_INTERVAL_MS)
 const expireOrdersTimer = setInterval(runExpireOrders, EXPIRE_ORDERS_INTERVAL_MS)
 const purgeTenantsTimer = setInterval(runPurgeTenants, PURGE_TENANTS_INTERVAL_MS)
+const sweepImagesTimer = setInterval(runSweepImages, SWEEP_IMAGES_INTERVAL_MS)
 
 function shutdown(signal) {
   log("info", "shutting down", { signal })
@@ -134,6 +143,7 @@ function shutdown(signal) {
   clearInterval(digestTimer)
   clearInterval(activationTimer)
   clearInterval(purgeTenantsTimer)
+  clearInterval(sweepImagesTimer)
   process.exit(0)
 }
 process.on("SIGTERM", () => shutdown("SIGTERM"))

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { deleteImageFiles, unusedImageKeys } from "@/lib/products/images"
 import { and, eq, isNotNull, inArray, sql } from "drizzle-orm"
 import { dbAdmin, withTenant, drug_catalog, product, product_batch, sale_item, category } from "@pharmatrack/db"
 import { DEFAULT_TAXONOMY, findTaxonomyEntry, taxonomyKey } from "@pharmatrack/core"
@@ -207,9 +208,9 @@ export async function DELETE() {
   const result = await withTenant(ctx, async (db) => {
     // Only Quick Start's own products (migration 038) — never ones a teammate
     // added by hand from a catalogue match.
-    const seeded = await db.select({ id: product.id }).from(product).where(eq(product.quick_start, true))
+    const seeded = await db.select({ id: product.id, image_url: product.image_url }).from(product).where(eq(product.quick_start, true))
     const ids = seeded.map((p) => p.id)
-    if (ids.length === 0) return { removed: 0, kept: 0 }
+    if (ids.length === 0) return { removed: 0, kept: 0, freed: [] as string[] }
     const [batched, sold] = await Promise.all([
       db.select({ pid: product_batch.product_id }).from(product_batch).where(inArray(product_batch.product_id, ids)),
       db.select({ pid: sale_item.product_id }).from(sale_item).where(inArray(sale_item.product_id, ids)),
@@ -217,7 +218,10 @@ export async function DELETE() {
     const touched = new Set<string>([...batched.map((b) => b.pid), ...sold.map((s) => s.pid).filter(Boolean) as string[]])
     const removable = ids.filter((id) => !touched.has(id))
     if (removable.length) await db.delete(product).where(inArray(product.id, removable))
-    return { removed: removable.length, kept: ids.length - removable.length }
+    const gone = new Set(removable)
+    const freed = await unusedImageKeys(db, ctx.organizationId, seeded.filter((p) => gone.has(p.id)).map((p) => p.image_url))
+    return { removed: removable.length, kept: ids.length - removable.length, freed }
   })
-  return NextResponse.json(result)
+  await deleteImageFiles(result.freed)
+  return NextResponse.json({ removed: result.removed, kept: result.kept })
 }
