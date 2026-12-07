@@ -39,7 +39,11 @@ Printers and scanners: docs/hardware-testing.md. Tick each row on both devices.
 - [ ] Inventory: filters, search, summary. Batches, edit batch, adjust stock with reason. Stock card.
 - [ ] Receive stock: scan with GS1 fill, new product inline, supplier invoice number
 - [ ] Stock take: count offline, autosave, review, post
-- [ ] Products: new/edit, pack sizes, delete/deactivate. Categories. Suppliers. Drug catalog seed/unseed. CSV bulk import.
+- [ ] Products: new/edit, pack sizes, delete/deactivate. Categories. Suppliers. Drug catalog seed/unseed.
+- [ ] Product photo: choose from gallery, take with the camera, remove. The thumbnail shows in the product list.
+- [ ] Sell in smaller units: strip → 10 capsules. Stock ×10, price ÷10, the strip stays as a pack size. Not offered for controlled products.
+- [ ] Barcode labels: the label-printer layout prints at the pharmacy's label size, the A4 sheet prints on an office printer, Share PDF works. The labels scan back at the POS.
+- [ ] Bulk import: the website's .xlsx template, a messy .xlsx from another system (title rows, "KES 1,200", "Mar-27"), and a CSV. Columns are matched and can be changed by hand. Server check, then import.
 - [ ] Purchases: restock planner ("I'll pick" + search), order, WhatsApp/email to the supplier, receive with short supply / extras / bonus, invoices
 
 ## E. Clinical *(online)*
@@ -50,8 +54,8 @@ Printers and scanners: docs/hardware-testing.md. Tick each row on both devices.
 
 ## F. Management *(online)*
 
-- [ ] Dashboard: today, payment mix, 7 days, best sellers, stock alerts. Branch switch.
-- [ ] Reports: sales / profit / stock value (owner). Periods. **Export CSV** opens the share sheet; the file opens in Sheets.
+- [ ] Dashboard: today, payment mix, 7 days, best sellers, stock alerts. Branch switch. The setup guide on a new pharmacy (each step's button opens the right screen; Hide). The clients-to-call card.
+- [ ] Reports: sales / profit / stock (filters) / stock value (owner). Periods. **Export CSV** opens the share sheet; the file opens in Sheets.
 - [ ] Shift history; close another till's open shift
 - [ ] Debtors: record a cash repayment (it shows in the shift's drawer count), M-Pesa repayment, write-off
 - [ ] Staff: invite, role, branch, phone, PIN, password, suspend, restore, remove. Roles & permissions (owner).
