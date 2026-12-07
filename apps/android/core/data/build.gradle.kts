@@ -20,7 +20,7 @@ android {
     }
     // java.time on Android 7 (minSdk 24).
     compileOptions { isCoreLibraryDesugaringEnabled = true }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions { unitTests.isReturnDefaultValues = true; unitTests.isIncludeAndroidResources = true }
 }
 
 kotlin { jvmToolchain(17) }
@@ -31,6 +31,8 @@ dependencies {
     api(libs.kotlinx.serialization.json)
     api(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
+    // Offline PIN switching checks the server's bcrypt hashes on the phone.
+    implementation(libs.bcrypt)
     api(libs.room.runtime)
     api(libs.room.ktx)
     ksp(libs.room.compiler)
@@ -38,4 +40,6 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }
