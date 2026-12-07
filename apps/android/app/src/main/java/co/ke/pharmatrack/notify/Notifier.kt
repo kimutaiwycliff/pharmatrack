@@ -62,6 +62,8 @@ class Notifier(private val context: Context, private val db: PtDatabase) {
         val key = if (times.isEmpty()) "none" else "$deadline:$pendingSales"
         if (db.kv().get(DEADLINE_KEY) == key) return
         repeat(2) { work.cancelUniqueWork(deadlineWork(it)) }
+        // Nothing waiting any more: take down a reminder already shown, it's no longer true.
+        if (times.isEmpty()) repeat(2) { NotificationManagerCompat.from(context).cancel(2201 + it) }
         times.forEachIndexed { i, at -> schedule(deadlineWork(i), at, SYNC_CHANNEL, 2201 + i, "Sync before midnight", Reminders.deadlineBody(pendingSales)) }
         db.kv().put(KvRow(DEADLINE_KEY, key))
     }

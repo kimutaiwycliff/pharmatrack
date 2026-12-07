@@ -317,14 +317,18 @@ fun BulkImportScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, toa
                 Text("${num(p, "total")} rows", style = MaterialTheme.typography.titleSmall)
                 Text("${num(p, "new")} new · ${num(p, "duplicates")} already yours · ${num(p, "invalid")} won't import · ${num(p, "filled_from_catalog")} filled from the catalogue", color = c.textSecondary)
                 ((p["rows"] as? JsonArray)?.mapNotNull { it as? JsonObject }?.filter { (it["status"] as? JsonPrimitive)?.contentOrNull == "invalid" } ?: emptyList()).take(20).forEach {
-                    Text("Row ${(it["row"] as? JsonPrimitive)?.contentOrNull}: ${(it["name"] as? JsonPrimitive)?.contentOrNull ?: ""} — ${(it["error"] as? JsonPrimitive)?.contentOrNull ?: ""}", color = c.red)
+                    // Our own reason when we have one ("no selling price") reads better than the server's validation text.
+                    val row = (it["row"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+                    val local = row?.let { r -> prepared.getOrNull(r - 1)?.problems }?.takeIf { p -> p.isNotEmpty() }?.joinToString()
+                    Text("Row ${row ?: ""}: ${(it["name"] as? JsonPrimitive)?.contentOrNull ?: ""} — ${local ?: (it["error"] as? JsonPrimitive)?.contentOrNull ?: ""}", color = c.red)
                 }
                 Text("If a product is already yours", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     FilterChip(onDup == "add_stock", { onDup = "add_stock" }, { Text("Add its stock") }); FilterChip(onDup == "skip", { onDup = "skip" }, { Text("Skip it") })
                 }
             }
-            PtButton("Import ${prepared.size} products", {
+            val importable = prepared.count { it.problems.isEmpty() }
+            PtButton("Import $importable product${if (importable == 1) "" else "s"}", {
                 scope.launch {
                     busy = "import"; var created = 0; var failed = 0; var added = 0
                     for ((i, chunk) in prepared.map { it.data }.chunked(200).withIndex()) {

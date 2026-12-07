@@ -116,7 +116,25 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
     }
 
     /** Enter in the search box: one match adds it. */
-    fun submitSearch() { _state.value.results.singleOrNull()?.let { add(it) } }
+    /**
+     * Enter in the search box. A barcode (a pack's or the product's) is looked up
+     * like a scan, so a pack barcode adds the pack — not one loose unit (found on
+     * a device test). Otherwise one match adds it.
+     */
+    fun submitSearch() = viewModelScope.launch {
+        val q = _state.value.query.trim()
+        if (q.isNotEmpty() && !q.contains(' ')) {
+            val target = g.pos.findByScan(q)
+            if (target != null) {
+                if (addNow(target.product, target.unit, 1, quiet = true)) {
+                    remember(target.product); search("", immediate = true)
+                    toast("Added ${target.product.name}${target.unit?.let { " · ${it.label}" } ?: ""}", ToastKind.Success)
+                }
+                return@launch
+            }
+        }
+        _state.value.results.singleOrNull()?.let { add(it) }
+    }
 
     // ── Cart ─────────────────────────────────────────────────────────────────
     private fun setCart(items: List<CartItem>) {
