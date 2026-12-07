@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.pos
 
+import co.ke.pharmatrack.domain.Money
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.ke.pharmatrack.AppGraph
@@ -224,11 +225,11 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
 
     fun canDiscount() = _state.value.staff?.can("pos.discount") == true
 
-    fun setDiscount(key: String, percent: Double) {
+    fun setDiscount(key: String, cents: Long) {
         if (!canDiscount()) { toast("You don't have permission to give discounts", ToastKind.Error); return }
-        val (items, applied) = Cart.setDiscount(_state.value.cart, key, percent) ?: run { toast("That line is no longer in the cart", ToastKind.Error); return }
+        val (items, applied) = Cart.setDiscount(_state.value.cart, key, cents) ?: run { toast("That line is no longer in the cart", ToastKind.Error); return }
         setCart(items)
-        if (applied < percent) toast("${items.first { it.key == key }.productName}: discount capped at ${fmtPct(applied)}%")
+        if (applied < cents) toast("${items.first { it.key == key }.productName}: discount capped at ${Money.formatKES(applied)}")
     }
 
     fun remove(key: String) {

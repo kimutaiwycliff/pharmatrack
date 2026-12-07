@@ -306,7 +306,7 @@ private fun CartLineRow(vm: PosViewModel, s: PosState, line: CartItem) {
                 packs.forEach { p -> FilterChip(line.sellUnit?.packSizeId == p.packSizeId, { vm.setUnit(line.key, p) }, { Text(p.label) }) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                if (vm.canDiscount()) AssistChip({ editDiscount = true }, { Text(if (line.discountPercent > 0) "Discount ${PosViewModel.fmtPct(line.discountPercent)}%" else "Discount") })
+                if (vm.canDiscount()) AssistChip({ editDiscount = true }, { Text(line.totals.discount.let { if (it > 0) "Discount −${Money.formatKES(it)}" else "Discount" }) })
                 val left = cap - line.sellQty
                 if (left <= 5) Text(if (left <= 0) "No more in stock" else "Only $left more ${line.sellUnitLabel}${if (left == 1) "" else "s"} in stock", color = c.amber, style = MaterialTheme.typography.bodySmall)
             }
@@ -316,16 +316,23 @@ private fun CartLineRow(vm: PosViewModel, s: PosState, line: CartItem) {
 }
 
 @Composable
-private fun DiscountDialog(line: CartItem, apply: (Double) -> Unit, dismiss: () -> Unit) {
-    var digits by remember { mutableStateOf(if (line.discountPercent > 0) PosViewModel.fmtPct(line.discountPercent) else "") }
+private fun DiscountDialog(line: CartItem, apply: (Long) -> Unit, dismiss: () -> Unit) {
+    // Whole shillings off this line: easier at the till than a percentage.
+    val current = line.totals.discount
+    var digits by remember { mutableStateOf(if (current > 0) (current / 100).toString() else "") }
+    val cents = (digits.toLongOrNull() ?: 0L) * 100
+    val gross = line.grossCents
+    val max = line.maxDiscountCents
     AlertDialog(onDismissRequest = dismiss, title = { Text("Discount for ${line.productName}") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Text("${digits.ifEmpty { "0" }}%", style = MaterialTheme.typography.displaySmall.merge(TabularNums))
-            Text(line.maxDiscountPercent?.let { "Maximum for ${line.productName}: ${PosViewModel.fmtPct(it)}%" } ?: "No product limit for ${line.productName}", color = Pt.colors.textSecondary)
-            NumberPad({ if (digits.length < 3) digits = (digits + it).trimStart('0') }, { digits = digits.dropLast(1) })
+            Text("KES ${digits.ifEmpty { "0" }}", style = MaterialTheme.typography.displaySmall.merge(TabularNums))
+            Text("Line ${Money.formatKES(gross)} → ${Money.formatKES(gross - minOf(cents, max))}", style = MaterialTheme.typography.bodyMedium.merge(TabularNums))
+            Text(if (line.maxDiscountPercent != null) "Up to ${Money.formatKES(max)} off this line" else "No product limit for ${line.productName}",
+                color = if (cents > max) Pt.colors.amber else Pt.colors.textSecondary)
+            NumberPad({ if (digits.length < 7) digits = (digits + it).trimStart('0') }, { digits = digits.dropLast(1) })
         }
-    }, confirmButton = { TextButton({ apply(digits.toDoubleOrNull() ?: 0.0) }) { Text("Apply discount") } },
-        dismissButton = { TextButton({ apply(0.0) }) { Text("Remove") } })
+    }, confirmButton = { TextButton({ apply(cents) }) { Text("Apply discount") } },
+        dismissButton = { TextButton({ apply(0) }) { Text("Remove") } })
 }
 
 /** The finished sale: receipt preview, print (auto when set), share by WhatsApp, new sale. */

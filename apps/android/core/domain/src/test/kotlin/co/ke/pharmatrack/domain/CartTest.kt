@@ -48,12 +48,39 @@ class CartTest {
         assertEquals(10, merged.items.single().quantity) // 10 + 10 > 15 → trimmed to 1 strip
     }
 
-    @Test fun discountIsCappedByProduct() {
-        val items = ok(Cart.add(emptyList(), para, 5))
-        val (next, applied) = Cart.setDiscount(items, items[0].key, 25.0)!!
-        assertEquals(10.0, applied, 0.0)
-        assertEquals(10.0, next[0].discountPercent, 0.0)
+    @Test fun discountIsAnAmountCappedByProduct() {
+        // 5 tablets × KES 5.50 = KES 27.50; the product allows 10 % → at most KES 2.75 off.
+        val items = ok(Cart.add(emptyList(), para, 10, count = 5))
+        val (next, applied) = Cart.setDiscount(items, items[0].key, 5_00)!!
+        assertEquals(275L, applied)
+        assertEquals(275L, next[0].discountCents)
+        assertEquals(27_50L - 275, Cart.totals(next).total)
+        val (within, ok) = Cart.setDiscount(items, items[0].key, 2_00)!!
+        assertEquals(200L, ok); assertEquals(25_50L, Cart.totals(within).total)
+        assertEquals(0L, Cart.setDiscount(items, items[0].key, -50)!!.second)
         assertEquals(0.0, Cart.clampDiscount(Double.NaN, null), 0.0)
+    }
+
+    @Test fun discountShrinksWhenTheLineDoes() {
+        val noCap = para.copy(maxDiscountPercent = null)
+        var items = ok(Cart.add(emptyList(), noCap, 10, count = 4)) // KES 22.00
+        items = Cart.setDiscount(items, items[0].key, 20_00)!!.first
+        items = ok(Cart.setSellQty(items, items[0].key, 1)) // KES 5.50 now
+        assertEquals(550L, items[0].discountCents)
+        assertEquals(0L, Cart.totals(items).total)
+    }
+
+    @Test fun amountGoesIntoTheSaleExactly() {
+        // KES 1,000.00 line, KES 3.33 off: a 2-decimal percent (0.33 %) would give KES 3.30.
+        val line = CartItem("p1", "A", null, 1, 1000_00, 0.0, "unit", false, false, 10, null, discountCents = 333)
+        val input = line.toLineInput()
+        assertEquals(1000_00L - 333, co.ke.pharmatrack.domain.sync.SalePayload.lineCents(input).net)
+        assertEquals(0.33, co.ke.pharmatrack.domain.sync.SalePayload.storedPercent(input), 0.0)
+    }
+
+    @Test fun cartsSavedWithAPercentStillWork() {
+        val old = CartItem("p1", "A", null, 7, 333, 12.5, "unit", false, false, 100, null)
+        assertEquals(291L, old.totals.discount)
     }
 
     @Test fun undoRestoresOnlyWhenItFits() {

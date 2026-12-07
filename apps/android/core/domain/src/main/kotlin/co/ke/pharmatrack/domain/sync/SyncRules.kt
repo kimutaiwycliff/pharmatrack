@@ -28,6 +28,8 @@ data class CartLineInput(
     val discountPercent: Double,
     val isControlled: Boolean,
     val sellUnit: SellUnit? = null,
+    /** The till's discount as an amount off the whole line; when set it wins over [discountPercent]. */
+    val discountCents: Long? = null,
 ) {
     data class SellUnit(val packSizeId: String, val unitCount: Int, val packPriceCents: Long)
 }
@@ -47,8 +49,15 @@ data class LineCents(val gross: Long, val discount: Long, val net: Long)
 object SalePayload {
     fun lineCents(l: CartLineInput): LineCents {
         val gross = l.sellUnit?.let { jsRound(l.quantity.toDouble() / it.unitCount) * it.packPriceCents } ?: (l.unitPriceCents * l.quantity)
-        val discount = jsRound(gross * l.discountPercent / 100.0)
+        val discount = l.discountCents?.coerceIn(0, gross) ?: jsRound(gross * l.discountPercent / 100.0)
         return LineCents(gross, discount, gross - discount)
+    }
+
+    /** The percent stored with the line (2 decimals, display only): the amount wins for the money. */
+    fun storedPercent(l: CartLineInput): Double {
+        if (l.discountCents == null) return l.discountPercent
+        val c = lineCents(l)
+        return if (c.gross <= 0) 0.0 else minOf(100.0, jsRound(c.discount * 10000.0 / c.gross) / 100.0)
     }
 
     fun effectiveUnitPriceCents(l: CartLineInput): Double = l.sellUnit?.let { it.packPriceCents.toDouble() / it.unitCount } ?: l.unitPriceCents.toDouble()
@@ -72,6 +81,7 @@ object SalePayload {
             if (l.quantity <= 0) throw SalePayloadError("Bad quantity for ${l.productName}")
             if (l.unitPriceCents < 0) throw SalePayloadError("Bad price for ${l.productName}")
             if (l.discountPercent < 0 || l.discountPercent > 100) throw SalePayloadError("Bad discount for ${l.productName}")
+            if (l.discountCents != null && l.discountCents < 0) throw SalePayloadError("Bad discount for ${l.productName}")
             l.sellUnit?.let { u ->
                 if (u.packSizeId.isEmpty() || u.unitCount < 1) throw SalePayloadError("Bad pack size for ${l.productName}")
                 if (u.packPriceCents < 0) throw SalePayloadError("Bad pack price for ${l.productName}")
@@ -90,7 +100,7 @@ object SalePayload {
                 lines.forEach { l -> add(buildJsonObject {
                     put("product_id", l.productId); put("product_name", l.productName); put("product_strength", l.productStrength)
                     put("base_unit", l.baseUnit); put("quantity", l.quantity); put("unit_price", kes(effectiveUnitPriceCents(l)))
-                    put("discount_percent", l.discountPercent); put("line_total", kes(lineCents(l).net.toDouble())); put("is_controlled", l.isControlled)
+                    put("discount_percent", storedPercent(l)); put("line_total", kes(lineCents(l).net.toDouble())); put("is_controlled", l.isControlled)
                     put("sell_unit", l.sellUnit?.let { buildJsonObject { put("pack_size_id", it.packSizeId); put("unit_count", it.unitCount) } } ?: JsonNull)
                 }) }
             })
