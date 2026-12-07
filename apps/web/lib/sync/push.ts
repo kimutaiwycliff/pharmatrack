@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, like, sql } from "drizzle-orm"
 import {
   withTenant, dbAdmin, shift, sale, sale_item, payment, product, product_batch, product_pack_size, controlled_substance_log,
   staff_profile, role_permission, sync_issue, type DrizzleDB,
@@ -10,6 +10,7 @@ import { isLateSync } from "./time"
 import { pushItem, type PushResult, type SaleItem } from "./push-schema"
 import { z } from "zod"
 import { needsMpesaCheck } from "./mpesa-check"
+import { nextReceiptSuffix } from "./receipt"
 import { tagStockChange } from "@/lib/stock/ledger"
 import { creditCustomerProblem, recordCreditSale, shiftCashRepayments } from "@/lib/credit/ledger"
 import { normalizeKePhone } from "@pharmatrack/core"
@@ -119,6 +120,21 @@ async function applyOverride(db: DrizzleDB, ctx: DeviceContext, it: Extract<z.in
 }
 
 // ── sale ─────────────────────────────────────────────────────────────────────
+
+/** Another device sale in this pharmacy that already has this receipt number (unique per org, migration 029). */
+async function receiptClash(db: DrizzleDB, receipt: string) {
+  const [row] = await db.select({ id: sale.id, total_amount: sale.total_amount, created_at: sale.created_at })
+    .from(sale).where(and(eq(sale.receipt_number, receipt), isNotNull(sale.device_id))).limit(1)
+  return row ?? null
+}
+
+/** D01-261207-0007 → D01-261207-0007-2 (or -3, …): the first suffix no sale holds. */
+async function freeReceiptNumber(db: DrizzleDB, receipt: string) {
+  const taken = new Set((await db.select({ r: sale.receipt_number }).from(sale)
+    .where(and(like(sale.receipt_number, `${receipt}-%`), isNotNull(sale.device_id)))).flatMap((x) => (x.r ? [x.r] : [])))
+  return nextReceiptSuffix(receipt, taken)
+}
+
 async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promise<PushResult> {
   const [dupe] = await db.select({ id: sale.id }).from(sale).where(eq(sale.offline_reference, it.client_id)).limit(1)
   if (dupe) return { client_id: it.client_id, status: "duplicate", server_id: dupe.id }
@@ -158,9 +174,16 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
   const subtotal = Math.round(it.items.reduce((s, i) => s + i.line_total, 0) * 100) / 100
   const total = Math.max(0, Math.round((subtotal - it.discount_amount) * 100) / 100)
 
+  // Receipt numbers are made offline. A different sale may already hold this
+  // one (a counter reset, a reinstall, a phone moved back to an older app):
+  // that is NOT a duplicate upload — the client_id check above rules that out.
+  // Keep this sale under the next free suffix and tell the manager.
+  const clash = await receiptClash(db, it.receipt_number)
+  const receiptNumber = clash ? await freeReceiptNumber(db, it.receipt_number) : it.receipt_number
+
   const [saleRow] = await db.insert(sale).values({
     organization_id: ctx.organizationId, branch_id: ctx.branchId, shift_id: shiftId, cashier_id: it.cashier_id,
-    receipt_number: it.receipt_number, status: "completed",
+    receipt_number: receiptNumber, status: "completed",
     subtotal: subtotal.toFixed(2), discount_amount: it.discount_amount.toFixed(2), tax_amount: "0", total_amount: total.toFixed(2),
     payment_method: it.payment_method, offline_reference: it.client_id,
     amount_tendered: it.amount_tendered != null ? it.amount_tendered.toFixed(2) : null,
@@ -170,8 +193,15 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
     created_at: soldAt, device_id: ctx.device.id, synced_at: new Date(),
   }).returning({ id: sale.id })
   const saleId = saleRow!.id
+  if (clash) {
+    await issue(db, ctx, "receipt_clash", { sale_id: saleId, details: {
+      receipt_number: it.receipt_number, saved_as: receiptNumber, other_sale_id: clash.id, other_total: Number(clash.total_amount),
+      other_sold_at: clash.created_at.toISOString(), total, sold_at: soldAt.toISOString(),
+    } })
+    flags.push("receipt_renumbered")
+  }
   await tagStockChange(db, {
-    kind: "sale", sourceType: "sale", sourceId: saleId, ref: it.receipt_number, actorId: it.cashier_id,
+    kind: "sale", sourceType: "sale", sourceId: saleId, ref: receiptNumber, actorId: it.cashier_id,
     note: `Synced from till "${ctx.device.name}"`,
   })
 
@@ -273,6 +303,15 @@ async function applySale(db: DrizzleDB, ctx: DeviceContext, it: SaleItem): Promi
   return { client_id: it.client_id, status: "synced", server_id: saleId, ...(flags.length ? { flags } : {}) }
 }
 
+/** The server id of an item already saved under its client_id, or null. */
+async function storedId(ctx: DeviceContext, it: z.infer<typeof pushItem>): Promise<string | null> {
+  return withTenant(ctx.tenant, async (db) => {
+    if (it.type === "sale") return (await db.select({ id: sale.id }).from(sale).where(eq(sale.offline_reference, it.client_id)).limit(1))[0]?.id ?? null
+    if (it.type === "shift_open") return (await db.select({ id: shift.id }).from(shift).where(eq(shift.client_id, it.client_id)).limit(1))[0]?.id ?? null
+    return null
+  })
+}
+
 /** Record a rejected sale in the inbox with its full payload, so nothing is lost. */
 async function parkRejectedSale(ctx: DeviceContext, raw: unknown, code: string, message: string) {
   try {
@@ -307,8 +346,13 @@ export async function processPush(ctx: DeviceContext, rawItems: unknown[]): Prom
         if (err.status === "rejected" && it.type === "sale") await parkRejectedSale(ctx, raw, err.code, err.message)
         results.push({ client_id: it.client_id, status: err.status, code: err.code, message: err.message })
       } else if (isUnique(err)) {
-        // Raced with another upload of the same item.
-        results.push({ client_id: it.client_id, status: "duplicate", server_id: null })
+        // Only a duplicate if this very item is stored. Anything else (e.g. two
+        // uploads racing for the same receipt suffix) is retried — never
+        // reported as done, or the till would drop a sale the server lacks.
+        const existing = await storedId(ctx, it).catch(() => null)
+        results.push(existing
+          ? { client_id: it.client_id, status: "duplicate", server_id: existing }
+          : { client_id: it.client_id, status: "retry", code: "conflict", message: "Couldn't save yet — will retry" })
       } else {
         console.error("[sync/push] item failed", it.type, it.client_id, err)
         results.push({ client_id: it.client_id, status: "retry", code: "server_error", message: "Server error — will retry" })

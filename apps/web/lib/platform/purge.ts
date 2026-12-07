@@ -2,6 +2,7 @@ import { eq, inArray } from "drizzle-orm"
 import { closed_tenant, dbAdmin, organization, tenant_deletion, user } from "@pharmatrack/db"
 import { ownerContact } from "@/lib/notifications/billing"
 import { soleTenantUserIds } from "./close"
+import { deleteOrganizationImages } from "@/lib/products/images"
 
 type AdminDb = ReturnType<typeof dbAdmin>
 
@@ -47,5 +48,7 @@ export async function purgeTenant(db: AdminDb, orgId: string, actor?: { id: stri
       scheduled_purge_at: pending?.scheduled_purge_at ?? null, purged_at: now, freed_accounts: freedAccounts,
     }).onConflictDoUpdate({ target: closed_tenant.organization_id, set: { purged_at: now, freed_accounts: freedAccounts } })
   })
+  // Its product photos go with it (storage isn't part of the database cascade).
+  await deleteOrganizationImages(orgId)
   return freedAccounts
 }
