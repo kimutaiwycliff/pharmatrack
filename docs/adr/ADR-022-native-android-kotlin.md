@@ -366,10 +366,11 @@ The runbook is docs/android-cutover.md; the device test script is docs/android-t
 - **Release:** `android-native` workflow_dispatch builds, signs, refuses any
   APK not signed with the live certificate, and uploads. versionCodes 200–899
   are for 2.x; 900+ is reserved for an emergency 1.x rollback build.
-- **Found:** the server reports a sale whose receipt number already exists as
-  a "duplicate", so the sale is dropped (`apps/web/lib/sync/push.ts`). 2.0
-  carries the receipt counters over (tested). A rollback to 1.x would reuse
-  numbers, so it isn't safe without a reverse import (see the runbook).
+- **Found and fixed (PR #100):** the server reported a sale whose receipt
+  number another sale already held as a "duplicate", so the sale was dropped.
+  It is now kept under a suffix (`…-2`) with a `receipt_clash` sync issue. 2.0
+  also carries the receipt counters over (tested), so a normal update causes
+  no clashes.
 - **Not done here:** a baseline profile (generating one needs a device or
   emulator) and the on-device accessibility pass (test script section H).
 

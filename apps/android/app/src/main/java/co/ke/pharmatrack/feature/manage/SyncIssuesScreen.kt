@@ -67,6 +67,9 @@ private val KINDS = mapOf(
     "credit_unpermitted" to Kind("Credit sale by someone not allowed", Tone.Warning,
         "A till synced a sale on credit made by staff without “Sell on credit”. The debt is on Debtors. Check it with the customer, then resolve.") { i ->
         "${i.details.kes("amount")} · ${i.details.s("customer_name") ?: ""} ${i.details.s("customer_phone") ?: ""}".trim() },
+    "receipt_clash" to Kind("Receipt number used twice", Tone.Warning,
+        "Two different sales came in with the same receipt number, so this one was saved with a suffix. Both sales are kept, with their stock and payments. Check both against the till; nothing was lost.") { i ->
+        "${i.details.s("receipt_number") ?: ""} saved as ${i.details.s("saved_as") ?: ""} · ${i.details.kes("total")} (the other sale: ${i.details.kes("other_total")})" },
     "rejected_sale" to Kind("Sale couldn't be recorded", Tone.Danger,
         "The full sale is saved here. Record it manually if it really happened (e.g. the cashier lost access mid-shift).") { i ->
         val p = i.details["payload"] as? JsonObject

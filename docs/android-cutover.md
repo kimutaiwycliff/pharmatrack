@@ -95,17 +95,18 @@ Watch daily during stages 1 and 2:
 themselves within hours. Set `min_version_code` if the bug can lose data.
 Meanwhile, set the bridge audience to `none` so no more phones move.
 
-**Full rollback to 1.x: last resort, not ready yet.**
-- *What it would take:* a 1.x build at versionCode 900+, installed from the
-  browser over 2.0.
+**Full rollback to 1.x: last resort.**
+- *What it is:* a 1.x build at versionCode 900+, installed from the browser
+  over 2.0.
 - *Sales made on 2.0:* they live in 2.0's own database. 1.x can't see them
   until they're uploaded. So before rolling a phone back, it must sync on 2.0
   (Sync → Sync now, nothing waiting).
-- *Receipt numbers:* 1.x would continue from its old receipt counters, and the
-  server treats a reused receipt number as a duplicate and drops that sale.
-- A safe rollback build therefore needs a reverse import (read 2.0's
-  `till.db` counters and unsent sales). It is not built. Decide before stage 1
-  whether it's needed.
+- *Receipt numbers:* 1.x continues from its older receipt counters, so it will
+  reuse numbers 2.0 already used. Since PR #100 the server keeps such sales
+  under a suffixed number (`…-2`) and lists them in Sync issues as "Receipt
+  number used twice". Nothing is lost, but expect those issues for a day.
+  Before PR #100 they were silently dropped, so **don't roll back against a
+  server without it**.
 
 **Rollback drill (stage 0, required).** On a test phone:
 1. Sell on 1.x offline and leave the sales unsynced.
