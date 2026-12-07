@@ -34,7 +34,7 @@ fun paymentLabel(p: PaymentInput, till: Boolean = false): String = when (p) {
 fun qtyLabel(i: CartItem): String = i.sellUnit?.let { "${i.sellQty} × ${it.label}" }
     ?: "${i.quantity} ${i.baseUnit}${if (i.quantity == 1 || i.baseUnit.endsWith("s")) "" else "s"}"
 
-private fun JsonElement.plain(): Any? = when (this) {
+fun JsonElement.plain(): Any? = when (this) {
     is JsonNull -> null
     is JsonObject -> mapValues { it.value.plain() }
     is JsonArray -> map { it.plain() }

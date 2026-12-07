@@ -33,12 +33,28 @@ import kotlinx.coroutines.launch
 
 /** Phase 1 settings: appearance, branch, version, upgrade check and sign out. */
 @Composable
-fun SettingsScreen(graph: AppGraph, session: SessionState, onBack: () -> Unit, onSignOut: () -> Unit, onUpgradeCheck: () -> Unit, onPrinter: () -> Unit) {
+fun SettingsScreen(graph: AppGraph, session: SessionState, onBack: () -> Unit, onSignOut: () -> Unit, onUpgradeCheck: () -> Unit, onPrinter: () -> Unit, open: (String) -> Unit = {}) {
     val theme by graph.prefs.theme.collectAsState("system")
     val scope = rememberCoroutineScope()
     val c = Pt.colors
     Scaffold(topBar = { PtTopBar("Settings", onBack) }, containerColor = c.bg) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.lg)) {
+            PtCard(Modifier.fillMaxWidth()) {
+                Text("Pharmacy", style = MaterialTheme.typography.titleSmall)
+                // Each needs the internet; the server re-checks every permission.
+                val links = listOfNotNull(
+                    "profile" to "My profile, PIN & password",
+                    ("organization" to "Pharmacy details").takeIf { session.can("settings.organization") },
+                    ("receipt" to "Receipt").takeIf { session.can("settings.organization") },
+                    ("branches" to "Branches").takeIf { session.can("branches.manage") || session.can("settings.organization") },
+                    "payment-methods" to "Ways to pay",
+                    ("services" to "Appointment services").takeIf { session.can("appointment_services.manage") && session.hasFeature("appointments") },
+                    ("devices" to "Devices & approvals").takeIf { session.can("devices.manage") },
+                    ("permissions" to "Roles & permissions").takeIf { session.me?.role == "owner" },
+                    ("billing" to "Billing").takeIf { session.can("billing.manage") },
+                )
+                links.forEach { (id, label) -> PtButton(label, { open(id) }, Modifier.fillMaxWidth(), kind = ButtonKind.Ghost) }
+            }
             PtCard(Modifier.fillMaxWidth()) {
                 Text("Appearance", style = MaterialTheme.typography.titleSmall)
                 val options = listOf("light", "dark", "system")

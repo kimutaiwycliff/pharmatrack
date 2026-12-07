@@ -52,6 +52,7 @@ class AppGraph(app: Application) {
     val insights = co.ke.pharmatrack.data.manage.InsightsRepository(api)
     val clinical = co.ke.pharmatrack.data.manage.ClinicalRepository(api)
     val staffAdmin = co.ke.pharmatrack.data.manage.StaffRepository(api)
+    val settingsAdmin = co.ke.pharmatrack.data.manage.SettingsRepository(api)
     val stockTake = co.ke.pharmatrack.data.stock.StockTakeRepository(api, db)
     val hardware = Hardware(app)
     val printer = PrinterService(db, hardware, scope)

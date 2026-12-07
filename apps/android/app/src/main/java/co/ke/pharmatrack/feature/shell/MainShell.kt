@@ -131,7 +131,15 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                                 openPatient = { stack.add(ShellRoute.Patient(it)) }, toast = toast)
                             "staff" -> co.ke.pharmatrack.feature.manage.StaffScreen(graph, session, back, open = { stack.add(ShellRoute.StaffMember(it)) },
                                 openPermissions = { stack.add(ShellRoute.Permissions) }, toast = toast)
-                            "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) }, onPrinter = { stack.add(ShellRoute.Printer) })
+                            "profile" -> co.ke.pharmatrack.feature.manage.ProfileScreen(graph, back, toast)
+                            "organization" -> co.ke.pharmatrack.feature.manage.OrganizationScreen(graph, session, back, toast)
+                            "branches" -> co.ke.pharmatrack.feature.manage.BranchesScreen(graph, session, back, toast)
+                            "payment-methods" -> co.ke.pharmatrack.feature.manage.PayMethodsScreen(graph, back, toast)
+                            "devices" -> co.ke.pharmatrack.feature.manage.DevicesScreen(graph, session, back, openIssues = { stack.add(ShellRoute.Menu("sync-issues")) }, toast = toast)
+                            "billing" -> co.ke.pharmatrack.feature.manage.BillingScreen(graph, session, back, toast)
+                            "receipt" -> co.ke.pharmatrack.feature.manage.ReceiptBrandingScreen(graph, session, back, toast)
+                            "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) }, onPrinter = { stack.add(ShellRoute.Printer) },
+                                open = { id -> stack.add(if (id == "permissions") ShellRoute.Permissions else ShellRoute.Menu(id)) })
                             else -> ComingSoon(MENU.firstOrNull { it.id == route.id }?.label ?: "This screen", onBack = back)
                         }
                     }
