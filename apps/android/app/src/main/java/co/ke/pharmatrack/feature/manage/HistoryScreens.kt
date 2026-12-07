@@ -172,12 +172,15 @@ private fun ShiftCard(s: ShiftRow, modifier: Modifier = Modifier) {
     }
 }
 
+/** Same thresholds as web/1.x (lib/shifts/variance.ts): within ±KES 50 is balanced, KES 500+ is serious. */
 @Composable
-private fun VarianceBadge(v: Long?) = when {
-    v == null -> StatusBadge("Closed", Tone.Neutral)
-    v == 0L -> StatusBadge("Balanced", Tone.Success)
-    v > 0 -> StatusBadge("Over ${Money.formatKES(v)}", Tone.Warning)
-    else -> StatusBadge("Short ${Money.formatKES(-v)}", Tone.Danger)
+private fun VarianceBadge(v: Long?) {
+    val kes = v?.let { kotlin.math.abs(it) / 100 }
+    when {
+        v == null || kes == null -> StatusBadge("No count", Tone.Neutral)
+        kes < 50 -> StatusBadge("Balanced", Tone.Success)
+        else -> StatusBadge((if (v > 0) "Over " else "Short ") + Money.formatKES(kotlin.math.abs(v)), if (kes >= 500) Tone.Danger else Tone.Warning)
+    }
 }
 
 @Composable

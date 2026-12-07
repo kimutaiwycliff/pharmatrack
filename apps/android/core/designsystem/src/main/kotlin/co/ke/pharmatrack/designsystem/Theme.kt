@@ -106,8 +106,11 @@ fun PharmaTrackTheme(theme: String = "system", content: @Composable () -> Unit) 
             colorScheme = scheme,
             typography = PtTypography,
             shapes = Shapes(small = RoundedCornerShape(Radius.sm), medium = RoundedCornerShape(Radius.md), large = RoundedCornerShape(Radius.lg)),
-            content = content,
-        )
+        ) {
+            // Text outside a Scaffold/Surface (e.g. the sign-in title) would otherwise be
+            // the default black, invisible in dark theme (found on a device test).
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides c.text, content = content)
+        }
     }
 }
 

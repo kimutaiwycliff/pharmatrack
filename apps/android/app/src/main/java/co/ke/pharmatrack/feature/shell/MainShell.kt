@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
@@ -55,6 +56,7 @@ import co.ke.pharmatrack.nav.Tab
 import co.ke.pharmatrack.nav.barTabs
 import co.ke.pharmatrack.nav.homeTab
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
 
 /** Screens pushed over the tabs (More-menu items, settings, diagnostics). */
 sealed interface ShellRoute {
@@ -90,14 +92,31 @@ sealed interface ShellRoute {
 @Composable
 fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
     val sessionRaw by graph.session.state.collectAsState()
-    val staff by graph.store.observeStaff().collectAsState(null)
+    // null = not read yet; [x] = read (x may be null: nobody selling).
+    val staffRead by remember { graph.store.observeStaff().map { listOf(it) } }.collectAsState(null)
+    val staff = staffRead?.firstOrNull()
     // Whoever is selling now (PIN switch) decides what shows; the session's list is the fallback.
     val session = sessionRaw.copy(me = sessionRaw.me?.let { m -> staff?.let { st -> m.copy(permissions = st.permissions, role = st.role) } ?: m }
         ?: staff?.let { st -> co.ke.pharmatrack.data.model.Me(organizationId = "", role = st.role, permissions = st.permissions) })
     if (!session.subscriptionOk) { SubscriptionGate(session, onSignOut); return }
+    // Navigation 3 keeps each entry's content from when it was first built, so screens
+    // must read the session when they draw — not capture it — or a PIN switch to
+    // another person (or new permissions after a sync) never reaches them.
+    val sessionState = androidx.compose.runtime.rememberUpdatedState(session)
     val snack = remember { androidx.compose.material3.SnackbarHostState() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val toast: (String) -> Unit = { m -> scope.launch { snack.showSnackbar(m) } }
+    // A registered till after "Log out": nobody signed in and nobody selling. Ask who
+    // is selling (PIN, offline) or offer online sign-in, instead of an empty menu.
+    if (staffRead != null && staff == null && sessionRaw.me == null) {
+        CompositionLocalProvider(LocalGraph provides graph) {
+            Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                co.ke.pharmatrack.feature.till.SwitchUserScreen(graph, onBack = null, onSignInOnline = onSignIn, onDone = {}, toast = toast)
+                androidx.compose.material3.SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp))
+            }
+        }
+        return
+    }
     val stack = remember { mutableStateListOf<ShellRoute>(ShellRoute.Tabs) }
     // Sync-deadline and call reminders need this on Android 13+. Asked once; 1.x's grant carries over.
     val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
@@ -119,8 +138,8 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
             entryProvider = { route ->
                 val back = { stack.removeAt(stack.lastIndex); Unit }
                 when (route) {
-                    ShellRoute.Tabs -> NavEntry(route) { Tabs(graph, session, open = { stack.add(it) }, onSignOut = onSignOut, onSignIn = onSignIn, toast = toast) }
-                    is ShellRoute.Menu -> NavEntry(route) {
+                    ShellRoute.Tabs -> NavEntry(route) { val session = sessionState.value; Tabs(graph, session, open = { stack.add(it) }, onSignOut = onSignOut, onSignIn = onSignIn, toast = toast) }
+                    is ShellRoute.Menu -> NavEntry(route) { val session = sessionState.value;
                         when (route.id) {
                             "purchase-orders" -> co.ke.pharmatrack.feature.purchasing.PurchasesScreen(graph, session, back,
                                 openOrder = { id, rcv -> stack.add(ShellRoute.PurchaseOrder(id, rcv)) }, newOrder = { stack.add(ShellRoute.Planner) }, openInvoice = { stack.add(ShellRoute.Invoice(it)) })
@@ -154,52 +173,52 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                             else -> ComingSoon(MENU.firstOrNull { it.id == route.id }?.label ?: "This screen", onBack = back)
                         }
                     }
-                    ShellRoute.UpgradeCheck -> NavEntry(route) { UpgradeCheckScreen(onBack = back) }
-                    ShellRoute.Shifts -> NavEntry(route) { co.ke.pharmatrack.feature.till.ShiftsScreen(graph, back, { stack.add(ShellRoute.SwitchUser) }, toast) }
-                    ShellRoute.SwitchUser -> NavEntry(route) { co.ke.pharmatrack.feature.till.SwitchUserScreen(graph, back, onSignIn, back, toast) }
-                    ShellRoute.Camera -> NavEntry(route) { co.ke.pharmatrack.scan.CameraScanScreen(back, null) }
-                    ShellRoute.Sync -> NavEntry(route) { co.ke.pharmatrack.feature.till.SyncScreen(graph, back, toast) }
-                    ShellRoute.Printer -> NavEntry(route) { co.ke.pharmatrack.feature.till.PrinterSettingsScreen(graph, back, toast) }
-                    ShellRoute.Sales -> NavEntry(route) {
+                    ShellRoute.UpgradeCheck -> NavEntry(route) { val session = sessionState.value; UpgradeCheckScreen(onBack = back) }
+                    ShellRoute.Shifts -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.till.ShiftsScreen(graph, back, { stack.add(ShellRoute.SwitchUser) }, toast) }
+                    ShellRoute.SwitchUser -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.till.SwitchUserScreen(graph, back, onSignIn, back, toast) }
+                    ShellRoute.Camera -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.scan.CameraScanScreen(back, null) }
+                    ShellRoute.Sync -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.till.SyncScreen(graph, back, toast) }
+                    ShellRoute.Printer -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.till.PrinterSettingsScreen(graph, back, toast) }
+                    ShellRoute.Sales -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.manage.SalesHistoryScreen(graph, session, back, onThisPhone = { stack.add(ShellRoute.PhoneSales) }, open = { stack.add(ShellRoute.Sale(it)) })
                     }
-                    ShellRoute.PhoneSales -> NavEntry(route) { co.ke.pharmatrack.feature.till.LocalSalesScreen(graph, back, toast) }
-                    is ShellRoute.Book -> NavEntry(route) { co.ke.pharmatrack.feature.manage.BookScreen(graph, session, route.prefill, back, onSaved = back, toast = toast) }
-                    is ShellRoute.StaffMember -> NavEntry(route) { co.ke.pharmatrack.feature.manage.StaffMemberScreen(graph, session, route.member, back, toast) }
-                    ShellRoute.Permissions -> NavEntry(route) { co.ke.pharmatrack.feature.manage.PermissionsScreen(graph, session, back, toast) }
-                    ShellRoute.CallList -> NavEntry(route) { co.ke.pharmatrack.feature.manage.CallListScreen(graph, session, back, toast) }
-                    is ShellRoute.Patient -> NavEntry(route) {
+                    ShellRoute.PhoneSales -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.till.LocalSalesScreen(graph, back, toast) }
+                    is ShellRoute.Book -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.manage.BookScreen(graph, session, route.prefill, back, onSaved = back, toast = toast) }
+                    is ShellRoute.StaffMember -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.manage.StaffMemberScreen(graph, session, route.member, back, toast) }
+                    ShellRoute.Permissions -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.manage.PermissionsScreen(graph, session, back, toast) }
+                    ShellRoute.CallList -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.manage.CallListScreen(graph, session, back, toast) }
+                    is ShellRoute.Patient -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.manage.PatientScreen(graph, session, route.id, back, book = { stack.add(ShellRoute.Book(co.ke.pharmatrack.feature.manage.BookPrefill(customer = it))) },
                             prescribe = { stack.add(ShellRoute.NewRx(it)) }, toast = toast)
                     }
-                    is ShellRoute.NewRx -> NavEntry(route) {
+                    is ShellRoute.NewRx -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.manage.NewPrescriptionScreen(graph, route.patient, back, onSaved = { id -> stack.removeAt(stack.lastIndex); if (route.patient == null && id.isNotEmpty()) stack.add(ShellRoute.Patient(id)) }, toast = toast)
                     }
-                    is ShellRoute.Sale -> NavEntry(route) { co.ke.pharmatrack.feature.manage.SaleDetailScreen(graph, route.id, back, toast) }
-                    is ShellRoute.Shift -> NavEntry(route) { co.ke.pharmatrack.feature.manage.ShiftDetailScreen(graph, session, route.id, back, toast) }
-                    is ShellRoute.Debtor -> NavEntry(route) {
+                    is ShellRoute.Sale -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.manage.SaleDetailScreen(graph, route.id, back, toast) }
+                    is ShellRoute.Shift -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.manage.ShiftDetailScreen(graph, session, route.id, back, toast) }
+                    is ShellRoute.Debtor -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.manage.StatementScreen(graph, session, route.customerId, back, openSale = { stack.add(ShellRoute.Sale(it)) }, toast = toast)
                     }
-                    is ShellRoute.ProductStock -> NavEntry(route) {
+                    is ShellRoute.ProductStock -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.stock.ProductStockScreen(graph, session, route.product, back,
                             receive = { stack.add(ShellRoute.Receive(route.product.id)) }, stockCard = { stack.add(ShellRoute.StockCard(route.product)) }, toast = toast)
                     }
-                    is ShellRoute.StockCard -> NavEntry(route) { co.ke.pharmatrack.feature.stock.StockCardScreen(graph, session, route.product, back) }
-                    is ShellRoute.Receive -> NavEntry(route) {
+                    is ShellRoute.StockCard -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.stock.StockCardScreen(graph, session, route.product, back) }
+                    is ShellRoute.Receive -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.stock.ReceiveStockScreen(graph, session, route.productId, back,
                             openOrder = { stack.add(ShellRoute.PurchaseOrder(it, receive = true)) }, camera = { stack.add(ShellRoute.Camera) }, toast = toast)
                     }
-                    is ShellRoute.PurchaseOrder -> NavEntry(route) {
+                    is ShellRoute.PurchaseOrder -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.purchasing.OrderScreen(graph, session, route.id, route.receive, back, openInvoice = { stack.add(ShellRoute.Invoice(it)) }, camera = { stack.add(ShellRoute.Camera) }, toast = toast)
                     }
-                    ShellRoute.Planner -> NavEntry(route) {
+                    ShellRoute.Planner -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.purchasing.RestockPlannerScreen(graph, session, back, openOrder = { stack.removeAt(stack.lastIndex); stack.add(ShellRoute.PurchaseOrder(it)) }, toast = toast)
                     }
-                    is ShellRoute.Invoice -> NavEntry(route) {
+                    is ShellRoute.Invoice -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.purchasing.InvoiceScreen(graph, session, route.id, back, openOrder = { stack.add(ShellRoute.PurchaseOrder(it)) }, toast = toast)
                     }
-                    is ShellRoute.StockTake -> NavEntry(route) { co.ke.pharmatrack.feature.stock.StockTakeSessionScreen(graph, session, route.id, back, toast) }
-                    is ShellRoute.ProductEdit -> NavEntry(route) {
+                    is ShellRoute.StockTake -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.stock.StockTakeSessionScreen(graph, session, route.id, back, toast) }
+                    is ShellRoute.ProductEdit -> NavEntry(route) { val session = sessionState.value;
                         co.ke.pharmatrack.feature.stock.ProductEditScreen(graph, session, route.id, back, openOther = { stack.removeAt(stack.lastIndex); stack.add(ShellRoute.ProductEdit(it)) }, toast = toast)
                     }
                 }
