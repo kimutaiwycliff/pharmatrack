@@ -203,7 +203,7 @@ fun ReportsScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, openSa
     var period by remember { mutableStateOf(Period.Week) }
     var branch by remember { mutableStateOf(defaultBranch(session)) }
     val owner = session.me?.role == "owner"
-    val tabs = listOfNotNull("Sales", "Profit", if (owner) "Stock value" else null)
+    val tabs = listOfNotNull("Sales", "Profit", "Stock", if (owner) "Stock value" else null)
     Page("Reports", onBack) {
         if (!session.can("reports.view")) { EmptyState("Not available", "Ask the owner for access to reports."); return@Page }
         if (!session.hasFeature("reports")) { EmptyState("Not on your plan", "Your plan doesn't include reports. See Billing."); return@Page }
@@ -216,6 +216,7 @@ fun ReportsScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, openSa
         when (tab) {
             0 -> SalesTab(g, from, to, branch, openSale, canCost = session.can("cost.view"))
             1 -> ProfitTab(g, from, to, branch, canCost = session.can("cost.view"))
+            2 -> InventoryTab(g, branch, canCost = session.can("cost.view"))
             else -> StockValueTab(g, branch)
         }
     }
@@ -306,5 +307,52 @@ private fun StockValueTab(g: AppGraph, branch: String?) {
         }
         if (v.expiredProducts > 0) Kpi("Expired stock (at cost)", Modifier.fillMaxWidth()) { MoneyText(v.expiredCostCents, color = c.red); Text("${v.expiredProducts} products — write it off in Inventory", color = c.textSecondary) }
         if (v.missingCost > 0) Text("${v.missingCost} products have no cost price, so they aren't in the cost or profit figures.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private val STOCK_FILTERS = listOf("all" to "All", "out_of_stock" to "Out of stock", "low_stock" to "Low stock", "expiring" to "Expiring", "controlled" to "Controlled")
+private fun stockStatus(s: String) = when (s) { "out_of_stock" -> "Out of stock" to Tone.Danger; "low_stock" -> "Low stock" to Tone.Warning; "expiring" -> "Expiring" to Tone.Warning; else -> "OK" to Tone.Success }
+
+/** Inventory report (1.x InventorySummary): counts, filters, every product's stock, CSV. */
+@Composable
+private fun InventoryTab(g: AppGraph, branch: String?, canCost: Boolean) {
+    val loader = rememberLoader(branch) { g.insights.inventory(branch) }
+    var filter by remember { mutableStateOf("all") }
+    var shown by remember { mutableIntStateOf(100) }
+    val c = Pt.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Loaded(loader, "The inventory report") { r ->
+        KpiRow {
+            Kpi("Products", Modifier.weight(1f)) { Text("${r.totalSkus}", style = MaterialTheme.typography.titleLarge) }
+            Kpi("Out of stock", Modifier.weight(1f)) { Text("${r.outOfStock}", style = MaterialTheme.typography.titleLarge, color = if (r.outOfStock > 0) c.red else c.text) }
+        }
+        KpiRow {
+            Kpi("Low stock", Modifier.weight(1f)) { Text("${r.lowStock}", style = MaterialTheme.typography.titleLarge, color = if (r.lowStock > 0) c.amber else c.text) }
+            Kpi("Expiring ≤90 days", Modifier.weight(1f)) { Text("${r.expiring}", style = MaterialTheme.typography.titleLarge, color = if (r.expiring > 0) c.amber else c.text) }
+        }
+        val counts = mapOf("all" to r.totalSkus, "out_of_stock" to r.outOfStock, "low_stock" to r.lowStock, "expiring" to r.expiring, "controlled" to r.controlled)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            STOCK_FILTERS.forEach { (k, l) -> FilterChip(filter == k, { filter = k; shown = 100 }, { Text("$l (${counts[k] ?: 0})") }) }
+        }
+        val items = r.items.filter { when (filter) { "all" -> true; "controlled" -> it.controlled; else -> it.status == filter } }
+        PtCard(Modifier.fillMaxWidth()) {
+            CardTitle("${items.size} product${if (items.size == 1) "" else "s"}") {
+                val k: (Long?) -> Any? = { it?.let(co.ke.pharmatrack.domain.Csv::kes) ?: "" }
+                val head = listOf("Product", "Brand", "Strength", "Form", "Stock on hand", "Reorder level", "Days to expiry", "Status", "Controlled", "Selling price (KES)")
+                runCatching { co.ke.pharmatrack.share.Share.csv(context, co.ke.pharmatrack.domain.Csv.fileName("inventory"), if (canCost) head + "Cost price (KES)" else head,
+                    items.map { i -> listOf<Any?>(i.name, i.brand ?: "", i.strength ?: "", i.form ?: "", i.stock, i.reorder, i.expiryDays ?: "", stockStatus(i.status).first,
+                        if (i.controlled) "Yes" else "No", k(i.priceCents)).let { if (canCost) it + k(i.costCents) else it } }) }
+            }
+            if (items.isEmpty()) Text("Nothing here", color = c.textSecondary)
+            items.take(shown).forEach { i -> Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(i.name + (i.strength?.let { " $it" } ?: ""))
+                    Text(listOfNotNull("${i.stock} in stock", "reorder at ${i.reorder}", i.expiryDays?.let { d -> if (d < 0) "expired" else "expires in $d days" }.takeIf { i.expiryDays != null && i.expiryDays <= 90 },
+                        if (i.controlled) "controlled" else null).joinToString(" · "), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                }
+                stockStatus(i.status).let { (l, t) -> StatusBadge(l, t) }
+            } }
+            if (items.size > shown) androidx.compose.material3.TextButton({ shown += 100 }) { Text("Show more (${items.size - shown} left)") }
+        }
     }
 }

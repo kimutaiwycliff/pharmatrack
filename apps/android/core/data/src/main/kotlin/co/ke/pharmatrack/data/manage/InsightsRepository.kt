@@ -20,6 +20,10 @@ data class FinancialReport(val revenueCents: Long, val discountCents: Long, val 
 data class StockValue(val costCents: Long, val retailCents: Long, val profitCents: Long, val marginPercent: Double?, val expiredCostCents: Long, val units: Int, val products: Int,
                       val missingCost: Int, val expiredProducts: Int)
 
+data class InventoryItem(val id: String, val name: String, val brand: String?, val strength: String?, val form: String?, val stock: Int, val reorder: Int,
+                         val expiryDays: Int?, val status: String, val controlled: Boolean, val priceCents: Long?, val costCents: Long?)
+data class InventoryReport(val totalSkus: Int, val outOfStock: Int, val lowStock: Int, val expiring: Int, val controlled: Int, val items: List<InventoryItem>)
+
 /** Dashboard and reports (server-side aggregates, Nairobi days). Online only. */
 class InsightsRepository(private val api: Api) {
     private suspend fun json(path: String) = api.get(path, JsonObject.serializer())
@@ -54,6 +58,14 @@ class InsightsRepository(private val api: Api) {
         val s = o.o("summary")!!
         FinancialReport(s.c("totalRevenue") ?: 0, s.c("totalDiscounts") ?: 0, s.n("transactions") ?: 0, s.c("avgOrderValue") ?: 0, s.c("totalProfit") ?: 0,
             o.list("monthlyChart").map { Month(it.t("month") ?: "", it.c("revenue") ?: 0, it.c("discounts") ?: 0, it.c("profit") ?: 0, it.n("count") ?: 0) })
+    }
+
+    /** Every active product's stock, with status (out of stock / low / expiring ≤90 days / ok). */
+    suspend fun inventory(branchId: String?): ApiResult<InventoryReport> = json("/api/reports?report=inventory${br(branchId)}").map { o ->
+        val s = o.o("summary")
+        InventoryReport(s?.n("totalSKUs") ?: 0, s?.n("outOfStock") ?: 0, s?.n("lowStock") ?: 0, s?.n("expiring") ?: 0, s?.n("controlled") ?: 0,
+            o.list("items").map { InventoryItem(it.t("product_id") ?: it.t("id") ?: "", it.t("name") ?: "", it.t("brand_name"), it.t("strength"), it.t("dosage_form"),
+                it.n("stock_on_hand") ?: 0, it.n("reorder_level") ?: 0, it.n("expiry_days"), it.t("status") ?: "ok", it.t("is_controlled") == "true", it.c("selling_price"), it.c("cost_price")) })
     }
 
     /** Owner only. */
