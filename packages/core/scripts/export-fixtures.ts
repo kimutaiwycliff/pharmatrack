@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url"
 import { applyDiscount, formatKES, fromCents, toCents } from "../src/money"
 import { isValidKeMobile, keMobileError, normalizeKePhone } from "../src/phone"
 import { toCSV } from "../src/csv"
+import * as ir from "../../../apps/web/lib/inventory/importRows"
 import { encodeCode128B } from "../src/barcode/code128"
 import { CAPABILITIES, CAPABILITY_KEYS, PERMISSION_GROUPS, STAFF_ROLES, homeRouteFor, hasBackOfficeAccess, resolvePermissions, type Capability } from "../src/permissions"
 import { PLAN_MATRIX, effectivePlanCode, hasFeature, type Feature } from "../src/entitlements"
@@ -419,3 +420,42 @@ write("csv", {
 write("code128", {
   encode: cases(["PTMD3K9Z1AB2", "6164001234567", "A", "Panadol 500mg", "~ok!", "", "café"], (t) => encodeCode128B(t)),
 })
+
+// Bulk import (web apps/web/lib/inventory/importRows.ts): column guessing and
+// value cleaning for messy pharmacy spreadsheets, shared with the native app.
+{
+  const headers = [
+    "Name", "Product Name", "ITEM DESCRIPTION", "Generic", "Brand Name", "Mfr", "Barcode", "EAN", "Item Code", "Strength", "Form", "UoM",
+    "Department", "Sub Category", "Pack", "Pack Size", "Units per pack", "Cost", "Buying Price (KES)", "Pack cost", "Selling price", "Retail Price",
+    "Price per box", "Selling price per pack", "Reorder", "Min stock", "Supplier", "Vendor name", "Controlled?", "POM", "Rx only", "Qty", "Stock on hand",
+    "Batch No.", "Lot", "Expiry", "Exp. Date", "Best before", "Notes", "PPB Reg No", "", "   ", "Something else", "Strip price", "carton cost price",
+  ]
+  const numbers: unknown[] = [12, 12.5, "1,200.50", "KES 1,200", "Ksh. 45/=", "KSHS 3", " 7 ", "abc", "", null, "-3.5", "1e3", "12.50 per tab", "007", 0, "0.10"]
+  const dates: unknown[] = [
+    "2027-03-31", "2027/3/1", "31/03/2027", "1/4/27", "03/2027", "2027-03", "3-27", "Mar-27", "MAR 2027", "15 Mar 2027", "March 2027",
+    "15-mar-27", "Feb 2028", "2/2028", 46000, 45000.6, "46000", 12, "31/02/2027", "13/2027", "1999-01-01", "", null, "next year", "Sept 2027",
+  ]
+  const sheetHeaders = ["Item", "Generic", "Pack size", "Price per box", "Cost price per pack", "Qty", "Expiry", "Batch", "Controlled?"]
+  const sheetRows: unknown[][] = [
+    ["Panadol 500mg", "Paracetamol", 10, "KES 50", "30", 20, "Mar-27", "B1", "no"],
+    ["Amoxil", "", 1, 120, "", 0, "", "", ""],
+    ["", "", "", "", "", "", "", "", ""],
+    ["Brufen", "Ibuprofen", "", "", 5, "3", "garbage", "B2", "yes"],
+    ["No price", "", 12, "", "", 5, "", "", ""],
+    ["Pack+unit", "", 10, 100, 60, 1, "2027-01-15", "B3", ""],
+  ]
+  write("importRows", {
+    guessField: cases(headers, (h) => ir.guessField(h)),
+    autoMapping: cases([headers.slice(0, 12), ["Generic name", "Price", "Qty"], ["Drug", "Generic", "SP"], [], sheetHeaders], (h) => ir.autoMapping(h)),
+    cleanNumber: cases(numbers, (v) => ir.cleanNumber(v)),
+    cleanDate: cases(dates, (v) => ir.cleanDate(v)),
+    toImportRows: cases(
+      [
+        { headers: sheetHeaders, rows: sheetRows, hasBranch: true },
+        { headers: sheetHeaders, rows: sheetRows, hasBranch: false },
+        { headers: ["Name", "Selling price", "Selling price per pack", "Units per pack", "Cost price"], rows: [["A", 10, 90, 10, 15], ["B", 5, 40, 1, 1]], hasBranch: true },
+      ],
+      ({ headers: h, rows, hasBranch }) => ir.toImportRows(h, rows, ir.autoMapping(h), { hasBranch }),
+    ),
+  })
+}

@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.stock
 
+import co.ke.pharmatrack.domain.ImportRows
+import co.ke.pharmatrack.domain.Xlsx
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -216,59 +218,116 @@ fun parseCsv(text: String): List<List<String>> {
     return rows.filter { r -> r.any { it.isNotBlank() } }
 }
 
-/** Bulk import from a CSV in the template's columns: server preview first, then 200-row chunks. */
+/**
+ * Bulk import from Excel (.xlsx) or CSV, as the web does it: find the header
+ * row, guess which column is which (editable), clean prices and dates
+ * (ImportRows, shared with the web through fixtures), have the server check
+ * every row, then import in 200-row chunks.
+ */
 @Composable
 fun BulkImportScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, toast: (String) -> Unit) {
     val context = LocalContext.current
-    var rows by remember { mutableStateOf<List<Map<String, String>>>(emptyList()) }
+    var fileName by remember { mutableStateOf<String?>(null) }
+    var headers by remember { mutableStateOf<List<String>>(emptyList()) }
+    var dataRows by remember { mutableStateOf<List<List<Any?>>>(emptyList()) }
+    var mapping by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var choosing by remember { mutableStateOf<ImportRows.Field?>(null) }
     var preview by remember { mutableStateOf<JsonObject?>(null) }
     var onDup by remember { mutableStateOf("add_stock") }
     var busy by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val c = Pt.colors
     fun num(o: JsonObject?, k: String) = (o?.get(k) as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+    val prepared = remember(headers, dataRows, mapping) { ImportRows.toImportRows(headers, dataRows, mapping, hasBranch = session.branchId != null) }
+    val nameMapped = "name" in mapping
+    val priceMapped = "selling_price" in mapping || "pack_selling_price" in mapping
+
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
-        val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: return@rememberLauncherForActivityResult
-        val table = parseCsv(text)
-        val head = table.firstOrNull()?.map { it.trim().lowercase() }.orEmpty()
-        val missing = listOf("name", "selling_price").filter { it !in head }
         error = null; preview = null; result = null
-        when {
-            missing.isNotEmpty() -> { error = "That file needs these columns: ${missing.joinToString()}. Use the template's headings: ${HEADERS.joinToString(", ")}."; rows = emptyList() }
-            table.size < 2 -> { error = "That file has no data rows"; rows = emptyList() }
-            table.size - 1 > 2000 -> { error = "That file has ${table.size - 1} rows — import up to 2000 at a time"; rows = emptyList() }
-            else -> {
-                rows = table.drop(1).map { r -> head.mapIndexed { i, h -> h to (r.getOrNull(i) ?: "") }.toMap() }
-                scope.launch { busy = "preview"
-                    preview = (g.catalog.importRows(session.branchId, rows, true, onDup, 0) as? ApiResult.Ok)?.value
-                    if (preview == null) error = "Couldn't check the file. Check your connection and try again."
-                    busy = null }
+        scope.launch {
+            busy = "read"
+            try {
+                val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "file"
+                val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } ?: error("Couldn't open that file")
+                val table: List<List<Any?>> = when {
+                    name.endsWith(".xls", true) -> error("Old .xls files aren't supported — in Excel use File → Save As → .xlsx or CSV")
+                    // .xlsx is a zip ("PK"), whatever the file is called.
+                    bytes.size > 1 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte() ->
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Xlsx.read(bytes.inputStream()) }
+                    else -> parseCsv(bytes.decodeToString())
+                }
+                val h = ImportRows.findHeaderRow(table)
+                val head = table.getOrNull(h).orEmpty().map { (it as? Double)?.let(ImportRows::jsNum) ?: it?.toString()?.trim().orEmpty() }
+                val body = table.drop(h + 1)
+                when {
+                    head.all { it.isEmpty() } -> error("That file has no column headings")
+                    body.count { r -> r.any { it != null && it.toString().isNotBlank() } } == 0 -> error("That file has no data rows")
+                    body.size > 2000 -> error("That file has ${body.size} rows — import up to 2000 at a time")
+                }
+                fileName = name; headers = head; dataRows = body; mapping = ImportRows.autoMapping(head)
+            } catch (e: Exception) {
+                error = e.message ?: "Couldn't read that file"; headers = emptyList(); dataRows = emptyList(); mapping = emptyMap()
             }
+            busy = null
         }
     }
+    fun check() = scope.launch {
+        busy = "preview"; preview = null
+        preview = (g.catalog.importRows(session.branchId, prepared.map { it.data }, true, onDup, 0) as? ApiResult.Ok)?.value
+        if (preview == null) error = "Couldn't check the file. Check your connection and try again."
+        busy = null
+    }
+
     Screen("Bulk import", onBack) {
         if (!session.can("stock.receive")) { EmptyState("Not available", "Bulk import needs the “Receive stock” permission. Ask the owner to turn it on for your role."); return@Screen }
-        Text("Import up to 2000 products from a CSV with these columns (the website's template): ${HEADERS.joinToString(", ")}. Opening stock needs a batch number and expiry.", color = Pt.colors.textSecondary)
-        PtButton(if (rows.isEmpty()) "Pick CSV file" else "Pick another", { pick.launch("text/*") }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary, loading = busy == "preview")
+        Text("Import up to 2000 products from an Excel (.xlsx) or CSV file. Columns are matched for you — check them below. Products you already have are never added twice.", color = c.textSecondary)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            PtButton(if (headers.isEmpty()) "Pick a file" else "Pick another", {
+                pick.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream", "application/vnd.ms-excel"))
+            }, Modifier.weight(1f), kind = ButtonKind.Secondary, loading = busy == "read")
+            TextButton({ runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(g.api.baseUrl + "/templates/pharmatrack-product-import-template.xlsx"))) } }) { Text("Get the template") }
+        }
         error?.let { Banner(it, Tone.Danger) }
+        if (headers.isNotEmpty()) {
+            PtCard(Modifier.fillMaxWidth()) {
+                Text("${fileName ?: "File"} · ${prepared.size} rows", style = MaterialTheme.typography.titleSmall)
+                Text("Which column is which", style = MaterialTheme.typography.labelLarge)
+                ImportRows.FIELDS.forEach { f ->
+                    val h = mapping[f.key]
+                    if (h != null || f.required || f.key == "selling_price") Row(Modifier.fillMaxWidth().clickable { choosing = f }.padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+                        Text(f.label + if (f.required) " *" else "", Modifier.weight(1f))
+                        Text(h ?: "Not matched", color = if (h == null) c.amber else c.textSecondary)
+                    }
+                }
+                TextButton({ choosing = ImportRows.FIELDS.first { it.key !in mapping } }) { Text("Match another column…") }
+                if (!nameMapped) Text("Match the product name column to continue.", color = c.red)
+                else if (!priceMapped) Text("Match a selling price column to continue.", color = c.red)
+                val bad = prepared.filter { it.problems.isNotEmpty() }
+                if (bad.isNotEmpty()) Text("${bad.size} row${if (bad.size == 1) "" else "s"} won't import: " + bad.take(3).joinToString("; ") { (it.data["name"] ?: "row") + " — " + it.problems.joinToString() }, color = c.red, style = MaterialTheme.typography.bodySmall)
+                val warned = prepared.filter { it.warnings.isNotEmpty() }
+                if (warned.isNotEmpty()) Text("${warned.size} with a note: " + warned.take(3).joinToString("; ") { (it.data["name"] ?: "row") + " — " + it.warnings.joinToString() }, color = c.amber, style = MaterialTheme.typography.bodySmall)
+                PtButton("Check with the server", { check() }, Modifier.fillMaxWidth(), loading = busy == "preview", enabled = nameMapped && priceMapped)
+            }
+        }
         preview?.let { p ->
             PtCard(Modifier.fillMaxWidth()) {
                 Text("${num(p, "total")} rows", style = MaterialTheme.typography.titleSmall)
-                Text("${num(p, "new")} new · ${num(p, "duplicates")} already yours · ${num(p, "invalid")} won't import · ${num(p, "filled_from_catalog")} filled from the catalogue", color = Pt.colors.textSecondary)
+                Text("${num(p, "new")} new · ${num(p, "duplicates")} already yours · ${num(p, "invalid")} won't import · ${num(p, "filled_from_catalog")} filled from the catalogue", color = c.textSecondary)
                 ((p["rows"] as? JsonArray)?.mapNotNull { it as? JsonObject }?.filter { (it["status"] as? JsonPrimitive)?.contentOrNull == "invalid" } ?: emptyList()).take(20).forEach {
-                    Text("Row ${(it["row"] as? JsonPrimitive)?.contentOrNull}: ${(it["name"] as? JsonPrimitive)?.contentOrNull ?: ""} — ${(it["error"] as? JsonPrimitive)?.contentOrNull ?: ""}", color = Pt.colors.red)
+                    Text("Row ${(it["row"] as? JsonPrimitive)?.contentOrNull}: ${(it["name"] as? JsonPrimitive)?.contentOrNull ?: ""} — ${(it["error"] as? JsonPrimitive)?.contentOrNull ?: ""}", color = c.red)
                 }
                 Text("If a product is already yours", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     FilterChip(onDup == "add_stock", { onDup = "add_stock" }, { Text("Add its stock") }); FilterChip(onDup == "skip", { onDup = "skip" }, { Text("Skip it") })
                 }
             }
-            PtButton("Import ${rows.size} products", {
+            PtButton("Import ${prepared.size} products", {
                 scope.launch {
                     busy = "import"; var created = 0; var failed = 0; var added = 0
-                    for ((i, chunk) in rows.chunked(200).withIndex()) {
+                    for ((i, chunk) in prepared.map { it.data }.chunked(200).withIndex()) {
                         when (val r = g.catalog.importRows(session.branchId, chunk, false, onDup, i * 200)) {
                             is ApiResult.Ok -> { created += num(r.value, "created"); failed += num(r.value, "failed"); added += num(r.value, "stockBatches") }
                             else -> { error = "Stopped at row ${i * 200 + 1}: ${r.message}. Rows before it were saved."; break }
@@ -279,5 +338,23 @@ fun BulkImportScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, toa
             }, Modifier.fillMaxWidth(), loading = busy == "import", large = true)
         }
         result?.let { Banner(it, Tone.Success) }
+    }
+    choosing?.let { f ->
+        AlertDialog(onDismissRequest = { choosing = null }, title = { Text(f.label) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                f.hint?.let { Text(it, color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
+                if (f.key !in mapping) Text("Pick another field:", style = MaterialTheme.typography.labelLarge)
+                if (f.key !in mapping) ImportRows.FIELDS.filter { it.key !in mapping }.forEach { other ->
+                    TextButton({ choosing = other }) { Text(other.label) }
+                }
+                Text("Column", style = MaterialTheme.typography.labelLarge)
+                headers.filter { it.isNotEmpty() }.distinct().forEach { h ->
+                    TextButton({ mapping = mapping.filterValues { it != h } + (f.key to h); preview = null; choosing = null }) {
+                        Text(h + (mapping.entries.firstOrNull { it.value == h && it.key != f.key }?.let { " (now ${ImportRows.FIELDS.first { x -> x.key == it.key }.label})" } ?: ""))
+                    }
+                }
+                TextButton({ mapping = mapping - f.key; preview = null; choosing = null }) { Text("Not in my sheet", color = c.red) }
+            }
+        }, confirmButton = { TextButton({ choosing = null }) { Text("Close") } })
     }
 }
