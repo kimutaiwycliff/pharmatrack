@@ -235,6 +235,8 @@ interface ShiftDao {
     @Query("SELECT * FROM local_shifts WHERE closed_at IS NULL ORDER BY opened_at") fun observeOpen(): Flow<List<LocalShiftEntity>>
     @Query("SELECT * FROM local_shifts WHERE client_id = :id") suspend fun get(id: String): LocalShiftEntity?
     @Query("UPDATE local_shifts SET cash_sales_cents = cash_sales_cents + :cash, sales_count = sales_count + 1 WHERE client_id = :id") suspend fun addSale(id: String, cash: Long)
+    /** Cash taken outside a sale (a debtor's repayment): it's in this drawer at close. */
+    @Query("UPDATE local_shifts SET cash_sales_cents = cash_sales_cents + :cash WHERE client_id = :id") suspend fun addCash(id: String, cash: Long)
     @Query("UPDATE local_shifts SET closed_at = :at, closing_cash_cents = :cash, notes = :notes, closed_by = :by WHERE client_id = :id AND closed_at IS NULL")
     suspend fun close(id: String, at: Long, cash: Long?, notes: String?, by: String?): Int
     @Query("SELECT * FROM local_shifts ORDER BY opened_at DESC LIMIT :limit") fun observeRecent(limit: Int): Flow<List<LocalShiftEntity>>

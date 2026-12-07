@@ -75,6 +75,10 @@ sealed interface ShellRoute {
     data class StockTake(val id: String) : ShellRoute
     data object Planner : ShellRoute
     data class Invoice(val id: String) : ShellRoute
+    data class Debtor(val customerId: String) : ShellRoute
+    data class Sale(val id: String) : ShellRoute
+    data class Shift(val id: String) : ShellRoute
+    data object PhoneSales : ShellRoute
 }
 
 @Composable
@@ -108,6 +112,8 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                             "suppliers" -> co.ke.pharmatrack.feature.stock.SuppliersScreen(graph, session, back, toast)
                             "catalog-seed" -> co.ke.pharmatrack.feature.stock.CatalogSeedScreen(graph, session, back, toast)
                             "inventory-import" -> co.ke.pharmatrack.feature.stock.BulkImportScreen(graph, session, back, toast)
+                            "debtors" -> co.ke.pharmatrack.feature.manage.DebtorsScreen(graph, session, back, open = { stack.add(ShellRoute.Debtor(it)) })
+                            "shift-history" -> co.ke.pharmatrack.feature.manage.ShiftHistoryScreen(graph, session, back, open = { stack.add(ShellRoute.Shift(it)) })
                             "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) }, onPrinter = { stack.add(ShellRoute.Printer) })
                             else -> ComingSoon(MENU.firstOrNull { it.id == route.id }?.label ?: "This screen", onBack = back)
                         }
@@ -118,7 +124,15 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                     ShellRoute.Camera -> NavEntry(route) { co.ke.pharmatrack.scan.CameraScanScreen(back, null) }
                     ShellRoute.Sync -> NavEntry(route) { co.ke.pharmatrack.feature.till.SyncScreen(graph, back, toast) }
                     ShellRoute.Printer -> NavEntry(route) { co.ke.pharmatrack.feature.till.PrinterSettingsScreen(graph, back, toast) }
-                    ShellRoute.Sales -> NavEntry(route) { co.ke.pharmatrack.feature.till.LocalSalesScreen(graph, back, toast) }
+                    ShellRoute.Sales -> NavEntry(route) {
+                        co.ke.pharmatrack.feature.manage.SalesHistoryScreen(graph, session, back, onThisPhone = { stack.add(ShellRoute.PhoneSales) }, open = { stack.add(ShellRoute.Sale(it)) })
+                    }
+                    ShellRoute.PhoneSales -> NavEntry(route) { co.ke.pharmatrack.feature.till.LocalSalesScreen(graph, back, toast) }
+                    is ShellRoute.Sale -> NavEntry(route) { co.ke.pharmatrack.feature.manage.SaleDetailScreen(graph, route.id, back, toast) }
+                    is ShellRoute.Shift -> NavEntry(route) { co.ke.pharmatrack.feature.manage.ShiftDetailScreen(graph, session, route.id, back, toast) }
+                    is ShellRoute.Debtor -> NavEntry(route) {
+                        co.ke.pharmatrack.feature.manage.StatementScreen(graph, session, route.customerId, back, openSale = { stack.add(ShellRoute.Sale(it)) }, toast = toast)
+                    }
                     is ShellRoute.ProductStock -> NavEntry(route) {
                         co.ke.pharmatrack.feature.stock.ProductStockScreen(graph, session, route.product, back,
                             receive = { stack.add(ShellRoute.Receive(route.product.id)) }, stockCard = { stack.add(ShellRoute.StockCard(route.product)) }, toast = toast)
