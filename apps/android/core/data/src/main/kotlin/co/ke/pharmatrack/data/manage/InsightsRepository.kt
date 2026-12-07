@@ -24,6 +24,9 @@ data class InventoryItem(val id: String, val name: String, val brand: String?, v
                          val expiryDays: Int?, val status: String, val controlled: Boolean, val priceCents: Long?, val costCents: Long?)
 data class InventoryReport(val totalSkus: Int, val outOfStock: Int, val lowStock: Int, val expiring: Int, val controlled: Int, val items: List<InventoryItem>)
 
+data class SetupStep(val key: String, val core: Boolean, val title: String, val why: String, val done: Boolean, val detail: String?, val actionLabel: String)
+data class SetupGuide(val steps: List<SetupStep>, val coreDone: Int, val coreTotal: Int, val ready: Boolean, val next: String?, val minutesLeft: Int)
+
 /** Dashboard and reports (server-side aggregates, Nairobi days). Online only. */
 class InsightsRepository(private val api: Api) {
     private suspend fun json(path: String) = api.get(path, JsonObject.serializer())
@@ -67,6 +70,17 @@ class InsightsRepository(private val api: Api) {
             o.list("items").map { InventoryItem(it.t("product_id") ?: it.t("id") ?: "", it.t("name") ?: "", it.t("brand_name"), it.t("strength"), it.t("dosage_form"),
                 it.n("stock_on_hand") ?: 0, it.n("reorder_level") ?: 0, it.n("expiry_days"), it.t("status") ?: "ok", it.t("is_controlled") == "true", it.c("selling_price"), it.c("cost_price")) })
     }
+
+    /** The setup guide (ADR-019) for owners and managers until the first sale; null when not shown to this person. */
+    suspend fun setupGuide(): ApiResult<SetupGuide?> = json("/api/onboarding/progress").map { o ->
+        val p = o.o("progress")
+        if (o.t("audience") != "true" || o.t("hidden") == "true" || p == null) null
+        else SetupGuide(p.list("steps").map { SetupStep(it.t("key") ?: "", it.t("core") == "true", it.t("title") ?: "", it.t("why") ?: "", it.t("done") == "true", it.t("detail"),
+            it.o("action")?.t("label") ?: "Open") }, p.n("coreDone") ?: 0, p.n("coreTotal") ?: 0, p.t("ready") == "true", p.t("next"), p.n("minutesLeft") ?: 0)
+    }
+
+    suspend fun hideSetupGuide(): ApiResult<Unit> =
+        api.send("PATCH", "/api/onboarding/progress", kotlinx.serialization.json.buildJsonObject { put("hidden", kotlinx.serialization.json.JsonPrimitive(true)) }, JsonObject.serializer()).map { }
 
     /** Owner only. */
     suspend fun stockValue(branchId: String?): ApiResult<StockValue> = json("/api/reports/stock-value?x=1${br(branchId)}").map { o ->

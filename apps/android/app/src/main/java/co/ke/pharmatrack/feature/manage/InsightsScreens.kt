@@ -51,6 +51,7 @@ import co.ke.pharmatrack.domain.Money
 import co.ke.pharmatrack.domain.Nairobi
 import co.ke.pharmatrack.ui.Loaded
 import co.ke.pharmatrack.ui.rememberLoader
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -147,7 +148,7 @@ private fun RecentList(title: String, list: List<RecentSale>, openSale: (String)
 
 /** Today at a glance: takings, payment mix, the week, best sellers and stock alerts. */
 @Composable
-fun DashboardScreen(g: AppGraph, session: SessionState, openSale: (String) -> Unit, openInventory: () -> Unit, openReports: (() -> Unit)?) {
+fun DashboardScreen(g: AppGraph, session: SessionState, openSale: (String) -> Unit, openInventory: () -> Unit, openReports: (() -> Unit)?, go: (String) -> Unit = {}) {
     var branch by remember { mutableStateOf(defaultBranch(session)) }
     val loader = rememberLoader(branch) { g.insights.dashboard(branch) }
     val c = Pt.colors
@@ -157,6 +158,8 @@ fun DashboardScreen(g: AppGraph, session: SessionState, openSale: (String) -> Un
             openReports?.let { androidx.compose.material3.TextButton(it) { Text("Reports") } }
         }
         BranchChips(session, branch) { branch = it }
+        SetupCard(g, go)
+        if (session.can("appointments.manage") && session.hasFeature("appointments")) CallsCard(g, branch) { go("call-list") }
         Loaded(loader, "The dashboard") { d ->
             Kpi("Sales today", Modifier.fillMaxWidth()) { MoneyText(d.revenueCents, style = MaterialTheme.typography.headlineMedium) }
             KpiRow {
@@ -353,6 +356,53 @@ private fun InventoryTab(g: AppGraph, branch: String?, canCost: Boolean) {
                 stockStatus(i.status).let { (l, t) -> StatusBadge(l, t) }
             } }
             if (items.size > shown) androidx.compose.material3.TextButton({ shown += 100 }) { Text("Show more (${items.size - shown} left)") }
+        }
+    }
+}
+
+/** Steps a step's button opens (1.x SetupCard ROUTE). */
+private val SETUP_ROUTE = mapOf("products" to "catalog-seed", "prices" to "products", "stock" to "receive", "first_sale" to "pos")
+
+/** "Get your pharmacy selling" (ADR-019): owners and managers, until the first sale. */
+@Composable
+private fun SetupCard(g: AppGraph, go: (String) -> Unit) {
+    val loader = rememberLoader(Unit) { g.insights.setupGuide() }
+    val p = (loader.value as? co.ke.pharmatrack.ui.Load.Ready)?.value ?: return
+    if (p.ready) return
+    val c = Pt.colors
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val core = p.steps.filter { it.core }
+    val next = core.firstOrNull { it.key == p.next }
+    PtCard(Modifier.fillMaxWidth()) {
+        Text("Get your pharmacy selling", style = MaterialTheme.typography.titleMedium)
+        Text("${p.coreDone} of ${p.coreTotal} done · about ${p.minutesLeft} minutes left", color = c.textSecondary)
+        androidx.compose.material3.LinearProgressIndicator(progress = { if (p.coreTotal > 0) p.coreDone.toFloat() / p.coreTotal else 0f }, modifier = Modifier.fillMaxWidth())
+        core.forEach { s -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Text(if (s.done) "✓" else "○", color = if (s.done || s.key == p.next) c.green else c.textTertiary)
+            Text(s.title, Modifier.weight(1f), color = if (s.done) c.textSecondary else c.text)
+            s.detail?.let { Text(it, color = c.textTertiary, style = MaterialTheme.typography.bodySmall) }
+        } }
+        next?.let { n ->
+            Text(n.why, color = c.textSecondary)
+            SETUP_ROUTE[n.key]?.let { route -> co.ke.pharmatrack.designsystem.PtButton(n.actionLabel, { go(route) }, Modifier.fillMaxWidth()) }
+        }
+        androidx.compose.material3.TextButton({ scope.launch { if (g.insights.hideSetupGuide() is co.ke.pharmatrack.data.net.ApiResult.Ok) loader.set(null) } }) { Text("Hide this guide") }
+    }
+}
+
+/** Tomorrow's appointments still to call about (1.x ClientsToCallCard, short form). */
+@Composable
+private fun CallsCard(g: AppGraph, branch: String?, open: () -> Unit) {
+    val list = (rememberLoader(branch) { g.clinical.callList(branch) }.value as? co.ke.pharmatrack.ui.Load.Ready)?.value ?: return
+    val toCall = list.tomorrow.count { it.status == "scheduled" && it.outcome == null }
+    if (list.today.isEmpty() && list.tomorrow.isEmpty()) return
+    PtCard(Modifier.fillMaxWidth().clickable(onClick = open)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Clients to call", style = MaterialTheme.typography.titleSmall)
+                Text(if (toCall > 0) "$toCall to call about tomorrow's appointments" else "Everyone for tomorrow has been called", color = Pt.colors.textSecondary)
+            }
+            Text("${list.today.size} today", color = Pt.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -243,7 +243,14 @@ private fun Tabs(graph: AppGraph, session: SessionState, open: (ShellRoute) -> U
                 Tab.Products -> co.ke.pharmatrack.feature.stock.ProductsScreen(graph, session, open = { open(ShellRoute.ProductEdit(it)) })
                 Tab.Dashboard -> co.ke.pharmatrack.feature.manage.DashboardScreen(graph, session, openSale = { open(ShellRoute.Sale(it)) },
                     openInventory = { if (tabs.any { it.tab == Tab.Inventory }) current = Tab.Inventory },
-                    openReports = if (session.can("reports.view") && session.hasFeature("reports")) ({ open(ShellRoute.Menu("reports")) }) else null)
+                    openReports = if (session.can("reports.view") && session.hasFeature("reports")) ({ open(ShellRoute.Menu("reports")) }) else null,
+                    go = { where -> when (where) {
+                        "products" -> if (tabs.any { it.tab == Tab.Products }) current = Tab.Products
+                        "pos" -> if (tabs.any { it.tab == Tab.Pos }) current = Tab.Pos
+                        "receive" -> open(ShellRoute.Receive())
+                        "call-list" -> open(ShellRoute.CallList)
+                        else -> open(ShellRoute.Menu(where))
+                    } })
                 Tab.Appointments -> co.ke.pharmatrack.feature.manage.AppointmentsScreen(graph, session, null, book = { open(ShellRoute.Book(it)) },
                     openCallList = { open(ShellRoute.CallList) }, openCustomer = { open(ShellRoute.Patient(it)) }, toast = toast)
                 Tab.Inventory -> co.ke.pharmatrack.feature.stock.InventoryScreen(graph, session, open = { open(ShellRoute.ProductStock(it)) },
