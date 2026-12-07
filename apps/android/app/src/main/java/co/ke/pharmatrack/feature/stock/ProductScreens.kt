@@ -1,0 +1,372 @@
+package co.ke.pharmatrack.feature.stock
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import co.ke.pharmatrack.AppGraph
+import co.ke.pharmatrack.data.net.ApiResult
+import co.ke.pharmatrack.data.net.getOrNull
+import co.ke.pharmatrack.data.net.str
+import co.ke.pharmatrack.data.repo.SessionState
+import co.ke.pharmatrack.data.stock.CatalogItem
+import co.ke.pharmatrack.data.stock.DeleteImpact
+import co.ke.pharmatrack.data.stock.PackSize
+import co.ke.pharmatrack.data.stock.ProductDetail
+import co.ke.pharmatrack.designsystem.Banner
+import co.ke.pharmatrack.designsystem.ButtonKind
+import co.ke.pharmatrack.designsystem.EmptyState
+import co.ke.pharmatrack.designsystem.MoneyText
+import co.ke.pharmatrack.designsystem.NeedsInternet
+import co.ke.pharmatrack.designsystem.Pt
+import co.ke.pharmatrack.designsystem.PtButton
+import co.ke.pharmatrack.designsystem.PtCard
+import co.ke.pharmatrack.designsystem.PtTextField
+import co.ke.pharmatrack.designsystem.PtTopBar
+import co.ke.pharmatrack.designsystem.Space
+import co.ke.pharmatrack.designsystem.StatusBadge
+import co.ke.pharmatrack.designsystem.Tone
+import co.ke.pharmatrack.domain.Barcode
+import co.ke.pharmatrack.domain.Money
+import co.ke.pharmatrack.scan.ScanEvents
+import co.ke.pharmatrack.ui.Confirm
+import co.ke.pharmatrack.ui.Loaded
+import co.ke.pharmatrack.ui.rememberLoader
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val DOSAGE_FORMS = listOf("Tablet", "Capsule", "Syrup", "Suspension", "Cream", "Gel", "Ointment", "Lotion", "Injection", "Drops", "Inhaler", "Sachet")
+private val BASE_UNITS = listOf("tablet", "capsule", "ml", "g", "unit", "bottle", "tube", "sachet", "pack", "vial", "inhaler", "piece")
+private fun unitFor(form: String) = when (form.lowercase()) {
+    "tablet" -> "tablet"; "capsule" -> "capsule"; "syrup", "suspension", "drops", "lotion" -> "ml"; "cream", "gel", "ointment" -> "g"
+    "injection" -> "vial"; "sachet" -> "sachet"; else -> "unit"
+}
+
+/** Products (back office): every product incl. inactive, search, "needs a price". */
+@Composable
+fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit) {
+    var q by remember { mutableStateOf("") }
+    var debounced by remember { mutableStateOf("") }
+    var needsPrice by remember { mutableStateOf(false) }
+    var page by remember { mutableIntStateOf(1) }
+    val items = remember { mutableStateListOf<ProductDetail>() }
+    var total by remember { mutableIntStateOf(0) }
+    var failed by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    val c = Pt.colors
+    LaunchedEffect(q) { delay(300); debounced = q }
+    LaunchedEffect(debounced, needsPrice, page) {
+        loading = true
+        when (val r = g.catalog.products(debounced.trim(), page, needsPrice, null)) {
+            is ApiResult.Ok -> { if (page == 1) items.clear(); items += r.value.items; total = r.value.total; failed = null }
+            else -> failed = r.message
+        }
+        loading = false
+    }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.sm, top = Space.sm), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text("Products", style = MaterialTheme.typography.titleLarge); Text("$total products", color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
+            if (session.can("products.create")) IconButton({ open(null) }) { Icon(Icons.Outlined.Add, "Add a product") }
+        }
+        OutlinedTextField(q, { q = it; page = 1 }, Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm), singleLine = true,
+            placeholder = { Text("Search name, brand, strength or barcode") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, shape = RoundedCornerShape(12.dp))
+        Row(Modifier.padding(horizontal = Space.lg)) { FilterChip(needsPrice, { needsPrice = !needsPrice; page = 1 }, { Text("Needs a price") }) }
+        when {
+            failed != null && items.isEmpty() -> NeedsInternet("Products", { page = 1; failed = null })
+            !loading && items.isEmpty() -> EmptyState(if (debounced.isBlank() && !needsPrice) "No products yet" else "Nothing matches", if (debounced.isBlank()) null else "No products match \"$debounced\".")
+            else -> LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
+                items(items, key = { it.id!! }) { p ->
+                    Row(Modifier.fillMaxWidth().clickable { open(p.id) }.padding(horizontal = Space.lg, vertical = Space.md), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name + (p.strength?.let { " $it" } ?: ""), style = MaterialTheme.typography.titleSmall)
+                            Text(listOfNotNull(p.brandName, p.dosageForm).joinToString(" · "), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                                if (!p.isActive) StatusBadge("Inactive"); if (p.priceCents <= 0) StatusBadge("Needs a price", Tone.Warning)
+                                if (p.isControlled) StatusBadge("Controlled", Tone.Danger) else if (p.requiresPrescription) StatusBadge("Rx", Tone.Info)
+                            }
+                        }
+                        MoneyText(p.priceCents, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+                if (items.size < total) item { PtButton("Load more", { page++ }, Modifier.fillMaxWidth().padding(Space.lg), kind = ButtonKind.Secondary, loading = loading) }
+            }
+        }
+    }
+}
+
+/** Add or edit a product: catalogue autofill, scan for the GTIN, pack/unit prices, pack sizes, deactivate/delete. */
+@Composable
+fun ProductEditScreen(g: AppGraph, session: SessionState, productId: String?, onBack: () -> Unit, openOther: (String) -> Unit, toast: (String) -> Unit) {
+    if (productId == null) { ProductForm(g, session, null, onBack, openOther, toast); return }
+    val loader = rememberLoader(productId) { g.catalog.product(productId) }
+    Scaffold(topBar = { PtTopBar("Product", onBack) }) { pad -> Loaded(loader, "This product", Modifier.padding(pad)) { ProductForm(g, session, it, onBack, openOther, toast) } }
+}
+
+private fun money(c: Long?) = c?.let { Money.fromCents(it) } ?: ""
+private fun round2(x: Double) = Math.round(x * 100) / 100.0
+
+@Composable
+private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDetail?, onBack: () -> Unit, openOther: (String) -> Unit, toast: (String) -> Unit) {
+    val c = Pt.colors
+    val create = initial == null
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var brand by remember { mutableStateOf(initial?.brandName ?: "") }
+    var generic by remember { mutableStateOf(initial?.genericName ?: "") }
+    var maker by remember { mutableStateOf(initial?.manufacturer ?: "") }
+    var strength by remember { mutableStateOf(initial?.strength ?: "") }
+    var form by remember { mutableStateOf(initial?.dosageForm ?: "") }
+    var gtin by remember { mutableStateOf(initial?.gtin ?: "") }
+    var other by remember { mutableStateOf(initial?.barcodeRaw ?: "") }
+    var category by remember { mutableStateOf(initial?.categoryId) }
+    var supplier by remember { mutableStateOf(initial?.supplierId) }
+    var unit by remember { mutableStateOf(initial?.baseUnit ?: "tablet") }
+    var packLabel by remember { mutableStateOf(initial?.packLabel ?: "") }
+    var upp by remember { mutableStateOf((initial?.unitsPerPack ?: 1).toString()) }
+    var reorder by remember { mutableStateOf((initial?.reorderLevel ?: 10).toString()) }
+    var price by remember { mutableStateOf(money(initial?.priceCents?.takeIf { it > 0 })) }
+    var packPrice by remember { mutableStateOf("") }
+    var cost by remember { mutableStateOf(money(initial?.costCents)) }
+    var maxDisc by remember { mutableStateOf(initial?.maxDiscount?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: "") }
+    var rx by remember { mutableStateOf(initial?.requiresPrescription ?: false) }
+    var controlled by remember { mutableStateOf(initial?.isControlled ?: false) }
+    var active by remember { mutableStateOf(initial?.isActive ?: true) }
+    var errors by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var dup by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    var catalogQ by remember { mutableStateOf("") }
+    var matches by remember { mutableStateOf<List<CatalogItem>>(emptyList()) }
+    var packs by remember { mutableStateOf(initial?.packs.orEmpty()) }
+    var editPack by remember { mutableStateOf<PackSize?>(null) }
+    var newPack by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<DeleteImpact?>(null) }
+    val scope = rememberCoroutineScope()
+    val canCost = session.can("cost.view") && (create || initial?.costVisible == true)
+    val canEdit = if (create) session.can("products.create") else session.can("products.edit")
+    val cats by produceState(emptyList<co.ke.pharmatrack.data.stock.Category>()) { value = g.catalog.categories().getOrNull().orEmpty() }
+    val sups by produceState(emptyList<co.ke.pharmatrack.data.stock.StockRepository.Supplier>()) { value = g.stock.suppliers().getOrNull().orEmpty() }
+    val nUpp = upp.toIntOrNull() ?: 1
+
+    LaunchedEffect(Unit) { ScanEvents.scans.collect { raw ->
+        val e = Barcode.parse(raw)
+        if (e.gtin != null) { gtin = e.gtin!!; toast("GTIN ${e.gtin} filled from the pack") } else { other = raw.trim(); toast("Barcode filled from the pack") }
+    } }
+    LaunchedEffect(catalogQ) { if (catalogQ.trim().length < 2) { matches = emptyList(); return@LaunchedEffect }; delay(250); matches = g.catalog.catalog(catalogQ.trim()).getOrNull().orEmpty() }
+    fun apply(it: CatalogItem) {
+        name = it.name; brand = it.brandName ?: ""; generic = it.genericName ?: ""; maker = it.manufacturer ?: ""; strength = it.strength ?: ""
+        form = it.dosageForm ?: form; unit = it.baseUnit ?: unitFor(form); it.packLabel?.let { l -> packLabel = l }; it.unitsPerPack?.takeIf { u -> u > 1 }?.let { u -> upp = u.toString() }
+        if (gtin.isBlank()) gtin = it.gtin ?: ""; rx = it.requiresPrescription; controlled = it.isControlled
+        if (price.isBlank()) it.referencePriceCents?.let { p -> price = Money.fromCents(p) }
+        catalogQ = ""; matches = emptyList()
+    }
+    val priceCents = runCatching { Money.toCents(price) }.getOrNull()
+    val costCents = cost.takeIf { it.isNotBlank() }?.let { runCatching { Money.toCents(it) }.getOrNull() }
+    val problems = buildMap {
+        if (name.isBlank()) put("name", "Generic name is required")
+        if (create && form.isBlank()) put("form", "Dosage form is required")
+        if (unit.isBlank()) put("unit", "Base unit is required")
+        if (priceCents == null || priceCents <= 0) put("price", "Enter a selling price above 0")
+        if (cost.isNotBlank() && (costCents == null || costCents < 0)) put("cost", "Enter a valid cost (0 or more), or leave it blank")
+        if ((upp.toIntOrNull() ?: 0) < 1) put("upp", "Use a whole number, 1 or more")
+        if ((reorder.toIntOrNull() ?: -1) < 0) put("reorder", "Use a whole number, 0 or more")
+        if (maxDisc.isNotBlank() && (maxDisc.toDoubleOrNull()?.let { it in 0.0..100.0 } != true)) put("disc", "Between 0 and 100, or leave blank for no limit")
+    }
+    fun err(k: String) = if (errors) problems[k] else null
+
+    fun save(next: Boolean) = scope.launch {
+        if (problems.isNotEmpty()) { errors = true; toast("Check the highlighted fields"); return@launch }
+        saving = true
+        val p = ProductDetail(initial?.id, name, brand, generic, maker, gtin, other, strength, form, category?.takeUnless { it.startsWith("default:") }, supplier, unit, packLabel, nUpp,
+            costCents, canCost, priceCents!!, reorder.toInt(), maxDisc.toDoubleOrNull(), controlled, rx, initial?.imageUrl, active)
+        when (val r = g.catalog.save(p, category?.takeIf { it.startsWith("default:") }?.removePrefix("default:"), canCost)) {
+            is ApiResult.Ok -> { toast(if (create) "${p.name} added" else "Product saved"); if (next) { name = ""; brand = ""; generic = ""; strength = ""; gtin = ""; other = ""; price = ""; cost = ""; errors = false } else onBack() }
+            is ApiResult.Http -> if (r.status == 409 && r.body.str("existing_product_id") != null) dup = r.message to r.body.str("existing_product_id") else toast(r.message)
+            is ApiResult.Network -> toast(r.message)
+        }
+        saving = false
+    }
+
+    Scaffold(topBar = { if (create) PtTopBar("Add a product", onBack) }, containerColor = c.bg) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            if (!canEdit) Banner("You can view this product but not change it.", Tone.Info)
+            if (create) PtCard(Modifier.fillMaxWidth()) {
+                PtTextField(catalogQ, { catalogQ = it }, "Find in the drug catalogue", placeholder = "e.g. amoxicillin 500")
+                matches.forEach { m -> Text("${m.name}${m.strength?.let { " $it" } ?: ""}${m.dosageForm?.let { " · $it" } ?: ""}${m.brandName?.let { " · $it" } ?: ""}", Modifier.fillMaxWidth().clickable { apply(m) }.padding(vertical = Space.sm)) }
+            }
+            Section("What it is") {
+                PtTextField(name, { name = it }, "Generic name", placeholder = "e.g. Amoxicillin", error = err("name"))
+                PtTextField(brand, { brand = it }, "Brand name (optional)", placeholder = "e.g. Amoxil")
+                if (create) PtTextField(generic, { generic = it }, "Generic (INN) name (optional)")
+                PtTextField(maker, { maker = it }, "Manufacturer (optional)")
+                PtTextField(strength, { strength = it }, "Strength", placeholder = "e.g. 500mg")
+                Text("Dosage form", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) { DOSAGE_FORMS.forEach { f -> FilterChip(form.equals(f, true), { form = f; if (create) unit = unitFor(f) }, { Text(f) }) } }
+                err("form")?.let { Text(it, color = c.red, style = MaterialTheme.typography.bodySmall) }
+                Text("Category", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    FilterChip(category == null, { category = null }, { Text("None") })
+                    cats.forEach { ct -> FilterChip(category == ct.id, { category = ct.id }, { Text(if (ct.parentId != null) "· ${ct.name}" else ct.name) }) }
+                }
+                Text("Default supplier", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    FilterChip(supplier == null, { supplier = null }, { Text("None") }); sups.forEach { s -> FilterChip(supplier == s.id, { supplier = s.id }, { Text(s.name) }) }
+                }
+            }
+            Section("Barcode") {
+                PtTextField(gtin, { gtin = it.trim() }, "GTIN", keyboardType = KeyboardType.Number)
+                Text("The number under the pack's barcode — or scan the pack.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                PtTextField(other, { other = it.trim() }, "Other barcode (optional)")
+            }
+            Section("How it's sold") {
+                Text("Base unit — the smallest unit you sell; prices and stock count in this.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) { BASE_UNITS.forEach { u -> FilterChip(unit == u, { unit = u }, { Text(u) }) } }
+                PtTextField(packLabel, { packLabel = it }, "Pack name (optional)", placeholder = "e.g. Box")
+                PtTextField(upp, { upp = it.filter(Char::isDigit).take(5) }, "${unit}s per pack", keyboardType = KeyboardType.Number, error = err("upp"))
+                PtTextField(reorder, { reorder = it.filter(Char::isDigit).take(6) }, "Low-stock alert at", keyboardType = KeyboardType.Number, error = err("reorder"))
+            }
+            Section("Price") {
+                if (nUpp > 1) PtTextField(packPrice, { packPrice = it.filter { ch -> ch.isDigit() || ch == '.' }; it.toDoubleOrNull()?.let { v -> price = round2(v / nUpp).toString() } },
+                    "Price per ${packLabel.ifBlank { "pack" }} of $nUpp (KES)", keyboardType = KeyboardType.Decimal)
+                PtTextField(price, { price = it.filter { ch -> ch.isDigit() || ch == '.' }; it.toDoubleOrNull()?.let { v -> if (nUpp > 1) packPrice = round2(v * nUpp).toString() } },
+                    "Selling price per $unit (KES)", keyboardType = KeyboardType.Decimal, error = err("price"))
+                if (canCost) {
+                    PtTextField(cost, { cost = it.filter { ch -> ch.isDigit() || ch == '.' } }, "Cost per $unit (KES, optional)", keyboardType = KeyboardType.Decimal, error = err("cost"))
+                    if (priceCents != null && priceCents > 0 && costCents != null) Text("Margin ${Math.round((priceCents - costCents) * 1000.0 / priceCents) / 10.0}%", color = c.textSecondary)
+                }
+                PtTextField(maxDisc, { maxDisc = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) }, "Max discount % (optional)", keyboardType = KeyboardType.Decimal, error = err("disc"))
+                Text("Cap on the discount a cashier can give. Blank = no limit.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+            }
+            Section("Rules") {
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("Prescription only", Modifier.weight(1f)); Switch(rx, { rx = it }) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("Controlled substance", Modifier.weight(1f)); Switch(controlled, { controlled = it }) }
+                if (!create) Row(verticalAlignment = Alignment.CenterVertically) { Text("Active", Modifier.weight(1f)); Switch(active, { active = it }) }
+            }
+            if (!create) Section("Pack sizes") {
+                if (packs.isEmpty()) Text("Sold only per $unit. Add a pack size (e.g. Strip of 10) to sell it by the pack too.", color = c.textSecondary)
+                packs.forEach { pk -> Row(Modifier.fillMaxWidth().clickable(enabled = canEdit) { editPack = pk }.padding(vertical = Space.sm), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text(pk.label, style = MaterialTheme.typography.titleSmall); Text("${pk.units} ${unit}s${pk.barcode?.let { " · $it" } ?: ""}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
+                    if (!pk.isActive) StatusBadge("Not sold"); MoneyText(pk.priceCents)
+                } }
+                if (canEdit) PtButton("Add pack size", { newPack = true }, kind = ButtonKind.Secondary)
+            }
+            if (canEdit) {
+                PtButton("Save", { save(false) }, Modifier.fillMaxWidth(), loading = saving, large = true)
+                if (create) PtButton("Save & add next", { save(true) }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+            }
+            if (!create && session.can("products.delete")) PtButton("Remove this product", {
+                scope.launch { when (val r = g.catalog.deleteImpact(initial!!.id!!)) { is ApiResult.Ok -> deleting = r.value; else -> toast(r.message) } }
+            }, Modifier.fillMaxWidth(), kind = ButtonKind.Ghost)
+        }
+    }
+    dup?.let { (msg, id) -> AlertDialog(onDismissRequest = { dup = null }, title = { Text("Already in your catalogue") }, text = { Text(msg) },
+        confirmButton = { TextButton({ dup = null; id?.let(openOther) }) { Text("Open it") } }, dismissButton = { TextButton({ dup = null }) { Text("Stay here") } }) }
+    if (newPack || editPack != null) PackSizeDialog(editPack, unit, { newPack = false; editPack = null }) { label, units, cents, code, on ->
+        scope.launch {
+            when (val r = g.catalog.savePack(initial!!.id!!, editPack, label, units, cents, code, on)) {
+                is ApiResult.Ok -> { toast(if (editPack == null) "Pack size added" else "Pack size updated"); packs = g.catalog.product(initial.id!!).getOrNull()?.packs ?: packs; newPack = false; editPack = null }
+                else -> toast(r.message)
+            }
+        }
+    }
+    deleting?.let { impact -> DeleteSheet(g, initial!!, impact, session, onDone = { deleting = null; onBack() }, onDismiss = { deleting = null }, toast = toast) }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) = PtCard(Modifier.fillMaxWidth()) { Text(title, style = MaterialTheme.typography.titleSmall); content() }
+
+@Composable
+private fun PackSizeDialog(pack: PackSize?, unit: String, onDismiss: () -> Unit, onSave: (String, Int, Long, String?, Boolean) -> Unit) {
+    var label by remember { mutableStateOf(pack?.label ?: "") }
+    var units by remember { mutableStateOf(pack?.units?.toString() ?: "") }
+    var price by remember { mutableStateOf(pack?.priceCents?.let { Money.fromCents(it) } ?: "") }
+    var code by remember { mutableStateOf(pack?.barcode ?: "") }
+    var on by remember { mutableStateOf(pack?.isActive ?: true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (pack == null) "Add pack size" else "Edit pack size") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            PtTextField(label, { label = it }, "Pack name", placeholder = "e.g. Strip of 10")
+            PtTextField(units, { units = it.filter(Char::isDigit).take(5) }, "${unit.replaceFirstChar(Char::uppercase)}s per pack", keyboardType = KeyboardType.Number)
+            PtTextField(price, { price = it.filter { ch -> ch.isDigit() || ch == '.' } }, "Selling price (KES)", keyboardType = KeyboardType.Decimal)
+            PtTextField(code, { code = it.trim() }, "Barcode", placeholder = "Scan or type — optional")
+            if (pack != null) Row(verticalAlignment = Alignment.CenterVertically) { Text("Sold at the till", Modifier.weight(1f)); Switch(on, { on = it }) }
+            error?.let { Text(it, color = Pt.colors.red) }
+        }
+    }, confirmButton = { TextButton({
+        val n = units.toIntOrNull() ?: 0; val cents = runCatching { Money.toCents(price) }.getOrNull() ?: 0
+        error = when { label.isBlank() -> "Give the pack a name, e.g. Strip of 10"; n < 1 -> "How many ${unit}s are in this pack (1 or more)"; cents <= 0 -> "Enter a selling price above 0"; else -> null }
+        if (error == null) onSave(label, n, cents, code, on)
+    }) { Text("Save") } }, dismissButton = { TextButton(onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun DeleteSheet(g: AppGraph, p: ProductDetail, impact: DeleteImpact, session: SessionState, onDone: () -> Unit, onDismiss: () -> Unit, toast: (String) -> Unit) {
+    var permanent by remember { mutableStateOf(false) }
+    var typed by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val c = Pt.colors
+    fun run(block: suspend () -> ApiResult<*>, ok: String) = scope.launch { when (val r = block()) { is ApiResult.Ok -> { toast(ok); onDone() }; else -> toast(r.message) } }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Remove “${p.name}”?") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            when {
+                impact.clean -> Text("This product has never been stocked or sold, so it can be deleted cleanly. This can't be undone.")
+                permanent -> {
+                    Text("This permanently erases the product, its pack sizes and barcode, ${impact.batches} batches — including ${impact.unitsOnHand} units still on hand — and ${impact.adjustments} stock adjustments.")
+                    Text("Kept: ${impact.saleLines} past sales lines (receipts, revenue and profit stay correct), controlled-substance register entries and a full record in the audit log.", color = c.textSecondary)
+                    PtTextField(typed, { typed = it }, "Type ${p.name} to confirm", error = if (typed.isNotBlank() && !typed.trim().equals(p.name.trim(), true)) "That doesn't match the product name yet" else null)
+                }
+                else -> {
+                    Text("This product has history attached: ${impact.batches} batches · ${impact.unitsOnHand} units on hand, ${impact.saleLines} sales lines, ${impact.adjustments} stock adjustments, ${impact.prescriptionLines} prescription lines.")
+                    if (session.can("products.edit") && p.isActive) Text("Deactivate (recommended): hidden from POS and inventory. All history is kept and you can reactivate it any time.", color = c.textSecondary)
+                    if (!impact.canDeletePermanently && !session.can("products.edit")) Text("Ask an owner or manager to deactivate or permanently delete it.")
+                }
+            }
+        }
+    }, confirmButton = {
+        when {
+            impact.clean -> TextButton({ run({ g.catalog.delete(p.id!!, null) }, "${p.name} deleted") }) { Text("Delete", color = c.red) }
+            permanent -> TextButton({ run({ g.catalog.delete(p.id!!, typed.trim()) }, "${p.name} permanently deleted") }, enabled = typed.trim().equals(p.name.trim(), true)) { Text("Delete permanently", color = c.red) }
+            else -> Row {
+                if (impact.canDeletePermanently) TextButton({ permanent = true }) { Text("Delete permanently…", color = c.red) }
+                if (session.can("products.edit") && p.isActive) TextButton({ run({ g.catalog.setActive(p.id!!, false) }, "${p.name} deactivated — hidden from POS and inventory") }) { Text("Deactivate") }
+            }
+        }
+    }, dismissButton = { TextButton(onDismiss) { Text("Cancel") } })
+}
