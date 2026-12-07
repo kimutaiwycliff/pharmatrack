@@ -72,6 +72,7 @@ sealed interface ShellRoute {
     data class Receive(val productId: String? = null) : ShellRoute
     data class PurchaseOrder(val id: String, val receive: Boolean = false) : ShellRoute
     data class ProductEdit(val id: String?) : ShellRoute
+    data class StockTake(val id: String) : ShellRoute
 }
 
 @Composable
@@ -98,6 +99,7 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                     ShellRoute.Tabs -> NavEntry(route) { Tabs(graph, session, open = { stack.add(it) }, onSignOut = onSignOut, onSignIn = onSignIn) }
                     is ShellRoute.Menu -> NavEntry(route) {
                         when (route.id) {
+                            "stock-take" -> co.ke.pharmatrack.feature.stock.StockTakeIndexScreen(graph, session, back, openSession = { stack.add(ShellRoute.StockTake(it)) }, toast = toast)
                             "categories" -> co.ke.pharmatrack.feature.stock.CategoriesScreen(graph, session, back, toast)
                             "suppliers" -> co.ke.pharmatrack.feature.stock.SuppliersScreen(graph, session, back, toast)
                             "catalog-seed" -> co.ke.pharmatrack.feature.stock.CatalogSeedScreen(graph, session, back, toast)
@@ -123,6 +125,7 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                             openOrder = { stack.add(ShellRoute.PurchaseOrder(it, receive = true)) }, camera = { stack.add(ShellRoute.Camera) }, toast = toast)
                     }
                     is ShellRoute.PurchaseOrder -> NavEntry(route) { ComingSoon("Purchase order", back) }
+                    is ShellRoute.StockTake -> NavEntry(route) { co.ke.pharmatrack.feature.stock.StockTakeSessionScreen(graph, session, route.id, back, toast) }
                     is ShellRoute.ProductEdit -> NavEntry(route) {
                         co.ke.pharmatrack.feature.stock.ProductEditScreen(graph, session, route.id, back, openOther = { stack.removeAt(stack.lastIndex); stack.add(ShellRoute.ProductEdit(it)) }, toast = toast)
                     }

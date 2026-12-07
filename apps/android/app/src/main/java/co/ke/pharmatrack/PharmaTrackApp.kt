@@ -45,6 +45,7 @@ class AppGraph(app: Application) {
     val pos = PosRepository(db, api)
     val stock = co.ke.pharmatrack.data.stock.StockRepository(api)
     val catalog = co.ke.pharmatrack.data.stock.CatalogRepository(api)
+    val stockTake = co.ke.pharmatrack.data.stock.StockTakeRepository(api, db)
     val hardware = Hardware(app)
     val printer = PrinterService(db, hardware, scope)
     val sync = SyncRunner(app, this)
