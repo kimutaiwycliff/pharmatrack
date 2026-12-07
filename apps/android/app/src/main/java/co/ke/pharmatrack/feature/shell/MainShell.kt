@@ -294,8 +294,8 @@ private fun SubscriptionGate(session: SessionState, onSignOut: () -> Unit) {
         )
         Column(Modifier.widthIn(max = 360.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             session.me?.contact?.let { c ->
-                PtButton("WhatsApp us", { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.whatsappLink))) }, Modifier.fillMaxWidth())
-                PtButton("Email us", { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.mailtoLink))) }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+                c.whatsappLink?.let { l -> PtButton("WhatsApp us", { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l))) }, Modifier.fillMaxWidth()) }
+                c.mailtoLink?.let { l -> PtButton("Email us", { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l))) }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary) }
             }
             PtButton("Log out", onSignOut, Modifier.fillMaxWidth(), kind = ButtonKind.Ghost)
         }

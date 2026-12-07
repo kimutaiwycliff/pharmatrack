@@ -8,7 +8,8 @@ import kotlinx.serialization.json.JsonObject
 data class Branch(val id: String, val name: String, val address: String? = null, val phone: String? = null)
 
 @Serializable
-data class Contact(val whatsappLink: String, val mailtoLink: String)
+/** PharmaTrack support links; either can be missing when the server has none configured. */
+data class Contact(val whatsappLink: String? = null, val mailtoLink: String? = null)
 
 /** GET /api/mobile/me — who is signed in, their pharmacy, plan and capabilities. */
 @Serializable

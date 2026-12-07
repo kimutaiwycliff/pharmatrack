@@ -125,13 +125,21 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
     private suspend fun refreshLimits() {
         val ids = _state.value.cart.map { it.productId }.distinct()
         if (ids.isEmpty()) return
-        setCart(Cart.refreshLimits(_state.value.cart, ids.associateWith { limitOf(it) }))
+        // Read stock first (suspends), then apply it to the cart as it is NOW: a sale
+        // may have emptied it meanwhile, and writing the old cart back would put the
+        // last customer's items into the next sale (found on a device test, 2026-12-07).
+        val limits = ids.associateWith { limitOf(it) }
+        val current = _state.value.cart
+        if (current.isEmpty()) return
+        val refreshed = Cart.refreshLimits(current, limits)
+        if (refreshed != current) setCart(refreshed)
     }
 
     fun add(p: ProductRow, unit: SellUnit? = null, count: Int = 1, quiet: Boolean = false) = viewModelScope.launch { addNow(p, unit, count, quiet) }
 
     private suspend fun addNow(p: ProductRow, unit: SellUnit?, count: Int, quiet: Boolean, retried: Boolean = false): Boolean {
-        when (val r = Cart.add(_state.value.cart, p.forSale(), limitOf(p.id), unit, count)) {
+        val limit = limitOf(p.id) // suspends: read the cart only after it
+        when (val r = Cart.add(_state.value.cart, p.forSale(), limit, unit, count)) {
             is CartChange.Ok -> { setCart(r.items); if (!quiet) remember(p); return true }
             is CartChange.NoPrice -> { toast("${r.productName} has no price yet. Set its selling price in Products first.", ToastKind.Error); return false }
             is CartChange.Limit -> return if (!retried && topUp(r)) addNow(p, unit, count, quiet, true) else false
@@ -203,7 +211,8 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
         setCart(items.filterNot { it.key == key })
         toast("Removed ${line.productName}", undo = {
             viewModelScope.launch {
-                val back = Cart.restore(_state.value.cart, line, index, limitOf(line.productId))
+                val limit = limitOf(line.productId)
+                val back = Cart.restore(_state.value.cart, line, index, limit)
                 if (back != null) setCart(back) else if (_state.value.cart.none { it.key == line.key }) toast("Only ${limitOf(line.productId)} of ${line.productName} in stock", ToastKind.Error)
             }
         })

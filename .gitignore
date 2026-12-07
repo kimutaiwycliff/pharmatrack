@@ -61,3 +61,6 @@ secrets/
 # Site blocks for other apps co-located on the production box (e.g. Fundi POS),
 # imported by Caddyfile.cloudflare. Owned and deployed by those apps, not us.
 infra/certs/sites/
+
+# Local QA pharmacy test sign-ins (apps/web/scripts/seed-qa-tenant.mts)
+apps/web/.qa-tenant.json

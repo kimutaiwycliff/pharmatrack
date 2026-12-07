@@ -35,7 +35,8 @@ android {
         versionName = ptVersionName
         // Universal APK: Kotlin code is ABI-free; only ML Kit ships .so files.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-        buildConfigField("String", "API_URL", "\"https://pharmatrack.co.ke\"")
+        // -PptApiUrl=http://localhost:3100 points a debug build at a local server (QA over `adb reverse`).
+        buildConfigField("String", "API_URL", "\"${(findProperty("ptApiUrl") as String?) ?: "https://pharmatrack.co.ke"}\"")
     }
 
     signingConfigs {
