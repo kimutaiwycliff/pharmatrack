@@ -115,7 +115,9 @@ fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit) 
             !loading && items.isEmpty() -> EmptyState(if (debounced.isBlank() && !needsPrice) "No products yet" else "Nothing matches", if (debounced.isBlank()) null else "No products match \"$debounced\".")
             else -> LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
                 items(items, key = { it.id!! }) { p ->
-                    Row(Modifier.fillMaxWidth().clickable { open(p.id) }.padding(horizontal = Space.lg, vertical = Space.md), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { open(p.id) }.padding(horizontal = Space.lg, vertical = Space.md), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                        co.ke.pharmatrack.ui.ProductThumb(g.api.http, g.api.baseUrl, p.imageUrl)
                         Column(Modifier.weight(1f)) {
                             Text(p.name + (p.strength?.let { " $it" } ?: ""), style = MaterialTheme.typography.titleSmall)
                             Text(listOfNotNull(p.brandName, p.dosageForm).joinToString(" · "), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
@@ -178,8 +180,27 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
     var editPack by remember { mutableStateOf<PackSize?>(null) }
     var newPack by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<DeleteImpact?>(null) }
-    var labels by remember { mutableStateOf<List<co.ke.pharmatrack.share.Labels.Item>?>(null) }
     val scope = rememberCoroutineScope()
+    var labels by remember { mutableStateOf<List<co.ke.pharmatrack.share.Labels.Item>?>(null) }
+    var imageUrl by remember { mutableStateOf(initial?.imageUrl) }
+    var uploading by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun upload(uri: android.net.Uri?) {
+        if (uri == null) return
+        scope.launch {
+            uploading = true
+            try {
+                when (val r = g.catalog.uploadImage(co.ke.pharmatrack.ui.ProductImages.prepare(ctx, uri), "image/jpeg")) {
+                    is ApiResult.Ok -> { imageUrl = r.value; toast(if (create) "Photo added" else "Photo added — tap Save to keep it") }
+                    else -> toast(r.message)
+                }
+            } catch (e: Exception) { toast("Couldn't use that photo: ${e.message ?: "try another"}") }
+            uploading = false
+        }
+    }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { upload(it) }
+    var cameraUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    val shoot = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { ok -> if (ok) upload(cameraUri) }
     val canCost = session.can("cost.view") && (create || initial?.costVisible == true)
     val canEdit = if (create) session.can("products.create") else session.can("products.edit")
     val cats by produceState(emptyList<co.ke.pharmatrack.data.stock.Category>()) { value = g.catalog.categories().getOrNull().orEmpty() }
@@ -216,7 +237,7 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
         if (problems.isNotEmpty()) { errors = true; toast("Check the highlighted fields"); return@launch }
         saving = true
         val p = ProductDetail(initial?.id, name, brand, generic, maker, gtin, other, strength, form, category?.takeUnless { it.startsWith("default:") }, supplier, unit, packLabel, nUpp,
-            costCents, canCost, priceCents!!, reorder.toInt(), maxDisc.toDoubleOrNull(), controlled, rx, initial?.imageUrl, active)
+            costCents, canCost, priceCents!!, reorder.toInt(), maxDisc.toDoubleOrNull(), controlled, rx, imageUrl, active)
         when (val r = g.catalog.save(p, category?.takeIf { it.startsWith("default:") }?.removePrefix("default:"), canCost)) {
             is ApiResult.Ok -> { toast(if (create) "${p.name} added" else "Product saved"); if (next) { name = ""; brand = ""; generic = ""; strength = ""; gtin = ""; other = ""; price = ""; cost = ""; errors = false } else onBack() }
             is ApiResult.Http -> if (r.status == 409 && r.body.str("existing_product_id") != null) dup = r.message to r.body.str("existing_product_id") else toast(r.message)
@@ -249,6 +270,26 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
                 Text("Default supplier", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                     FilterChip(supplier == null, { supplier = null }, { Text("None") }); sups.forEach { s -> FilterChip(supplier == s.id, { supplier = s.id }, { Text(s.name) }) }
+                }
+            }
+            Section("Photo") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                    co.ke.pharmatrack.ui.ProductThumb(g.api.http, g.api.baseUrl, imageUrl, 72.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        if (canEdit) {
+                            PtButton(if (imageUrl == null) "Choose photo" else "Change photo", {
+                                pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            }, kind = ButtonKind.Secondary, loading = uploading)
+                            Row {
+                                TextButton({
+                                    val f = java.io.File(co.ke.pharmatrack.share.Share.dir(ctx), "camera-${System.currentTimeMillis()}.jpg")
+                                    cameraUri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+                                    shoot.launch(cameraUri!!)
+                                }, enabled = !uploading) { Text("Take photo") }
+                                if (imageUrl != null) TextButton({ imageUrl = null }, enabled = !uploading) { Text("Remove", color = c.red) }
+                            }
+                        } else if (imageUrl == null) Text("No photo", color = c.textSecondary)
+                    }
                 }
             }
             Section("Barcode") {
