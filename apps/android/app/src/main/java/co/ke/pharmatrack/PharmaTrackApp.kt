@@ -57,6 +57,7 @@ class AppGraph(private val app: Application) {
     val stockTake = co.ke.pharmatrack.data.stock.StockTakeRepository(api, db)
     val hardware = Hardware(app)
     val printer = PrinterService(db, hardware, scope)
+    val notifier = co.ke.pharmatrack.notify.Notifier(app, db)
     val sync = SyncRunner(app, this)
 
     private val legacyLock = kotlinx.coroutines.sync.Mutex()
@@ -80,6 +81,7 @@ class PharmaTrackApp : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        graph.notifier.createChannels()
         graph.sync.start()
     }
 }

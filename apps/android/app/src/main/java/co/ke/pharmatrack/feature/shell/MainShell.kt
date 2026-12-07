@@ -99,6 +99,17 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val toast: (String) -> Unit = { m -> scope.launch { snack.showSnackbar(m) } }
     val stack = remember { mutableStateListOf<ShellRoute>(ShellRoute.Tabs) }
+    // Sync-deadline and call reminders need this on Android 13+. Asked once; 1.x's grant carries over.
+    val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    val ctx = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+            graph.db.kv().get("notify.asked") == null) {
+            graph.db.kv().put(co.ke.pharmatrack.data.db.KvRow("notify.asked", "1"))
+            askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     CompositionLocalProvider(LocalGraph provides graph) {
         NavDisplay(
             backStack = stack,

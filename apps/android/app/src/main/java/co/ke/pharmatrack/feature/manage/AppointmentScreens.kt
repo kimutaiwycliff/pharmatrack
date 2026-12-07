@@ -335,7 +335,7 @@ fun CustomerPicker(g: AppGraph, picked: CustomerLite?, onPick: (CustomerLite?) -
 fun CallListScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, toast: (String) -> Unit) {
     var branch by remember { mutableStateOf(defaultBranch(session)) }
     var day by remember { mutableIntStateOf(0) }
-    val loader = rememberLoader(branch) { g.clinical.callList(branch) }
+    val loader = rememberLoader(branch) { g.clinical.callList(branch).also { r -> (r as? ApiResult.Ok)?.let { runCatching { g.notifier.updateCalls(it.value) } } } }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val c = Pt.colors
@@ -351,7 +351,8 @@ fun CallListScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, toast
                 onOutcome = { outcome -> scope.launch {
                     when (val r = g.clinical.markContact(i.id, outcome)) {
                         is ApiResult.Ok -> { val now = Instant.now().toString(); val upd: (CallItem) -> CallItem = { if (it.id == i.id) it.copy(outcome = outcome, contactedAt = outcome?.let { now }) else it }
-                            loader.set(l.copy(today = l.today.map(upd), tomorrow = l.tomorrow.map(upd))) }
+                            val next = l.copy(today = l.today.map(upd), tomorrow = l.tomorrow.map(upd))
+                            loader.set(next); runCatching { g.notifier.updateCalls(next) } }
                         else -> toast(r.message)
                     }
                 } }) }

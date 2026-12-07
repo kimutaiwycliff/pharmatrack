@@ -24,6 +24,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * When the till syncs (apps/mobile SyncRunner): at start, on returning to the
@@ -41,6 +42,12 @@ class SyncRunner(private val context: Context, private val graph: AppGraph) {
             graph.engine.tickClock()
             graph.engine.syncNow()
         }
+        // "Sync before midnight" follows the pending sales and the deadline as they change.
+        graph.scope.launch {
+            kotlinx.coroutines.flow.combine(graph.db.outbox().observeCounts(), graph.store.observeMeta()) { c, m -> (c?.pendingSales ?: 0) to m.deadline }
+                .distinctUntilChanged()
+                .collect { (pending, deadline) -> runCatching { graph.notifier.updateDeadline(pending, deadline) } }
+        }
         observeLifecycle(ProcessLifecycleOwner.get())
         watchNetwork()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
@@ -56,8 +63,10 @@ class SyncRunner(private val context: Context, private val graph: AppGraph) {
             ticker = graph.scope.launch {
                 graph.engine.tickClock()
                 graph.engine.syncNow()
+                var minutes = 0
                 while (isActive) {
-                    delay(60_000)
+                    if (minutes % 30 == 0) refreshCallReminder()
+                    delay(60_000); minutes++
                     graph.engine.tickClock()
                     graph.engine.scheduleSoon()
                 }
@@ -65,6 +74,14 @@ class SyncRunner(private val context: Context, private val graph: AppGraph) {
         }
         override fun onStop(owner: LifecycleOwner) { ticker?.cancel() }
     })
+
+    /** Re-plans the 07:30 "clients to call" reminder for whoever manages appointments here. */
+    private suspend fun refreshCallReminder() {
+        val session = graph.session.state.value
+        if (!session.can("appointments.manage") || !session.hasFeature("appointments") || !graph.api.cookies.hasSession()) return
+        val branch = session.me?.let { if (it.branchLocked) it.branchId else session.branchId }
+        (graph.clinical.callList(branch) as? co.ke.pharmatrack.data.net.ApiResult.Ok)?.let { runCatching { graph.notifier.updateCalls(it.value) } }
+    }
 
     private fun watchNetwork() {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
