@@ -184,6 +184,9 @@ interface CatalogDao {
     @Query("SELECT * FROM pack_sizes WHERE barcode IN (:codes) AND is_active = 1 LIMIT 1") suspend fun packByBarcode(codes: List<String>): PackSizeEntity?
 
     @Query("SELECT COUNT(*) FROM products") suspend fun productCount(): Int
+
+    @androidx.room.RawQuery suspend fun searchRaw(q: androidx.sqlite.db.SupportSQLiteQuery): List<ProductRow>
+    @Query("SELECT payload FROM outbox WHERE type = 'sale' ORDER BY seq DESC LIMIT :limit") suspend fun recentSalePayloads(limit: Int): List<String>
 }
 
 @Dao
