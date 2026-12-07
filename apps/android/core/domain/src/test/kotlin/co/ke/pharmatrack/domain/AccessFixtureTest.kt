@@ -14,6 +14,16 @@ class AccessFixtureTest {
 
     @Test fun capabilities() = checkAll(Fixtures.load("access", "capabilities"), { Access.CAPABILITIES }, { got, want -> got == strings(want) })
 
+    @Test fun capabilityCatalog() {
+        val want = Fixtures.load("access", "capabilityCatalog").single().expected!!.jsonObject
+        org.junit.Assert.assertEquals(strings(want.getValue("groups")), CapabilityCatalog.GROUPS)
+        val rows = want.getValue("capabilities").jsonArray.map { r -> val o = r.jsonObject
+            CapabilityDef(o.getValue("key").jsonPrimitive.content, o.getValue("group").jsonPrimitive.content, o.getValue("label").jsonPrimitive.content,
+                o.getValue("description").jsonPrimitive.content, strings(o.getValue("requires")), str(o.getValue("addon"))) }
+        org.junit.Assert.assertEquals(rows, CapabilityCatalog.ALL)
+        org.junit.Assert.assertEquals(Access.CAPABILITIES, CapabilityCatalog.ALL.map { it.key })
+    }
+
     @Test fun resolvePermissions() = checkAll(
         Fixtures.load("access", "resolvePermissions"),
         { Access.resolvePermissions(it.input.jsonPrimitive.content) },

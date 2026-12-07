@@ -81,6 +81,8 @@ sealed interface ShellRoute {
     data object PhoneSales : ShellRoute
     data class Book(val prefill: co.ke.pharmatrack.feature.manage.BookPrefill?) : ShellRoute
     data object CallList : ShellRoute
+    data class StaffMember(val member: co.ke.pharmatrack.data.manage.StaffMember) : ShellRoute
+    data object Permissions : ShellRoute
     data class Patient(val id: String) : ShellRoute
     data class NewRx(val patient: co.ke.pharmatrack.data.manage.CustomerLite?) : ShellRoute
 }
@@ -127,6 +129,8 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                             "patients" -> co.ke.pharmatrack.feature.manage.PatientsScreen(graph, back, open = { stack.add(ShellRoute.Patient(it)) })
                             "prescriptions" -> co.ke.pharmatrack.feature.manage.PrescriptionsScreen(graph, session, back, newRx = { stack.add(ShellRoute.NewRx(null)) },
                                 openPatient = { stack.add(ShellRoute.Patient(it)) }, toast = toast)
+                            "staff" -> co.ke.pharmatrack.feature.manage.StaffScreen(graph, session, back, open = { stack.add(ShellRoute.StaffMember(it)) },
+                                openPermissions = { stack.add(ShellRoute.Permissions) }, toast = toast)
                             "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) }, onPrinter = { stack.add(ShellRoute.Printer) })
                             else -> ComingSoon(MENU.firstOrNull { it.id == route.id }?.label ?: "This screen", onBack = back)
                         }
@@ -142,6 +146,8 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                     }
                     ShellRoute.PhoneSales -> NavEntry(route) { co.ke.pharmatrack.feature.till.LocalSalesScreen(graph, back, toast) }
                     is ShellRoute.Book -> NavEntry(route) { co.ke.pharmatrack.feature.manage.BookScreen(graph, session, route.prefill, back, onSaved = back, toast = toast) }
+                    is ShellRoute.StaffMember -> NavEntry(route) { co.ke.pharmatrack.feature.manage.StaffMemberScreen(graph, session, route.member, back, toast) }
+                    ShellRoute.Permissions -> NavEntry(route) { co.ke.pharmatrack.feature.manage.PermissionsScreen(graph, session, back, toast) }
                     ShellRoute.CallList -> NavEntry(route) { co.ke.pharmatrack.feature.manage.CallListScreen(graph, session, back, toast) }
                     is ShellRoute.Patient -> NavEntry(route) {
                         co.ke.pharmatrack.feature.manage.PatientScreen(graph, session, route.id, back, book = { stack.add(ShellRoute.Book(co.ke.pharmatrack.feature.manage.BookPrefill(customer = it))) },

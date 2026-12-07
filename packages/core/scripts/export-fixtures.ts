@@ -15,7 +15,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { applyDiscount, formatKES, fromCents, toCents } from "../src/money"
 import { isValidKeMobile, keMobileError, normalizeKePhone } from "../src/phone"
-import { CAPABILITY_KEYS, STAFF_ROLES, homeRouteFor, hasBackOfficeAccess, resolvePermissions, type Capability } from "../src/permissions"
+import { CAPABILITIES, CAPABILITY_KEYS, PERMISSION_GROUPS, STAFF_ROLES, homeRouteFor, hasBackOfficeAccess, resolvePermissions, type Capability } from "../src/permissions"
 import { PLAN_MATRIX, effectivePlanCode, hasFeature, type Feature } from "../src/entitlements"
 import { normalizeGTIN, parseBarcode } from "../src/barcode/parser"
 import { scanFromSearchBox } from "../src/barcode/wedgeTiming"
@@ -87,6 +87,14 @@ write("phone", {
 const allFeatures = [...new Set(Object.values(PLAN_MATRIX).flatMap((p) => [...p.features]))] as Feature[]
 write("access", {
   capabilities: cases([null], () => [...CAPABILITY_KEYS]),
+  // Labels for the Roles & permissions matrix (Android draws the same table).
+  capabilityCatalog: cases([null], () => ({
+    groups: [...PERMISSION_GROUPS],
+    capabilities: CAPABILITY_KEYS.map((key) => {
+      const d = CAPABILITIES[key] as { group: string; label: string; description: string; requires?: readonly string[]; addon?: string }
+      return { key, group: d.group, label: d.label, description: d.description, requires: [...(d.requires ?? [])], addon: d.addon ?? null }
+    }),
+  })),
   resolvePermissions: cases([...STAFF_ROLES, "unknown", ""], (role) => resolvePermissions(role)),
   homeRouteFor: cases(
     [...STAFF_ROLES.map((r) => resolvePermissions(r)), [], ["pos.sell"], ["sales.view_all"], ["products.view", "pos.sell"]] as Capability[][],
