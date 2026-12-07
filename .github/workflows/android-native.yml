@@ -58,7 +58,7 @@ jobs:
 
       - name: Kotlin core matches TypeScript, data layer tests
         working-directory: apps/android
-        run: ./gradlew --no-daemon :core:domain:test :core:data:testDebugUnitTest
+        run: ./gradlew --no-daemon :core:domain:test :core:data:testDebugUnitTest :app:testProdDebugUnitTest
 
       - name: Build (beta, debug-signed)
         working-directory: apps/android

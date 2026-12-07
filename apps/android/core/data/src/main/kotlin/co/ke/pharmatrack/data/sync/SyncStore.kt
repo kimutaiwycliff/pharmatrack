@@ -37,6 +37,8 @@ data class SyncMeta(
     val subscriptionInactive: Boolean = false,
     /** First-launch import from the 1.x app is done (or there was nothing). */
     val legacyImported: Boolean = false,
+    /** When that import ran; the old 1.x database is deleted 30 days later. */
+    val legacyImportedAt: Long? = null,
 )
 
 /** Who is selling on this phone now (independent of the sign-in session). */

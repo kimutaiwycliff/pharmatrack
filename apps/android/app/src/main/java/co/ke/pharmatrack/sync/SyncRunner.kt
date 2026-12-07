@@ -36,7 +36,8 @@ class SyncRunner(private val context: Context, private val graph: AppGraph) {
 
     fun start() {
         graph.scope.launch {
-            withContext(Dispatchers.IO) { LegacyImport.runOnce(context, graph) }
+            // Never sync over 1.x data that couldn't be imported: the start-up screen asks to retry.
+            if (graph.importLegacy() is LegacyImport.Outcome.Failed) return@launch
             graph.engine.tickClock()
             graph.engine.syncNow()
         }

@@ -17,6 +17,12 @@ object LegacyDatabase {
 
     fun exists(context: Context) = file(context).isFile
 
+    /** Removes the 1.x database (and its WAL files) — only once its data is long imported. */
+    fun delete(context: Context) {
+        val f = file(context)
+        for (suffix in listOf("", "-wal", "-shm", "-journal")) File(f.path + suffix).delete()
+    }
+
     fun snapshot(context: Context): SQLiteDatabase? {
         val src = file(context)
         if (!src.isFile) return null

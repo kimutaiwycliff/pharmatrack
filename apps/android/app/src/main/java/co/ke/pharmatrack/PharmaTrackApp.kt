@@ -23,12 +23,13 @@ import co.ke.pharmatrack.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The app's objects, made once. Plain constructor wiring instead of Hilt
  * (ADR-022 Phase 1 notes).
  */
-class AppGraph(app: Application) {
+class AppGraph(private val app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val prefs = AppPrefs(app)
     val secrets = KeystoreSecretStore(app)
@@ -57,6 +58,19 @@ class AppGraph(app: Application) {
     val hardware = Hardware(app)
     val printer = PrinterService(db, hardware, scope)
     val sync = SyncRunner(app, this)
+
+    private val legacyLock = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * The one-time import from the 1.x app. Start-up and sync both wait on it,
+     * so nothing registers, sells or syncs on top of 1.x sales still on the phone.
+     */
+    suspend fun importLegacy(): co.ke.pharmatrack.legacy.LegacyImport.Outcome = legacyLock.withLock {
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            try { co.ke.pharmatrack.legacy.LegacyImport.runOnce(app, this@AppGraph) }
+            catch (e: Exception) { co.ke.pharmatrack.legacy.LegacyImport.Outcome.Failed(e.message ?: e.javaClass.simpleName) }
+        }
+    }
 }
 
 class PharmaTrackApp : Application() {
