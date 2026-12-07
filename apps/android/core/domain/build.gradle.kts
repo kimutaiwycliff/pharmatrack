@@ -2,6 +2,7 @@
 // against packages/core/fixtures (ADR-022 "Keeping Kotlin and core in agreement").
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {

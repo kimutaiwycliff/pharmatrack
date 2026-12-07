@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 
 /** Phase 1 settings: appearance, branch, version, upgrade check and sign out. */
 @Composable
-fun SettingsScreen(graph: AppGraph, session: SessionState, onBack: () -> Unit, onSignOut: () -> Unit, onUpgradeCheck: () -> Unit) {
+fun SettingsScreen(graph: AppGraph, session: SessionState, onBack: () -> Unit, onSignOut: () -> Unit, onUpgradeCheck: () -> Unit, onPrinter: () -> Unit) {
     val theme by graph.prefs.theme.collectAsState("system")
     val scope = rememberCoroutineScope()
     val c = Pt.colors
@@ -52,6 +52,10 @@ fun SettingsScreen(graph: AppGraph, session: SessionState, onBack: () -> Unit, o
                         branches.forEach { b -> FilterChip(b.id == session.branchId, { scope.launch { graph.session.setBranch(b.id) } }, { Text(b.name) }) }
                     }
                 }
+            }
+            PtCard(Modifier.fillMaxWidth()) {
+                Text("This phone", style = MaterialTheme.typography.titleSmall)
+                PtButton("Printer & scanner", onPrinter, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
             }
             PtCard(Modifier.fillMaxWidth()) {
                 Text("About", style = MaterialTheme.typography.titleSmall)

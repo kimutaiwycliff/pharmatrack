@@ -18,6 +18,20 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val graph get() = (application as PharmaTrackApp).graph
+    private val wedge = co.ke.pharmatrack.scan.WedgeCapture { co.ke.pharmatrack.scan.ScanEvents.emit(it) }
+
+    /**
+     * Keyboard-wedge scanners type fast and end with Enter. Keys from an
+     * external keyboard device are buffered here (GS1 Ctrl+] → separator) so a
+     * scan reaches the till even when no field is focused; the soft keyboard
+     * and text fields are left alone.
+     */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (wedge.handle(event, currentFocus is android.widget.EditText || isTyping())) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun isTyping(): Boolean = window.decorView.findFocus()?.let { it.onCheckIsTextEditor() } == true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

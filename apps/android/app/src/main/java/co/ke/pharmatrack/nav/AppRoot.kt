@@ -43,19 +43,30 @@ class RootViewModel(private val graph: AppGraph) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            // A 1.x sign-in carries over: the cookie is stored in the same place.
-            _phase.value = if (graph.api.cookies.hasSession()) Phase.Checking else Phase.SignedOut
+            // A 1.x sign-in carries over (same cookie store). A registered phone
+            // sells without a session: staff switch by PIN, offline.
+            _phase.value = when {
+                graph.api.cookies.hasSession() -> Phase.Checking
+                graph.store.device() != null -> { graph.session.load(); Phase.Ready }
+                else -> Phase.SignedOut
+            }
         }
     }
 
     fun signedIn() { _phase.value = Phase.Checking }
 
-    fun checked(ok: Boolean) { _phase.value = if (ok) Phase.Ready else Phase.SignedOut }
+    fun checked(ok: Boolean) = viewModelScope.launch {
+        _phase.value = if (ok || graph.store.device() != null) Phase.Ready else Phase.SignedOut
+    }
+
+    /** "Sign in as manager" from the till: the phone stays registered. */
+    fun requestSignIn() { _phase.value = Phase.SignedOut }
 
     fun signOut() = viewModelScope.launch {
         graph.auth.signOut()
         graph.session.clear()
-        _phase.value = Phase.SignedOut
+        graph.store.setStaff(null)
+        _phase.value = if (graph.store.device() != null) Phase.Ready else Phase.SignedOut
     }
 }
 
@@ -66,7 +77,7 @@ fun AppRoot(graph: AppGraph, vm: RootViewModel) {
         Phase.Starting -> FullScreenLoading()
         Phase.SignedOut -> SignedOutFlow(graph, onSignedIn = vm::signedIn)
         Phase.Checking -> CheckingScreen(graph, onDone = vm::checked)
-        Phase.Ready -> MainShell(graph, onSignOut = { vm.signOut() })
+        Phase.Ready -> MainShell(graph, onSignOut = { vm.signOut() }, onSignIn = vm::requestSignIn)
     }
 }
 

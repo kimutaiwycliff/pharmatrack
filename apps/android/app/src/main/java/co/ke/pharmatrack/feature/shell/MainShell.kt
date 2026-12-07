@@ -61,12 +61,25 @@ sealed interface ShellRoute {
     data object Tabs : ShellRoute
     data class Menu(val id: String) : ShellRoute
     data object UpgradeCheck : ShellRoute
+    data object Shifts : ShellRoute
+    data object SwitchUser : ShellRoute
+    data object Camera : ShellRoute
+    data object Sync : ShellRoute
+    data object Printer : ShellRoute
+    data object Sales : ShellRoute
 }
 
 @Composable
-fun MainShell(graph: AppGraph, onSignOut: () -> Unit) {
-    val session by graph.session.state.collectAsState()
+fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
+    val sessionRaw by graph.session.state.collectAsState()
+    val staff by graph.store.observeStaff().collectAsState(null)
+    // Whoever is selling now (PIN switch) decides what shows; the session's list is the fallback.
+    val session = sessionRaw.copy(me = sessionRaw.me?.let { m -> staff?.let { st -> m.copy(permissions = st.permissions, role = st.role) } ?: m }
+        ?: staff?.let { st -> co.ke.pharmatrack.data.model.Me(organizationId = "", role = st.role, permissions = st.permissions) })
     if (!session.subscriptionOk) { SubscriptionGate(session, onSignOut); return }
+    val snack = remember { androidx.compose.material3.SnackbarHostState() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val toast: (String) -> Unit = { m -> scope.launch { snack.showSnackbar(m) } }
     val stack = remember { mutableStateListOf<ShellRoute>(ShellRoute.Tabs) }
     CompositionLocalProvider(LocalGraph provides graph) {
         NavDisplay(
@@ -77,22 +90,29 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit) {
             entryProvider = { route ->
                 val back = { stack.removeAt(stack.lastIndex); Unit }
                 when (route) {
-                    ShellRoute.Tabs -> NavEntry(route) { Tabs(session, open = { stack.add(it) }, onSignOut = onSignOut) }
+                    ShellRoute.Tabs -> NavEntry(route) { Tabs(graph, session, open = { stack.add(it) }, onSignOut = onSignOut, onSignIn = onSignIn) }
                     is ShellRoute.Menu -> NavEntry(route) {
                         when (route.id) {
-                            "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) })
+                            "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) }, onPrinter = { stack.add(ShellRoute.Printer) })
                             else -> ComingSoon(MENU.firstOrNull { it.id == route.id }?.label ?: "This screen", onBack = back)
                         }
                     }
                     ShellRoute.UpgradeCheck -> NavEntry(route) { UpgradeCheckScreen(onBack = back) }
+                    ShellRoute.Shifts -> NavEntry(route) { co.ke.pharmatrack.feature.till.ShiftsScreen(graph, back, { stack.add(ShellRoute.SwitchUser) }, toast) }
+                    ShellRoute.SwitchUser -> NavEntry(route) { co.ke.pharmatrack.feature.till.SwitchUserScreen(graph, back, onSignIn, back, toast) }
+                    ShellRoute.Camera -> NavEntry(route) { co.ke.pharmatrack.scan.CameraScanScreen(back, null) }
+                    ShellRoute.Sync -> NavEntry(route) { co.ke.pharmatrack.feature.till.SyncScreen(graph, back, toast) }
+                    ShellRoute.Printer -> NavEntry(route) { co.ke.pharmatrack.feature.till.PrinterSettingsScreen(graph, back, toast) }
+                    ShellRoute.Sales -> NavEntry(route) { co.ke.pharmatrack.feature.till.LocalSalesScreen(graph, back, toast) }
                 }
             },
         )
+        androidx.compose.material3.SnackbarHost(snack, Modifier.fillMaxWidth().padding(bottom = 96.dp))
     }
 }
 
 @Composable
-private fun Tabs(session: SessionState, open: (ShellRoute) -> Unit, onSignOut: () -> Unit) {
+private fun Tabs(graph: AppGraph, session: SessionState, open: (ShellRoute) -> Unit, onSignOut: () -> Unit, onSignIn: () -> Unit) {
     val tabs = barTabs(session.permissions, session.planCode)
     var current by rememberSaveable { mutableStateOf(homeTab(session.permissions, session.planCode)) }
     if (tabs.none { it.tab == current }) current = tabs.first().tab
@@ -110,7 +130,18 @@ private fun Tabs(session: SessionState, open: (ShellRoute) -> Unit, onSignOut: (
                 Banner("Offline — showing the last saved details. ${session.error ?: ""}".trim(), Tone.Warning, Modifier.padding(Space.md), Icons.Outlined.CloudOff)
             }
             when (current) {
-                Tab.More -> MoreScreen(session, onOpen = { open(ShellRoute.Menu(it)) }, onSignOut = onSignOut)
+                Tab.More -> MoreScreen(session, onOpen = { id ->
+                    open(when (id) { "shifts" -> ShellRoute.Shifts; "sync" -> ShellRoute.Sync; "sales" -> ShellRoute.Sales; else -> ShellRoute.Menu(id) })
+                }, onSignOut = onSignOut)
+                Tab.Pos -> co.ke.pharmatrack.feature.pos.PosScreen(graph, session, object : co.ke.pharmatrack.feature.pos.PosNav {
+                    override fun sync() = open(ShellRoute.Sync)
+                    override fun shifts() = open(ShellRoute.Shifts)
+                    override fun switchUser() = open(ShellRoute.SwitchUser)
+                    override fun signIn() = onSignIn()
+                    override fun camera() = open(ShellRoute.Camera)
+                    override fun printerSettings() = open(ShellRoute.Printer)
+                })
+                Tab.Shifts -> co.ke.pharmatrack.feature.till.ShiftsScreen(graph, null, { open(ShellRoute.SwitchUser) }, { })
                 else -> ComingSoon(tabs.first { it.tab == current }.title, onBack = null)
             }
         }
