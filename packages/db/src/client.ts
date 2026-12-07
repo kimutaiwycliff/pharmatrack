@@ -14,8 +14,11 @@ import * as schema from "./schema"
 
 export type DrizzleDB = PostgresJsDatabase<typeof schema>
 
-let _admin: DrizzleDB | null = null
-let _authed: DrizzleDB | null = null
+// One pair of pools per process. In `next dev` every route is compiled with its
+// own copy of this module, so module-level variables gave each route its own
+// pools and exhausted Postgres' 100 connections after a handful of pages;
+// keeping them on globalThis shares them (production has one copy anyway).
+const g = globalThis as typeof globalThis & { __ptDbAdmin?: DrizzleDB; __ptDbAuthed?: DrizzleDB }
 
 function makeClient(url: string | undefined, label: string): DrizzleDB {
   if (!url) throw new Error(`${label} is not set`)
@@ -26,11 +29,11 @@ function makeClient(url: string | undefined, label: string): DrizzleDB {
 /** Privileged client (app_owner) — platform/service work that legitimately
  *  bypasses RLS. Never use this for tenant-scoped reads/writes. */
 export function dbAdmin(): DrizzleDB {
-  return (_admin ??= makeClient(process.env.DATABASE_URL, "DATABASE_URL"))
+  return (g.__ptDbAdmin ??= makeClient(process.env.DATABASE_URL, "DATABASE_URL"))
 }
 
 function dbAuthenticated(): DrizzleDB {
-  return (_authed ??= makeClient(
+  return (g.__ptDbAuthed ??= makeClient(
     process.env.DATABASE_AUTHENTICATED_URL ?? process.env.DATABASE_URL,
     "DATABASE_AUTHENTICATED_URL",
   ))

@@ -29,7 +29,8 @@ const res = await provisionTenant({
   pharmacyName: "QA Pharmacy (Android test)", ownerEmail: owner.email, ownerName: owner.name, ownerPassword: owner.password,
   branchName: "Main", planCode: "growth", trialDays: 30, grant: { source: "operator", ip: "127.0.0.1", userAgent: "seed-qa-tenant" },
 })
-const ORG = res.organizationId, BRANCH = res.branchId
+const ORG = res.organizationId
+const BRANCH = res.branchId ?? (() => { throw new Error("Provisioning returned no branch") })()
 await db.update(user).set({ emailVerified: true }).where(eq(user.id, res.ownerId))
 await db.update(staff_profile).set({ phone: owner.phone, pin_hash: await hashPin(owner.pin) }).where(eq(staff_profile.user_id, res.ownerId))
 
