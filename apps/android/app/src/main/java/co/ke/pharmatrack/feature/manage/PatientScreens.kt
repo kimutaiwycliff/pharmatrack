@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.manage
 
+import co.ke.pharmatrack.designsystem.PtSwitch
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -134,7 +135,7 @@ private fun EditPatientDialog(p: Customer, onDismiss: () -> Unit, onSave: (Custo
             }
             PtTextField(allergies, { allergies = it.take(500) }, "Allergies (comma separated)", singleLine = false)
             PtTextField(notes, { notes = it.take(1000) }, "Notes", singleLine = false)
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("Appointment reminders", Modifier.weight(1f)); Switch(optIn, { optIn = it }) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("Appointment reminders", Modifier.weight(1f)); PtSwitch("Appointment reminders", optIn, { optIn = it }) }
             error?.let { Text(it, color = Pt.colors.red) }
         }
     }, confirmButton = { TextButton({

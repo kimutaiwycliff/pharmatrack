@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.till
 
+import co.ke.pharmatrack.designsystem.PtSwitch
+
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -22,7 +24,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -242,7 +243,7 @@ fun PrinterSettingsScreen(g: AppGraph, onBack: () -> Unit, toast: (String) -> Un
 
 @Composable
 private fun Toggle(label: String, on: Boolean, enabled: Boolean, set: (Boolean) -> Unit) =
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); Switch(on, set, enabled = enabled) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); PtSwitch(label, on, set, enabled = enabled) }
 
 /** Sales made on this phone (synced or waiting), newest first, with reprint. */
 @Composable

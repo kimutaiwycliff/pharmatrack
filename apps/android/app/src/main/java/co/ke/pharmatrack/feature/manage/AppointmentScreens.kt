@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.manage
 
+import co.ke.pharmatrack.designsystem.PtSwitch
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -18,7 +20,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -272,7 +273,7 @@ fun BookScreen(g: AppGraph, session: SessionState, prefill: BookPrefill?, onBack
                 }
             }
             PtCard(Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("Send appointment reminders", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Switch(optIn, { optIn = it }) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("Send appointment reminders", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); PtSwitch("Send appointment reminders", optIn, { optIn = it }) }
                 Text("The day before, the customer gets an email reminder (if they have an email address) and appears on your team's “Clients to call” list.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -426,7 +427,7 @@ private fun ServiceDialog(s: Service?, onDismiss: () -> Unit, onSave: (String, I
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             PtTextField(label, { label = it.take(80) }, "Service name")
             PtTextField(weeks, { weeks = it.filter(Char::isDigit).take(3) }, "Repeats every … weeks (empty = one-off)", keyboardType = KeyboardType.Number)
-            if (s != null) Row(verticalAlignment = Alignment.CenterVertically) { Text("Can be booked", Modifier.weight(1f)); Switch(active, { active = it }) }
+            if (s != null) Row(verticalAlignment = Alignment.CenterVertically) { Text("Can be booked", Modifier.weight(1f)); PtSwitch("Can be booked", active, { active = it }) }
             if (onDelete != null) TextButton(onDelete) { Text("Delete", color = Pt.colors.red) }
             error?.let { Text(it, color = Pt.colors.red) }
         }

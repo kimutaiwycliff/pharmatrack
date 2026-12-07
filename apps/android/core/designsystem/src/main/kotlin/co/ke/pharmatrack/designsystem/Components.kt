@@ -63,6 +63,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -283,3 +286,17 @@ fun FadeVisible(visible: Boolean, content: @Composable () -> Unit) =
 @Composable
 fun FullScreenLoading() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pt.colors.green600) }
 
+
+/**
+ * A switch TalkBack announces by name ("Early updates, switch, off"). A bare Material
+ * Switch next to a Text is read as just "switch, off": always use this one.
+ */
+@Composable
+fun PtSwitch(label: String, checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    // The toggle lives on this Box (with the name); the Material switch only draws, so
+    // TalkBack gets one node: name + role + on/off.
+    val toggle = if (onCheckedChange == null) Modifier else Modifier.toggleable(checked, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onCheckedChange)
+    Box(modifier.minimumInteractiveComponentSize().then(toggle).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Switch(checked, null, enabled = enabled)
+    }
+}

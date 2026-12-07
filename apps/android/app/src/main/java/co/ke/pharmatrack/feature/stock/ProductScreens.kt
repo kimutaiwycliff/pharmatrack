@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.stock
 
+import co.ke.pharmatrack.designsystem.PtSwitch
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -324,9 +325,9 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
                 Text("Cap on the discount a cashier can give. Blank = no limit.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
             }
             Section("Rules") {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("Prescription only", Modifier.weight(1f)); Switch(rx, { rx = it }) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("Controlled substance", Modifier.weight(1f)); Switch(controlled, { controlled = it }) }
-                if (!create) Row(verticalAlignment = Alignment.CenterVertically) { Text("Active", Modifier.weight(1f)); Switch(active, { active = it }) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("Prescription only", Modifier.weight(1f)); PtSwitch("Prescription only", rx, { rx = it }) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("Controlled substance", Modifier.weight(1f)); PtSwitch("Controlled substance", controlled, { controlled = it }) }
+                if (!create) Row(verticalAlignment = Alignment.CenterVertically) { Text("Active", Modifier.weight(1f)); PtSwitch("Active", active, { active = it }) }
             }
             if (!create) Section("Pack sizes") {
                 if (packs.isEmpty()) Text("Sold only per $unit. Add a pack size (e.g. Strip of 10) to sell it by the pack too.", color = c.textSecondary)
@@ -385,7 +386,7 @@ private fun PackSizeDialog(pack: PackSize?, unit: String, onDismiss: () -> Unit,
             PtTextField(units, { units = it.filter(Char::isDigit).take(5) }, "${unit.replaceFirstChar(Char::uppercase)}s per pack", keyboardType = KeyboardType.Number)
             PtTextField(price, { price = it.filter { ch -> ch.isDigit() || ch == '.' } }, "Selling price (KES)", keyboardType = KeyboardType.Decimal)
             PtTextField(code, { code = it.trim() }, "Barcode", placeholder = "Scan or type — optional")
-            if (pack != null) Row(verticalAlignment = Alignment.CenterVertically) { Text("Sold at the till", Modifier.weight(1f)); Switch(on, { on = it }) }
+            if (pack != null) Row(verticalAlignment = Alignment.CenterVertically) { Text("Sold at the till", Modifier.weight(1f)); PtSwitch("Sold at the till", on, { on = it }) }
             error?.let { Text(it, color = Pt.colors.red) }
         }
     }, confirmButton = { TextButton({

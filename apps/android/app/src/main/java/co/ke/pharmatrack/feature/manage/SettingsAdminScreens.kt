@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.manage
 
+import co.ke.pharmatrack.designsystem.PtSwitch
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -13,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -237,7 +238,7 @@ private fun BranchDialog(b: BranchRow?, onDismiss: () -> Unit, onSave: (String, 
             PtTextField(name, { name = it.take(80) }, "Branch name")
             PtTextField(addr, { addr = it.take(200) }, "Address (shown on receipts)")
             PtTextField(phone, { phone = it }, "Phone (shown on receipts)", keyboardType = KeyboardType.Phone)
-            if (b != null) Row(verticalAlignment = Alignment.CenterVertically) { Text("Open", Modifier.weight(1f)); Switch(active, { active = it }) }
+            if (b != null) Row(verticalAlignment = Alignment.CenterVertically) { Text("Open", Modifier.weight(1f)); PtSwitch("Open", active, { active = it }) }
             if (b == null) Text("Your plan sets how many branches you can have.", color = Pt.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
             error?.let { Text(it, color = Pt.colors.red) }
         }
@@ -261,7 +262,7 @@ fun PayMethodsScreen(g: AppGraph, onBack: () -> Unit, toast: (String) -> Unit) {
             PtCard(Modifier.fillMaxWidth()) {
                 @Composable fun row(label: String, hint: String, on: Boolean, change: (Boolean) -> PayMethods) = Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Text(label); Text(hint, color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
-                    Switch(on, { set(change(it)) }, enabled = m.canEdit)
+                    PtSwitch(label, on, { set(change(it)) }, enabled = m.canEdit)
                 }
                 row("Cash", "Change is worked out at the till.", m.cash) { m.copy(cash = it) }
                 row("M-Pesa", "Customer pays to your till or paybill; STK push when set up.", m.mpesa) { m.copy(mpesa = it) }
@@ -318,9 +319,9 @@ fun DevicesScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, openIs
                             else -> toast(r.message)
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("Lock on", Modifier.weight(1f)); Switch(l.enabled, { if (it) confirmOn = true else save(false, l.managersExempt, l.approvers) }) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("Managers may use any device", Modifier.weight(1f)); Switch(l.managersExempt, { save(l.enabled, it, l.approvers) }) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("Managers may approve devices", Modifier.weight(1f)); Switch(l.approvers == "owner_managers", { save(l.enabled, l.managersExempt, if (it) "owner_managers" else "owner") }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("Lock on", Modifier.weight(1f)); PtSwitch("Lock on", l.enabled, { if (it) confirmOn = true else save(false, l.managersExempt, l.approvers) }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("Managers may use any device", Modifier.weight(1f)); PtSwitch("Managers may use any device", l.managersExempt, { save(l.enabled, it, l.approvers) }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("Managers may approve devices", Modifier.weight(1f)); PtSwitch("Managers may approve devices", l.approvers == "owner_managers", { save(l.enabled, l.managersExempt, if (it) "owner_managers" else "owner") }) }
                     if (l.androidOld > 0) Text("${l.androidOld} phone${if (l.androidOld == 1) " has" else "s have"} an old app version that can't ask for approval — update them first.", color = c.amber, style = MaterialTheme.typography.bodySmall)
                     if (confirmOn) Confirm("Turn the lock on?", if (l.unapprovedIfOn > 0) "${l.unapprovedIfOn} person${if (l.unapprovedIfOn == 1) " is" else "s are"} signed in on unapproved devices and will be signed out until you approve them." else "Nobody will be signed out.",
                         "Turn on", onConfirm = { save(true, l.managersExempt, l.approvers) }, onDismiss = { confirmOn = false })
@@ -476,7 +477,7 @@ fun ReceiptBrandingScreen(g: AppGraph, session: SessionState, onBack: () -> Unit
         PtTextField(s.displayName ?: "", { s = s.copy(displayName = it.take(60).ifEmpty { null }) }, "Name on receipts (empty = pharmacy name)")
         PtCard(Modifier.fillMaxWidth()) {
             Text("Show at the top", style = MaterialTheme.typography.titleSmall)
-            @Composable fun sw(label: String, on: Boolean, set: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); Switch(on, set) }
+            @Composable fun sw(label: String, on: Boolean, set: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); PtSwitch(label, on, set) }
             sw("Branch name", s.showBranch) { s = s.copy(showBranch = it) }
             sw("Address", s.showAddress) { s = s.copy(showAddress = it) }
             sw("Phone", s.showPhone) { s = s.copy(showPhone = it) }
@@ -488,7 +489,7 @@ fun ReceiptBrandingScreen(g: AppGraph, session: SessionState, onBack: () -> Unit
         PtTextField(header, { header = it }, "Extra lines under the name (up to 2)", singleLine = false)
         PtCard(Modifier.fillMaxWidth()) {
             Text("On each sale", style = MaterialTheme.typography.titleSmall)
-            @Composable fun sw(label: String, on: Boolean, set: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); Switch(on, set) }
+            @Composable fun sw(label: String, on: Boolean, set: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); PtSwitch(label, on, set) }
             sw("Who served", s.showCashier) { s = s.copy(showCashier = it) }
             sw("Customer name & phone", s.showCustomer) { s = s.copy(showCustomer = it) }
             sw("Unit prices", s.showUnitPrice) { s = s.copy(showUnitPrice = it) }

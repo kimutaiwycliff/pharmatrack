@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.manage
 
+import co.ke.pharmatrack.designsystem.PtSwitch
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -168,7 +169,7 @@ fun StaffMemberScreen(g: AppGraph, session: SessionState, start: StaffMember, on
         PtCard(Modifier.fillMaxWidth()) {
             Text("Access", style = MaterialTheme.typography.titleSmall)
             if (!m.banned) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Active", Modifier.weight(1f)); Switch(m.active, { on -> save(if (on) "Activated" else "Deactivated", m.copy(active = on)) { g.staffAdmin.update(m.id, active = on) } }, enabled = !busy)
+                Text("Active", Modifier.weight(1f)); PtSwitch("Active", m.active, { on -> save(if (on) "Activated" else "Deactivated", m.copy(active = on)) { g.staffAdmin.update(m.id, active = on) } }, enabled = !busy)
             }
             if (m.banned) PtButton("Restore access", { save("Access restored", m.copy(banned = false, banReason = null, active = true)) { g.staffAdmin.update(m.id, blocked = false) } }, kind = ButtonKind.Secondary)
             else PtButton("Suspend", { dialog = "suspend" }, kind = ButtonKind.Secondary)
@@ -222,7 +223,7 @@ fun PermissionsScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, to
                 PtCard(Modifier.fillMaxWidth()) {
                     caps.forEach { cap -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Text(cap.label); Text(cap.description, color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
-                        Switch(cap.key in allowed, { on -> scope.launch {
+                        PtSwitch(cap.label, cap.key in allowed, { on -> scope.launch {
                             when (val res = g.staffAdmin.setPermission(r, cap.key, on)) { is ApiResult.Ok -> loader.set(res.value); else -> toast(res.message) }
                         } })
                     } }

@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.purchasing
 
+import co.ke.pharmatrack.designsystem.PtSwitch
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -25,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -143,7 +144,7 @@ private fun OrderDetail(g: AppGraph, session: SessionState, v: OrderView, onBack
                 }
                 if (manage && o.status == "draft") PtButton("Mark as sent", { act({ g.purchasing.send(o.id) }, "Marked as sent") }, kind = ButtonKind.Secondary)
             }
-            if (manage && canCost) Row(verticalAlignment = Alignment.CenterVertically) { Text("Prices on WhatsApp / email", Modifier.weight(1f)); Switch(prices, { prices = it }) }
+            if (manage && canCost) Row(verticalAlignment = Alignment.CenterVertically) { Text("Prices on WhatsApp / email", Modifier.weight(1f)); PtSwitch("Prices on WhatsApp / email", prices, { prices = it }) }
             PtCard(Modifier.fillMaxWidth()) {
                 Text("Items", style = MaterialTheme.typography.titleSmall)
                 o.items.filter { it.id !in gone }.forEach { i ->

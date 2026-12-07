@@ -82,7 +82,7 @@ fun SettingsScreen(graph: AppGraph, session: SessionState, onBack: () -> Unit, o
                         Text("Early updates")
                         Text("Get new versions a few days before everyone else, to help us test.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                     }
-                    androidx.compose.material3.Switch(channel == "beta", { on -> scope.launch { graph.prefs.setUpdateChannel(if (on) "beta" else "stable"); graph.updater.check() } })
+                    co.ke.pharmatrack.designsystem.PtSwitch("Early updates", channel == "beta", { on -> scope.launch { graph.prefs.setUpdateChannel(if (on) "beta" else "stable"); graph.updater.check() } })
                 }
                 PtButton("Upgrade check", onUpgradeCheck, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
             }
