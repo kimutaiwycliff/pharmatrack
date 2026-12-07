@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { AlertTriangle, BadgeDollarSign, CheckCircle2, Clock, KeyRound, Loader2, PackageX, Smartphone, UserX, Users } from "lucide-react"
+import { AlertTriangle, BadgeDollarSign, CheckCircle2, Clock, KeyRound, Loader2, PackageX, Receipt, Smartphone, UserX, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useBranchScope } from "@/lib/hooks/useBranchScope"
@@ -52,6 +52,11 @@ const KINDS: Record<string, { label: string; icon: React.ElementType; tone: stri
     label: "Credit sale by someone not allowed", icon: UserX, tone: "text-amber-600 dark:text-amber-400",
     help: "A till synced a sale on credit made by staff without “Sell on credit”. The debt is on Debtors. Check it with the customer, then resolve.",
     describe: (i) => `${formatKES(Number(i.details.amount ?? 0))} · ${String(i.details.customer_name ?? "")} ${String(i.details.customer_phone ?? "")}`.trim(),
+  },
+  receipt_clash: {
+    label: "Receipt number used twice", icon: Receipt, tone: "text-amber-600 dark:text-amber-400",
+    help: "Two different sales came in with the same receipt number, so this one was saved with a suffix. Both sales are kept, with their stock and payments. Check both against the till; nothing was lost.",
+    describe: (i) => `${String(i.details.receipt_number ?? "")} saved as ${String(i.details.saved_as ?? "")} · ${formatKES(Number(i.details.total ?? 0))} (the other sale: ${formatKES(Number(i.details.other_total ?? 0))})`,
   },
   rejected_sale: {
     label: "Sale couldn't be recorded", icon: UserX, tone: "text-red-600 dark:text-red-400",
