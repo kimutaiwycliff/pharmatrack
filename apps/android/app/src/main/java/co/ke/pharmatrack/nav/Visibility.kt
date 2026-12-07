@@ -16,6 +16,9 @@ import androidx.compose.material.icons.outlined.LocalPharmacy
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.MedicalInformation
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.ShowChart
@@ -60,6 +63,9 @@ val MENU = listOf(
     MenuItem("suppliers", "Suppliers", Icons.Outlined.Business, Section.Stock, Gate(listOf("products.view", "suppliers.manage"), "inventory")),
     MenuItem("catalog-seed", "Drug catalog", Icons.Outlined.LocalPharmacy, Section.Stock, Gate(listOf("catalog.seed"), "inventory")),
     MenuItem("inventory-import", "Bulk import", Icons.Outlined.CloudUpload, Section.Stock, Gate(listOf("stock.receive"), "inventory")),
+    MenuItem("call-list", "Clients to call", Icons.Outlined.Phone, Section.Clinical, Gate(listOf("appointments.manage"), "appointments")),
+    MenuItem("patients", "Patients", Icons.Outlined.Person, Section.Clinical, Gate(listOf("appointments.manage", "prescriptions.manage"))),
+    MenuItem("services", "Services", Icons.Outlined.MedicalInformation, Section.Clinical, Gate(listOf("appointment_services.manage"), "appointments")),
     MenuItem("prescriptions", "Prescriptions", Icons.Outlined.Description, Section.Clinical, Gate(listOf("prescriptions.manage"), "prescriptions")),
     MenuItem("reports", "Reports", Icons.Outlined.BarChart, Section.Insights, Gate(listOf("reports.view"), "reports")),
     MenuItem("staff", "Staff", Icons.Outlined.Group, Section.Admin, Gate(listOf("staff.manage"))),

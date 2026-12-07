@@ -79,6 +79,10 @@ sealed interface ShellRoute {
     data class Sale(val id: String) : ShellRoute
     data class Shift(val id: String) : ShellRoute
     data object PhoneSales : ShellRoute
+    data class Book(val prefill: co.ke.pharmatrack.feature.manage.BookPrefill?) : ShellRoute
+    data object CallList : ShellRoute
+    data class Patient(val id: String) : ShellRoute
+    data class NewRx(val patient: co.ke.pharmatrack.data.manage.CustomerLite?) : ShellRoute
 }
 
 @Composable
@@ -102,7 +106,7 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
             entryProvider = { route ->
                 val back = { stack.removeAt(stack.lastIndex); Unit }
                 when (route) {
-                    ShellRoute.Tabs -> NavEntry(route) { Tabs(graph, session, open = { stack.add(it) }, onSignOut = onSignOut, onSignIn = onSignIn) }
+                    ShellRoute.Tabs -> NavEntry(route) { Tabs(graph, session, open = { stack.add(it) }, onSignOut = onSignOut, onSignIn = onSignIn, toast = toast) }
                     is ShellRoute.Menu -> NavEntry(route) {
                         when (route.id) {
                             "purchase-orders" -> co.ke.pharmatrack.feature.purchasing.PurchasesScreen(graph, session, back,
@@ -116,6 +120,13 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                             "shift-history" -> co.ke.pharmatrack.feature.manage.ShiftHistoryScreen(graph, session, back, open = { stack.add(ShellRoute.Shift(it)) })
                             "sync-issues" -> co.ke.pharmatrack.feature.manage.SyncIssuesScreen(graph, session, back, openSale = { stack.add(ShellRoute.Sale(it)) }, toast = toast)
                             "reports" -> co.ke.pharmatrack.feature.manage.ReportsScreen(graph, session, back, openSale = { stack.add(ShellRoute.Sale(it)) })
+                            "appointments" -> co.ke.pharmatrack.feature.manage.AppointmentsScreen(graph, session, back, book = { stack.add(ShellRoute.Book(it)) },
+                                openCallList = { stack.add(ShellRoute.CallList) }, openCustomer = { stack.add(ShellRoute.Patient(it)) }, toast = toast)
+                            "call-list" -> co.ke.pharmatrack.feature.manage.CallListScreen(graph, session, back, toast)
+                            "services" -> co.ke.pharmatrack.feature.manage.ServicesScreen(graph, session, back, toast)
+                            "patients" -> co.ke.pharmatrack.feature.manage.PatientsScreen(graph, back, open = { stack.add(ShellRoute.Patient(it)) })
+                            "prescriptions" -> co.ke.pharmatrack.feature.manage.PrescriptionsScreen(graph, session, back, newRx = { stack.add(ShellRoute.NewRx(null)) },
+                                openPatient = { stack.add(ShellRoute.Patient(it)) }, toast = toast)
                             "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) }, onPrinter = { stack.add(ShellRoute.Printer) })
                             else -> ComingSoon(MENU.firstOrNull { it.id == route.id }?.label ?: "This screen", onBack = back)
                         }
@@ -130,6 +141,15 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                         co.ke.pharmatrack.feature.manage.SalesHistoryScreen(graph, session, back, onThisPhone = { stack.add(ShellRoute.PhoneSales) }, open = { stack.add(ShellRoute.Sale(it)) })
                     }
                     ShellRoute.PhoneSales -> NavEntry(route) { co.ke.pharmatrack.feature.till.LocalSalesScreen(graph, back, toast) }
+                    is ShellRoute.Book -> NavEntry(route) { co.ke.pharmatrack.feature.manage.BookScreen(graph, session, route.prefill, back, onSaved = back, toast = toast) }
+                    ShellRoute.CallList -> NavEntry(route) { co.ke.pharmatrack.feature.manage.CallListScreen(graph, session, back, toast) }
+                    is ShellRoute.Patient -> NavEntry(route) {
+                        co.ke.pharmatrack.feature.manage.PatientScreen(graph, session, route.id, back, book = { stack.add(ShellRoute.Book(co.ke.pharmatrack.feature.manage.BookPrefill(customer = it))) },
+                            prescribe = { stack.add(ShellRoute.NewRx(it)) }, toast = toast)
+                    }
+                    is ShellRoute.NewRx -> NavEntry(route) {
+                        co.ke.pharmatrack.feature.manage.NewPrescriptionScreen(graph, route.patient, back, onSaved = { id -> stack.removeAt(stack.lastIndex); if (route.patient == null && id.isNotEmpty()) stack.add(ShellRoute.Patient(id)) }, toast = toast)
+                    }
                     is ShellRoute.Sale -> NavEntry(route) { co.ke.pharmatrack.feature.manage.SaleDetailScreen(graph, route.id, back, toast) }
                     is ShellRoute.Shift -> NavEntry(route) { co.ke.pharmatrack.feature.manage.ShiftDetailScreen(graph, session, route.id, back, toast) }
                     is ShellRoute.Debtor -> NavEntry(route) {
@@ -165,7 +185,7 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
 }
 
 @Composable
-private fun Tabs(graph: AppGraph, session: SessionState, open: (ShellRoute) -> Unit, onSignOut: () -> Unit, onSignIn: () -> Unit) {
+private fun Tabs(graph: AppGraph, session: SessionState, open: (ShellRoute) -> Unit, onSignOut: () -> Unit, onSignIn: () -> Unit, toast: (String) -> Unit) {
     val tabs = barTabs(session.permissions, session.planCode)
     var current by rememberSaveable { mutableStateOf(homeTab(session.permissions, session.planCode)) }
     if (tabs.none { it.tab == current }) current = tabs.first().tab
@@ -199,6 +219,8 @@ private fun Tabs(graph: AppGraph, session: SessionState, open: (ShellRoute) -> U
                 Tab.Dashboard -> co.ke.pharmatrack.feature.manage.DashboardScreen(graph, session, openSale = { open(ShellRoute.Sale(it)) },
                     openInventory = { if (tabs.any { it.tab == Tab.Inventory }) current = Tab.Inventory },
                     openReports = if (session.can("reports.view") && session.hasFeature("reports")) ({ open(ShellRoute.Menu("reports")) }) else null)
+                Tab.Appointments -> co.ke.pharmatrack.feature.manage.AppointmentsScreen(graph, session, null, book = { open(ShellRoute.Book(it)) },
+                    openCallList = { open(ShellRoute.CallList) }, openCustomer = { open(ShellRoute.Patient(it)) }, toast = toast)
                 Tab.Inventory -> co.ke.pharmatrack.feature.stock.InventoryScreen(graph, session, open = { open(ShellRoute.ProductStock(it)) },
                     receive = { open(ShellRoute.Receive()) }, stockTake = { open(ShellRoute.Menu("stock-take")) })
                 else -> ComingSoon(tabs.first { it.tab == current }.title, onBack = null)
