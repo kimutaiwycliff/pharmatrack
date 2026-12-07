@@ -115,6 +115,7 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                             "debtors" -> co.ke.pharmatrack.feature.manage.DebtorsScreen(graph, session, back, open = { stack.add(ShellRoute.Debtor(it)) })
                             "shift-history" -> co.ke.pharmatrack.feature.manage.ShiftHistoryScreen(graph, session, back, open = { stack.add(ShellRoute.Shift(it)) })
                             "sync-issues" -> co.ke.pharmatrack.feature.manage.SyncIssuesScreen(graph, session, back, openSale = { stack.add(ShellRoute.Sale(it)) }, toast = toast)
+                            "reports" -> co.ke.pharmatrack.feature.manage.ReportsScreen(graph, session, back, openSale = { stack.add(ShellRoute.Sale(it)) })
                             "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) }, onPrinter = { stack.add(ShellRoute.Printer) })
                             else -> ComingSoon(MENU.firstOrNull { it.id == route.id }?.label ?: "This screen", onBack = back)
                         }
@@ -195,6 +196,9 @@ private fun Tabs(graph: AppGraph, session: SessionState, open: (ShellRoute) -> U
                 })
                 Tab.Shifts -> co.ke.pharmatrack.feature.till.ShiftsScreen(graph, null, { open(ShellRoute.SwitchUser) }, { })
                 Tab.Products -> co.ke.pharmatrack.feature.stock.ProductsScreen(graph, session, open = { open(ShellRoute.ProductEdit(it)) })
+                Tab.Dashboard -> co.ke.pharmatrack.feature.manage.DashboardScreen(graph, session, openSale = { open(ShellRoute.Sale(it)) },
+                    openInventory = { if (tabs.any { it.tab == Tab.Inventory }) current = Tab.Inventory },
+                    openReports = if (session.can("reports.view") && session.hasFeature("reports")) ({ open(ShellRoute.Menu("reports")) }) else null)
                 Tab.Inventory -> co.ke.pharmatrack.feature.stock.InventoryScreen(graph, session, open = { open(ShellRoute.ProductStock(it)) },
                     receive = { open(ShellRoute.Receive()) }, stockTake = { open(ShellRoute.Menu("stock-take")) })
                 else -> ComingSoon(tabs.first { it.tab == current }.title, onBack = null)

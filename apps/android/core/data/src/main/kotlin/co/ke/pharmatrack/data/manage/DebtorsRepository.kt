@@ -15,7 +15,8 @@ import java.net.URLEncoder
 
 internal fun JsonObject.t(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull
 internal fun JsonObject.n(k: String): Int? = t(k)?.toDoubleOrNull()?.toInt()
-internal fun JsonObject.c(k: String): Long? = t(k)?.let { runCatching { Money.toCents(it) }.getOrNull() }
+// Server aggregates can arrive as JS floats (e.g. 333.3333333333 or 1e-7): fall back to rounding the double.
+internal fun JsonObject.c(k: String): Long? = t(k)?.let { runCatching { Money.toCents(it) }.getOrNull() ?: it.toDoubleOrNull()?.let { d -> Math.round(d * 100) } }
 internal fun JsonObject.flag(k: String): Boolean = (this[k] as? JsonPrimitive)?.booleanOrNull == true
 internal fun JsonObject.list(k: String): List<JsonObject> = (this[k] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
 internal fun JsonObject.o(k: String): JsonObject? = this[k] as? JsonObject

@@ -1,0 +1,64 @@
+package co.ke.pharmatrack.data.manage
+
+import co.ke.pharmatrack.data.net.Api
+import co.ke.pharmatrack.data.net.ApiResult
+import co.ke.pharmatrack.data.net.map
+import kotlinx.serialization.json.JsonObject
+
+data class DayPoint(val date: String, val totalCents: Long, val count: Int, val cashCents: Long, val mpesaCents: Long, val cardCents: Long, val creditCents: Long)
+data class Mix(val cashCents: Long, val mpesaCents: Long, val cardCents: Long, val creditCents: Long)
+data class TopProduct(val name: String, val qty: Int, val revenueCents: Long, val profitCents: Long? = null, val margin: Double? = null)
+data class RecentSale(val id: String, val receipt: String?, val totalCents: Long, val method: String, val at: String)
+data class Dashboard(val revenueCents: Long, val transactions: Int, val avgBasketCents: Long, val mpesaRate: Double, val mix: Mix, val week: List<DayPoint>,
+                     val top: List<TopProduct>, val recent: List<RecentSale>, val outOfStock: Int, val lowStock: Int, val expiring: Int)
+
+data class CashierTotal(val name: String, val revenueCents: Long, val count: Int)
+data class SalesReport(val revenueCents: Long, val discountCents: Long, val count: Int, val costCents: Long, val profitCents: Long, val mix: Mix,
+                       val days: List<DayPoint>, val cashiers: List<CashierTotal>, val top: List<TopProduct>, val transactions: List<RecentSale>)
+data class Month(val month: String, val revenueCents: Long, val discountCents: Long, val profitCents: Long, val count: Int)
+data class FinancialReport(val revenueCents: Long, val discountCents: Long, val count: Int, val avgCents: Long, val profitCents: Long, val months: List<Month>)
+data class StockValue(val costCents: Long, val retailCents: Long, val profitCents: Long, val marginPercent: Double?, val expiredCostCents: Long, val units: Int, val products: Int,
+                      val missingCost: Int, val expiredProducts: Int)
+
+/** Dashboard and reports (server-side aggregates, Nairobi days). Online only. */
+class InsightsRepository(private val api: Api) {
+    private suspend fun json(path: String) = api.get(path, JsonObject.serializer())
+    private fun br(branchId: String?) = branchId?.let { "&branch_id=${enc(it)}" } ?: ""
+    private fun JsonObject.d(k: String) = t(k)?.toDoubleOrNull()
+
+    private fun day(it: JsonObject, total: String) = DayPoint(it.t("date") ?: "", it.c(total) ?: 0, it.n("transactions") ?: it.n("count") ?: 0,
+        it.c("cash") ?: 0, it.c("mpesa") ?: 0, it.c("card") ?: 0, it.c("credit") ?: 0)
+    private fun recent(it: JsonObject) = RecentSale(it.t("id")!!, it.t("receipt_number"), it.c("total_amount") ?: 0, it.t("payment_method") ?: "", it.t("created_at") ?: "")
+
+    suspend fun dashboard(branchId: String?): ApiResult<Dashboard> = json("/api/dashboard?x=1${br(branchId)}").map { o ->
+        val k = o.o("kpis")!!; val m = o.o("paymentMix"); val a = o.o("alerts")
+        Dashboard(k.c("todayRevenue") ?: 0, k.n("todayTransactions") ?: 0, k.c("todayAvgBasket") ?: 0, k.d("mpesaRate") ?: 0.0,
+            Mix(m?.c("cash") ?: 0, m?.c("mpesa") ?: 0, m?.c("card") ?: 0, m?.c("credit") ?: 0),
+            o.list("chartData").map { day(it, "total") },
+            o.list("topProducts").map { TopProduct(it.t("name") ?: "", it.n("qty") ?: 0, it.c("revenue") ?: 0) },
+            o.list("recentTransactions").map(::recent), a?.n("outOfStock") ?: 0, a?.n("lowStock") ?: 0, a?.n("expiring") ?: 0)
+    }
+
+    /** [from]/[to] are Nairobi dates, yyyy-MM-dd, inclusive. */
+    suspend fun sales(from: String, to: String, branchId: String?): ApiResult<SalesReport> = json("/api/reports?report=sales&from=$from&to=$to${br(branchId)}").map { o ->
+        val s = o.o("summary")!!
+        SalesReport(s.c("totalRevenue") ?: 0, s.c("totalDiscount") ?: 0, s.n("transactionCount") ?: 0, s.c("totalCost") ?: 0, s.c("totalProfit") ?: 0,
+            Mix(s.c("totalCash") ?: 0, s.c("totalMpesa") ?: 0, s.c("totalCard") ?: 0, s.c("totalCredit") ?: 0),
+            o.list("dailyChart").map { day(it, "revenue") },
+            o.list("byCashier").map { CashierTotal(it.t("name") ?: "", it.c("revenue") ?: 0, it.n("count") ?: 0) },
+            o.list("topProducts").map { TopProduct(it.t("name") ?: "", it.n("qty") ?: 0, it.c("revenue") ?: 0, it.c("profit"), it.d("margin")) },
+            o.list("transactions").map(::recent))
+    }
+
+    suspend fun financial(from: String, to: String, branchId: String?): ApiResult<FinancialReport> = json("/api/reports?report=financial&from=$from&to=$to${br(branchId)}").map { o ->
+        val s = o.o("summary")!!
+        FinancialReport(s.c("totalRevenue") ?: 0, s.c("totalDiscounts") ?: 0, s.n("transactions") ?: 0, s.c("avgOrderValue") ?: 0, s.c("totalProfit") ?: 0,
+            o.list("monthlyChart").map { Month(it.t("month") ?: "", it.c("revenue") ?: 0, it.c("discounts") ?: 0, it.c("profit") ?: 0, it.n("count") ?: 0) })
+    }
+
+    /** Owner only. */
+    suspend fun stockValue(branchId: String?): ApiResult<StockValue> = json("/api/reports/stock-value?x=1${br(branchId)}").map { o ->
+        StockValue(o.c("cost_value") ?: 0, o.c("retail_value") ?: 0, o.c("potential_profit") ?: 0, o.d("margin_percent"), o.c("expired_cost") ?: 0,
+            o.n("units") ?: 0, o.n("products") ?: 0, o.n("products_missing_cost") ?: 0, o.n("products_expired") ?: 0)
+    }
+}
