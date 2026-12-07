@@ -11,6 +11,8 @@ kotlin {
 dependencies {
     // QR codes for receipts (drawn as a raster image, never GS ( k).
     implementation(libs.zxing.core)
+    // Sale payloads are built as JSON here so web and Android share one shape.
+    api(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.serialization.json)
 }

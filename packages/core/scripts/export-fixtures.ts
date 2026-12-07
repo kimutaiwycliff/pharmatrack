@@ -24,6 +24,11 @@ import { encodeReceipt, encodeTestPage, pairLine, receiptPreview, receiptRows, w
 import { applyReceiptProfile, base64ToBytes, bytesToBase64, normalizeReceiptSettings, qrRaster, validQrUrl, type ReceiptProfile } from "../src/printing/receiptProfile"
 import { isStatusByte, printerHealth, scannerHealth } from "../src/printing/status"
 import { formatReceiptNumber, nextReceiptSeq, sanitizeDeviceCode } from "../src/sync/receipt"
+import { buildSalePayload, cashCollectedCents, lineCents, type BuildSaleArgs, type CartLineInput, type PaymentInput } from "../src/sync/payload"
+import { computeLock, lockMessage, type LockInput } from "../src/sync/lock"
+import { anchorsAfterSync, observeClock, trustedNow, EMPTY_ANCHORS } from "../src/sync/clock"
+import { afterPinAttempt, lockoutMinutesLeft } from "../src/sync/lockout"
+import { reducePushResults, type PushResult } from "../src/sync/push-result"
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures")
 mkdirSync(outDir, { recursive: true })
@@ -272,5 +277,90 @@ write("printing", {
   nextReceiptSeq: cases(
     [[null, "261012"], [{ dateKey: "261012", lastSeq: 7 }, "261012"], [{ dateKey: "261011", lastSeq: 7 }, "261012"]] as Array<[{ dateKey: string; lastSeq: number } | null, string]>,
     ([p, d]) => nextReceiptSeq(p, d),
+  ),
+})
+
+// ── Offline sync rules (ADR-022 Phase 2) ──────────────────────────────────────
+const L = (o: Partial<CartLineInput> & { quantity: number; unitPriceCents: number }): CartLineInput => ({
+  productId: "11111111-1111-4111-8111-111111111111", productName: "Paracetamol", productStrength: "500mg", baseUnit: "tablet",
+  discountPercent: 0, isControlled: false, sellUnit: null, ...o,
+})
+const PACK = { packSizeId: "22222222-2222-4222-8222-222222222222", unitCount: 10, packPriceCents: 1150 }
+const CARTS: Record<string, CartLineInput[]> = {
+  simple: [L({ quantity: 3, unitPriceCents: 550 })],
+  discount: [L({ quantity: 7, unitPriceCents: 333, discountPercent: 12.5 }), L({ productName: "ORS", productStrength: null, quantity: 1, unitPriceCents: 4999, discountPercent: 5, isControlled: true })],
+  pack: [L({ quantity: 30, unitPriceCents: 120, sellUnit: PACK })],
+  badPack: [L({ quantity: 15, unitPriceCents: 120, sellUnit: PACK })],
+  badQty: [L({ quantity: 0, unitPriceCents: 100 })],
+  badDiscount: [L({ quantity: 1, unitPriceCents: 100, discountPercent: 101 })],
+  empty: [],
+}
+const PAYMENTS: Record<string, PaymentInput> = {
+  cash: { method: "cash", tenderedCents: 100000 }, cashShort: { method: "cash", tenderedCents: 1 },
+  mpesa: { method: "mpesa", reference: "  SGH7K2L9QX ", verified: false }, mpesaNoRef: { method: "mpesa", reference: "  ", verified: true },
+  card: { method: "card", reference: " 1234 " }, cardNone: { method: "card", reference: null },
+  credit: { method: "credit", customerName: "  Mary Wanjiku ", customerPhone: "0712 345 678" }, creditBadPhone: { method: "credit", customerName: "Mary", customerPhone: "07123" },
+  creditNoName: { method: "credit", customerName: " M ", customerPhone: "0712345678" },
+}
+function args(cart: string, payment: PaymentInput, extra: Partial<BuildSaleArgs> = {}): BuildSaleArgs {
+  return { clientId: "33333333-3333-4333-8333-333333333333", receiptNumber: "D01-261204-0007", cashierId: "user_1", shiftClientId: "sh-abc12345",
+    soldAtMs: Date.UTC(2026, 11, 4, 9, 30, 15, 123), lines: CARTS[cart]!, payment, ...extra }
+}
+const saleCases: Array<{ cart: string; payment: string; split?: [number, number]; discountCents?: number; override?: string | null; customer?: [string, string] }> = [
+  ...Object.keys(CARTS).flatMap((cart) => ["cash", "mpesa", "card", "credit"].map((payment) => ({ cart, payment }))),
+  { cart: "simple", payment: "cashShort" }, { cart: "simple", payment: "mpesaNoRef" }, { cart: "simple", payment: "cardNone" },
+  { cart: "simple", payment: "creditBadPhone" }, { cart: "simple", payment: "creditNoName" },
+  { cart: "simple", payment: "split", split: [1000, 650] }, { cart: "simple", payment: "split", split: [1000, 651] }, { cart: "simple", payment: "split", split: [1000, 600] },
+  { cart: "discount", payment: "cash", discountCents: 100 }, { cart: "simple", payment: "cash", discountCents: 99999 },
+  { cart: "simple", payment: "cash", override: "ov-xyz12345", customer: ["Jane", "0700000000"] },
+]
+const payOf = (c: (typeof saleCases)[number]): PaymentInput =>
+  c.payment === "split" ? { method: "split", cashCents: c.split![0], mpesaCents: c.split![1], reference: " QX1 ", verified: true } : PAYMENTS[c.payment]!
+
+write("sync", {
+  carts: cases(Object.keys(CARTS), (k) => CARTS[k]),
+  payments: cases(Object.keys(PAYMENTS), (k) => PAYMENTS[k]),
+  lineCents: cases(Object.values(CARTS).flat(), (l) => lineCents(l)),
+  buildSalePayload: cases(saleCases, (c) => buildSalePayload(args(c.cart, payOf(c), {
+    discountCents: c.discountCents, overrideClientId: c.override, customerName: c.customer?.[0], customerPhone: c.customer?.[1] }))),
+  cashCollected: cases([["cash", 1650], ["mpesa", 1650], ["split", 1650]] as Array<[string, number]>,
+    ([m, t]) => cashCollectedCents(m === "split" ? { method: "split", cashCents: 1000, mpesaCents: 650, reference: null, verified: true } : PAYMENTS[m]!, t)),
+  computeLock: cases(
+    (() => {
+      const D = Date.UTC(2026, 11, 4, 21, 0, 0)
+      const ov = { client_id: "ov-1", manager_id: "m1", manager_name: "Ann", at: D + 3600_000, until: D + 12 * 3600_000, deadline: D }
+      const b: LockInput = { now: D - 4 * 3600_000, registered: true, revoked: false, clockTampered: false, deadline: D, override: null }
+      return [
+        { ...b, registered: false }, { ...b, revoked: true }, { ...b, clockTampered: true }, { ...b, deadline: null }, b,
+        { ...b, now: D - 3 * 3600_000 }, { ...b, now: D - 1 }, { ...b, now: D }, { ...b, now: D + 11 * 3600_000 }, { ...b, now: D + 12 * 3600_000 },
+        { ...b, now: D + 2 * 3600_000, override: ov }, { ...b, now: D + 12 * 3600_000, override: ov }, { ...b, now: D + 2 * 3600_000, override: { ...ov, deadline: D - 86400_000 } },
+      ]
+    })(),
+    (i) => computeLock(i),
+  ),
+  lockMessage: cases(["unregistered", "revoked", "clock_changed", "never_synced", "deadline", "override_expired"] as const, (r) => lockMessage(r)),
+  clock: cases(
+    [{ op: "observe", a: EMPTY_ANCHORS, now: 1000 }, { op: "observe", a: { ...EMPTY_ANCHORS, lastSeenDeviceTime: 1_000_000 }, now: 1_000_000 - 300_000 },
+      { op: "observe", a: { ...EMPTY_ANCHORS, lastSeenDeviceTime: 1_000_000 }, now: 1_000_000 - 300_001 },
+      { op: "observe", a: { ...EMPTY_ANCHORS, lastSeenDeviceTime: 1_000_000, tampered: true }, now: 2_000_000 },
+      { op: "after", server: 5_000_000, device: 4_000_000 }, { op: "trusted", a: anchorsAfterSync(5_000_000, 4_000_000), now: 4_060_000 },
+      { op: "trusted", a: EMPTY_ANCHORS, now: 123 }] as Array<{ op: string; a?: typeof EMPTY_ANCHORS; now?: number; server?: number; device?: number }>,
+    (c) => c.op === "observe" ? observeClock(c.a!, c.now!) : c.op === "after" ? anchorsAfterSync(c.server!, c.device!) : trustedNow(c.a!, c.now!),
+  ),
+  lockout: cases(
+    [{ s: { failedAttempts: 0, lockedUntil: null }, ok: false }, { s: { failedAttempts: 4, lockedUntil: null }, ok: false },
+      { s: { failedAttempts: 5, lockedUntil: 500 }, ok: false }, { s: { failedAttempts: 5, lockedUntil: 2_000_000 }, ok: false },
+      { s: { failedAttempts: 3, lockedUntil: null }, ok: true }],
+    (c) => ({ next: afterPinAttempt(c.s, c.ok, 1_000_000), minutesLeft: lockoutMinutesLeft(c.s, 1_000_000) }),
+  ),
+  reducePushResults: cases(
+    [
+      { batch: [{ seq: 1, client_id: "a" }, { seq: 2, client_id: "b" }], results: [{ client_id: "a", status: "synced", server_id: "s1", flags: ["oversell"] }, { client_id: "b", status: "duplicate", server_id: null }] },
+      { batch: [{ seq: 1, client_id: "a" }, { seq: 2, client_id: "b" }, { seq: 3, client_id: "c" }], results: [{ client_id: "a", status: "retry", code: "shift_unknown", message: "x" }, { client_id: "b", status: "rejected", code: "invalid", message: "bad" }, { client_id: "c", status: "retry", code: "server_error", message: "y" }] },
+      { batch: [{ seq: 1, client_id: "sh-1" }, { seq: 2, client_id: "sh-1" }], results: [{ client_id: "sh-1", status: "synced", server_id: "s" }, { client_id: "sh-1", status: "duplicate", server_id: "s" }] },
+      { batch: [{ seq: 1, client_id: "a" }, { seq: 2, client_id: "b" }], results: [{ client_id: "b", status: "synced", server_id: "sb" }] },
+      { batch: [{ seq: 1, client_id: "a" }], results: [{ client_id: "a", status: "weird" } as unknown as PushResult] },
+    ] as Array<{ batch: { seq: number; client_id: string }[]; results: PushResult[] }>,
+    (c) => reducePushResults(c.batch, c.results),
   ),
 })

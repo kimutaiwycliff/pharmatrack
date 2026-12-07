@@ -1,0 +1,2017 @@
+{
+  "carts": [
+    {
+      "input": "simple",
+      "expected": [
+        {
+          "productId": "11111111-1111-4111-8111-111111111111",
+          "productName": "Paracetamol",
+          "productStrength": "500mg",
+          "baseUnit": "tablet",
+          "discountPercent": 0,
+          "isControlled": false,
+          "sellUnit": null,
+          "quantity": 3,
+          "unitPriceCents": 550
+        }
+      ]
+    },
+    {
+      "input": "discount",
+      "expected": [
+        {
+          "productId": "11111111-1111-4111-8111-111111111111",
+          "productName": "Paracetamol",
+          "productStrength": "500mg",
+          "baseUnit": "tablet",
+          "discountPercent": 12.5,
+          "isControlled": false,
+          "sellUnit": null,
+          "quantity": 7,
+          "unitPriceCents": 333
+        },
+        {
+          "productId": "11111111-1111-4111-8111-111111111111",
+          "productName": "ORS",
+          "productStrength": null,
+          "baseUnit": "tablet",
+          "discountPercent": 5,
+          "isControlled": true,
+          "sellUnit": null,
+          "quantity": 1,
+          "unitPriceCents": 4999
+        }
+      ]
+    },
+    {
+      "input": "pack",
+      "expected": [
+        {
+          "productId": "11111111-1111-4111-8111-111111111111",
+          "productName": "Paracetamol",
+          "productStrength": "500mg",
+          "baseUnit": "tablet",
+          "discountPercent": 0,
+          "isControlled": false,
+          "sellUnit": {
+            "packSizeId": "22222222-2222-4222-8222-222222222222",
+            "unitCount": 10,
+            "packPriceCents": 1150
+          },
+          "quantity": 30,
+          "unitPriceCents": 120
+        }
+      ]
+    },
+    {
+      "input": "badPack",
+      "expected": [
+        {
+          "productId": "11111111-1111-4111-8111-111111111111",
+          "productName": "Paracetamol",
+          "productStrength": "500mg",
+          "baseUnit": "tablet",
+          "discountPercent": 0,
+          "isControlled": false,
+          "sellUnit": {
+            "packSizeId": "22222222-2222-4222-8222-222222222222",
+            "unitCount": 10,
+            "packPriceCents": 1150
+          },
+          "quantity": 15,
+          "unitPriceCents": 120
+        }
+      ]
+    },
+    {
+      "input": "badQty",
+      "expected": [
+        {
+          "productId": "11111111-1111-4111-8111-111111111111",
+          "productName": "Paracetamol",
+          "productStrength": "500mg",
+          "baseUnit": "tablet",
+          "discountPercent": 0,
+          "isControlled": false,
+          "sellUnit": null,
+          "quantity": 0,
+          "unitPriceCents": 100
+        }
+      ]
+    },
+    {
+      "input": "badDiscount",
+      "expected": [
+        {
+          "productId": "11111111-1111-4111-8111-111111111111",
+          "productName": "Paracetamol",
+          "productStrength": "500mg",
+          "baseUnit": "tablet",
+          "discountPercent": 101,
+          "isControlled": false,
+          "sellUnit": null,
+          "quantity": 1,
+          "unitPriceCents": 100
+        }
+      ]
+    },
+    {
+      "input": "empty",
+      "expected": []
+    }
+  ],
+  "payments": [
+    {
+      "input": "cash",
+      "expected": {
+        "method": "cash",
+        "tenderedCents": 100000
+      }
+    },
+    {
+      "input": "cashShort",
+      "expected": {
+        "method": "cash",
+        "tenderedCents": 1
+      }
+    },
+    {
+      "input": "mpesa",
+      "expected": {
+        "method": "mpesa",
+        "reference": "  SGH7K2L9QX ",
+        "verified": false
+      }
+    },
+    {
+      "input": "mpesaNoRef",
+      "expected": {
+        "method": "mpesa",
+        "reference": "  ",
+        "verified": true
+      }
+    },
+    {
+      "input": "card",
+      "expected": {
+        "method": "card",
+        "reference": " 1234 "
+      }
+    },
+    {
+      "input": "cardNone",
+      "expected": {
+        "method": "card",
+        "reference": null
+      }
+    },
+    {
+      "input": "credit",
+      "expected": {
+        "method": "credit",
+        "customerName": "  Mary Wanjiku ",
+        "customerPhone": "0712 345 678"
+      }
+    },
+    {
+      "input": "creditBadPhone",
+      "expected": {
+        "method": "credit",
+        "customerName": "Mary",
+        "customerPhone": "07123"
+      }
+    },
+    {
+      "input": "creditNoName",
+      "expected": {
+        "method": "credit",
+        "customerName": " M ",
+        "customerPhone": "0712345678"
+      }
+    }
+  ],
+  "lineCents": [
+    {
+      "input": {
+        "productId": "11111111-1111-4111-8111-111111111111",
+        "productName": "Paracetamol",
+        "productStrength": "500mg",
+        "baseUnit": "tablet",
+        "discountPercent": 0,
+        "isControlled": false,
+        "sellUnit": null,
+        "quantity": 3,
+        "unitPriceCents": 550
+      },
+      "expected": {
+        "gross": 1650,
+        "discount": 0,
+        "net": 1650
+      }
+    },
+    {
+      "input": {
+        "productId": "11111111-1111-4111-8111-111111111111",
+        "productName": "Paracetamol",
+        "productStrength": "500mg",
+        "baseUnit": "tablet",
+        "discountPercent": 12.5,
+        "isControlled": false,
+        "sellUnit": null,
+        "quantity": 7,
+        "unitPriceCents": 333
+      },
+      "expected": {
+        "gross": 2331,
+        "discount": 291,
+        "net": 2040
+      }
+    },
+    {
+      "input": {
+        "productId": "11111111-1111-4111-8111-111111111111",
+        "productName": "ORS",
+        "productStrength": null,
+        "baseUnit": "tablet",
+        "discountPercent": 5,
+        "isControlled": true,
+        "sellUnit": null,
+        "quantity": 1,
+        "unitPriceCents": 4999
+      },
+      "expected": {
+        "gross": 4999,
+        "discount": 250,
+        "net": 4749
+      }
+    },
+    {
+      "input": {
+        "productId": "11111111-1111-4111-8111-111111111111",
+        "productName": "Paracetamol",
+        "productStrength": "500mg",
+        "baseUnit": "tablet",
+        "discountPercent": 0,
+        "isControlled": false,
+        "sellUnit": {
+          "packSizeId": "22222222-2222-4222-8222-222222222222",
+          "unitCount": 10,
+          "packPriceCents": 1150
+        },
+        "quantity": 30,
+        "unitPriceCents": 120
+      },
+      "expected": {
+        "gross": 3450,
+        "discount": 0,
+        "net": 3450
+      }
+    },
+    {
+      "input": {
+        "productId": "11111111-1111-4111-8111-111111111111",
+        "productName": "Paracetamol",
+        "productStrength": "500mg",
+        "baseUnit": "tablet",
+        "discountPercent": 0,
+        "isControlled": false,
+        "sellUnit": {
+          "packSizeId": "22222222-2222-4222-8222-222222222222",
+          "unitCount": 10,
+          "packPriceCents": 1150
+        },
+        "quantity": 15,
+        "unitPriceCents": 120
+      },
+      "expected": {
+        "gross": 2300,
+        "discount": 0,
+        "net": 2300
+      }
+    },
+    {
+      "input": {
+        "productId": "11111111-1111-4111-8111-111111111111",
+        "productName": "Paracetamol",
+        "productStrength": "500mg",
+        "baseUnit": "tablet",
+        "discountPercent": 0,
+        "isControlled": false,
+        "sellUnit": null,
+        "quantity": 0,
+        "unitPriceCents": 100
+      },
+      "expected": {
+        "gross": 0,
+        "discount": 0,
+        "net": 0
+      }
+    },
+    {
+      "input": {
+        "productId": "11111111-1111-4111-8111-111111111111",
+        "productName": "Paracetamol",
+        "productStrength": "500mg",
+        "baseUnit": "tablet",
+        "discountPercent": 101,
+        "isControlled": false,
+        "sellUnit": null,
+        "quantity": 1,
+        "unitPriceCents": 100
+      },
+      "expected": {
+        "gross": 100,
+        "discount": 101,
+        "net": -1
+      }
+    }
+  ],
+  "buildSalePayload": [
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "cash"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 3,
+            "unit_price": 5.5,
+            "discount_percent": 0,
+            "line_total": 16.5,
+            "is_controlled": false,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 16.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "cash",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 1000,
+        "change_given": 983.5
+      }
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "mpesa"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 3,
+            "unit_price": 5.5,
+            "discount_percent": 0,
+            "line_total": 16.5,
+            "is_controlled": false,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 16.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "mpesa",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": "SGH7K2L9QX",
+        "mpesa_verified": false,
+        "amount_tendered": 16.5,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "card"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 3,
+            "unit_price": 5.5,
+            "discount_percent": 0,
+            "line_total": 16.5,
+            "is_controlled": false,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 16.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "card",
+        "card_reference": "1234",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 16.5,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "credit"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 3,
+            "unit_price": 5.5,
+            "discount_percent": 0,
+            "line_total": 16.5,
+            "is_controlled": false,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 16.5,
+        "customer_name": "Mary Wanjiku",
+        "customer_phone": "+254712345678",
+        "override_client_id": null,
+        "payment_method": "credit",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 0,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "discount",
+        "payment": "cash"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 7,
+            "unit_price": 3.33,
+            "discount_percent": 12.5,
+            "line_total": 20.4,
+            "is_controlled": false,
+            "sell_unit": null
+          },
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "ORS",
+            "product_strength": null,
+            "base_unit": "tablet",
+            "quantity": 1,
+            "unit_price": 49.99,
+            "discount_percent": 5,
+            "line_total": 47.49,
+            "is_controlled": true,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 67.89,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "cash",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 1000,
+        "change_given": 932.11
+      }
+    },
+    {
+      "input": {
+        "cart": "discount",
+        "payment": "mpesa"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 7,
+            "unit_price": 3.33,
+            "discount_percent": 12.5,
+            "line_total": 20.4,
+            "is_controlled": false,
+            "sell_unit": null
+          },
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "ORS",
+            "product_strength": null,
+            "base_unit": "tablet",
+            "quantity": 1,
+            "unit_price": 49.99,
+            "discount_percent": 5,
+            "line_total": 47.49,
+            "is_controlled": true,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 67.89,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "mpesa",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": "SGH7K2L9QX",
+        "mpesa_verified": false,
+        "amount_tendered": 67.89,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "discount",
+        "payment": "card"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 7,
+            "unit_price": 3.33,
+            "discount_percent": 12.5,
+            "line_total": 20.4,
+            "is_controlled": false,
+            "sell_unit": null
+          },
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "ORS",
+            "product_strength": null,
+            "base_unit": "tablet",
+            "quantity": 1,
+            "unit_price": 49.99,
+            "discount_percent": 5,
+            "line_total": 47.49,
+            "is_controlled": true,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 67.89,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "card",
+        "card_reference": "1234",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 67.89,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "discount",
+        "payment": "credit"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 7,
+            "unit_price": 3.33,
+            "discount_percent": 12.5,
+            "line_total": 20.4,
+            "is_controlled": false,
+            "sell_unit": null
+          },
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "ORS",
+            "product_strength": null,
+            "base_unit": "tablet",
+            "quantity": 1,
+            "unit_price": 49.99,
+            "discount_percent": 5,
+            "line_total": 47.49,
+            "is_controlled": true,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 67.89,
+        "customer_name": "Mary Wanjiku",
+        "customer_phone": "+254712345678",
+        "override_client_id": null,
+        "payment_method": "credit",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 0,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "pack",
+        "payment": "cash"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 30,
+            "unit_price": 1.15,
+            "discount_percent": 0,
+            "line_total": 34.5,
+            "is_controlled": false,
+            "sell_unit": {
+              "pack_size_id": "22222222-2222-4222-8222-222222222222",
+              "unit_count": 10
+            }
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 34.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "cash",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 1000,
+        "change_given": 965.5
+      }
+    },
+    {
+      "input": {
+        "cart": "pack",
+        "payment": "mpesa"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 30,
+            "unit_price": 1.15,
+            "discount_percent": 0,
+            "line_total": 34.5,
+            "is_controlled": false,
+            "sell_unit": {
+              "pack_size_id": "22222222-2222-4222-8222-222222222222",
+              "unit_count": 10
+            }
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 34.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "mpesa",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": "SGH7K2L9QX",
+        "mpesa_verified": false,
+        "amount_tendered": 34.5,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "pack",
+        "payment": "card"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 30,
+            "unit_price": 1.15,
+            "discount_percent": 0,
+            "line_total": 34.5,
+            "is_controlled": false,
+            "sell_unit": {
+              "pack_size_id": "22222222-2222-4222-8222-222222222222",
+              "unit_count": 10
+            }
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 34.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "card",
+        "card_reference": "1234",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 34.5,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "pack",
+        "payment": "credit"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 30,
+            "unit_price": 1.15,
+            "discount_percent": 0,
+            "line_total": 34.5,
+            "is_controlled": false,
+            "sell_unit": {
+              "pack_size_id": "22222222-2222-4222-8222-222222222222",
+              "unit_count": 10
+            }
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 34.5,
+        "customer_name": "Mary Wanjiku",
+        "customer_phone": "+254712345678",
+        "override_client_id": null,
+        "payment_method": "credit",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 0,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "badPack",
+        "payment": "cash"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badPack",
+        "payment": "mpesa"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badPack",
+        "payment": "card"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badPack",
+        "payment": "credit"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badQty",
+        "payment": "cash"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badQty",
+        "payment": "mpesa"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badQty",
+        "payment": "card"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badQty",
+        "payment": "credit"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badDiscount",
+        "payment": "cash"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badDiscount",
+        "payment": "mpesa"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badDiscount",
+        "payment": "card"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "badDiscount",
+        "payment": "credit"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "empty",
+        "payment": "cash"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "empty",
+        "payment": "mpesa"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "empty",
+        "payment": "card"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "empty",
+        "payment": "credit"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "cashShort"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "mpesaNoRef"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 3,
+            "unit_price": 5.5,
+            "discount_percent": 0,
+            "line_total": 16.5,
+            "is_controlled": false,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 16.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "mpesa",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 16.5,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "cardNone"
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 3,
+            "unit_price": 5.5,
+            "discount_percent": 0,
+            "line_total": 16.5,
+            "is_controlled": false,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 16.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "card",
+        "card_reference": null,
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 16.5,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "creditBadPhone"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "creditNoName"
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "split",
+        "split": [
+          1000,
+          650
+        ]
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 3,
+            "unit_price": 5.5,
+            "discount_percent": 0,
+            "line_total": 16.5,
+            "is_controlled": false,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 16.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "split",
+        "cash_amount": 10,
+        "mpesa_amount": 6.5,
+        "mpesa_reference": "QX1",
+        "mpesa_verified": true,
+        "amount_tendered": 10,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "split",
+        "split": [
+          1000,
+          651
+        ]
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 3,
+            "unit_price": 5.5,
+            "discount_percent": 0,
+            "line_total": 16.5,
+            "is_controlled": false,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 16.5,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "split",
+        "cash_amount": 10,
+        "mpesa_amount": 6.51,
+        "mpesa_reference": "QX1",
+        "mpesa_verified": true,
+        "amount_tendered": 10,
+        "change_given": 0
+      }
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "split",
+        "split": [
+          1000,
+          600
+        ]
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "discount",
+        "payment": "cash",
+        "discountCents": 100
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 7,
+            "unit_price": 3.33,
+            "discount_percent": 12.5,
+            "line_total": 20.4,
+            "is_controlled": false,
+            "sell_unit": null
+          },
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "ORS",
+            "product_strength": null,
+            "base_unit": "tablet",
+            "quantity": 1,
+            "unit_price": 49.99,
+            "discount_percent": 5,
+            "line_total": 47.49,
+            "is_controlled": true,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 1,
+        "total_amount": 66.89,
+        "customer_name": null,
+        "customer_phone": null,
+        "override_client_id": null,
+        "payment_method": "cash",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 1000,
+        "change_given": 933.11
+      }
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "cash",
+        "discountCents": 99999
+      },
+      "error": true
+    },
+    {
+      "input": {
+        "cart": "simple",
+        "payment": "cash",
+        "override": "ov-xyz12345",
+        "customer": [
+          "Jane",
+          "0700000000"
+        ]
+      },
+      "expected": {
+        "type": "sale",
+        "client_id": "33333333-3333-4333-8333-333333333333",
+        "receipt_number": "D01-261204-0007",
+        "cashier_id": "user_1",
+        "shift_client_id": "sh-abc12345",
+        "sold_at": "2026-12-04T09:30:15.123Z",
+        "items": [
+          {
+            "product_id": "11111111-1111-4111-8111-111111111111",
+            "product_name": "Paracetamol",
+            "product_strength": "500mg",
+            "base_unit": "tablet",
+            "quantity": 3,
+            "unit_price": 5.5,
+            "discount_percent": 0,
+            "line_total": 16.5,
+            "is_controlled": false,
+            "sell_unit": null
+          }
+        ],
+        "discount_amount": 0,
+        "total_amount": 16.5,
+        "customer_name": "Jane",
+        "customer_phone": "0700000000",
+        "override_client_id": "ov-xyz12345",
+        "payment_method": "cash",
+        "cash_amount": null,
+        "mpesa_amount": null,
+        "mpesa_reference": null,
+        "mpesa_verified": true,
+        "amount_tendered": 1000,
+        "change_given": 983.5
+      }
+    }
+  ],
+  "cashCollected": [
+    {
+      "input": [
+        "cash",
+        1650
+      ],
+      "expected": 1650
+    },
+    {
+      "input": [
+        "mpesa",
+        1650
+      ],
+      "expected": 0
+    },
+    {
+      "input": [
+        "split",
+        1650
+      ],
+      "expected": 1000
+    }
+  ],
+  "computeLock": [
+    {
+      "input": {
+        "now": 1796403600000,
+        "registered": false,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": null
+      },
+      "expected": {
+        "locked": true,
+        "reason": "unregistered",
+        "underOverride": false,
+        "overrideAvailable": false,
+        "overrideUntil": null,
+        "warnDeadline": false,
+        "msToDeadline": null
+      }
+    },
+    {
+      "input": {
+        "now": 1796403600000,
+        "registered": true,
+        "revoked": true,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": null
+      },
+      "expected": {
+        "locked": true,
+        "reason": "revoked",
+        "underOverride": false,
+        "overrideAvailable": false,
+        "overrideUntil": null,
+        "warnDeadline": false,
+        "msToDeadline": null
+      }
+    },
+    {
+      "input": {
+        "now": 1796403600000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": true,
+        "deadline": 1796418000000,
+        "override": null
+      },
+      "expected": {
+        "locked": true,
+        "reason": "clock_changed",
+        "underOverride": false,
+        "overrideAvailable": false,
+        "overrideUntil": null,
+        "warnDeadline": false,
+        "msToDeadline": null
+      }
+    },
+    {
+      "input": {
+        "now": 1796403600000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": null,
+        "override": null
+      },
+      "expected": {
+        "locked": true,
+        "reason": "never_synced",
+        "underOverride": false,
+        "overrideAvailable": false,
+        "overrideUntil": null,
+        "warnDeadline": false,
+        "msToDeadline": null
+      }
+    },
+    {
+      "input": {
+        "now": 1796403600000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": null
+      },
+      "expected": {
+        "locked": false,
+        "reason": null,
+        "underOverride": false,
+        "overrideAvailable": false,
+        "overrideUntil": null,
+        "warnDeadline": false,
+        "msToDeadline": 14400000
+      }
+    },
+    {
+      "input": {
+        "now": 1796407200000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": null
+      },
+      "expected": {
+        "locked": false,
+        "reason": null,
+        "underOverride": false,
+        "overrideAvailable": false,
+        "overrideUntil": null,
+        "warnDeadline": true,
+        "msToDeadline": 10800000
+      }
+    },
+    {
+      "input": {
+        "now": 1796417999999,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": null
+      },
+      "expected": {
+        "locked": false,
+        "reason": null,
+        "underOverride": false,
+        "overrideAvailable": false,
+        "overrideUntil": null,
+        "warnDeadline": true,
+        "msToDeadline": 1
+      }
+    },
+    {
+      "input": {
+        "now": 1796418000000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": null
+      },
+      "expected": {
+        "locked": true,
+        "reason": "deadline",
+        "underOverride": false,
+        "overrideAvailable": true,
+        "overrideUntil": 1796461200000,
+        "warnDeadline": false,
+        "msToDeadline": 0
+      }
+    },
+    {
+      "input": {
+        "now": 1796457600000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": null
+      },
+      "expected": {
+        "locked": true,
+        "reason": "deadline",
+        "underOverride": false,
+        "overrideAvailable": true,
+        "overrideUntil": 1796461200000,
+        "warnDeadline": false,
+        "msToDeadline": -39600000
+      }
+    },
+    {
+      "input": {
+        "now": 1796461200000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": null
+      },
+      "expected": {
+        "locked": true,
+        "reason": "deadline",
+        "underOverride": false,
+        "overrideAvailable": false,
+        "overrideUntil": null,
+        "warnDeadline": false,
+        "msToDeadline": -43200000
+      }
+    },
+    {
+      "input": {
+        "now": 1796425200000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": {
+          "client_id": "ov-1",
+          "manager_id": "m1",
+          "manager_name": "Ann",
+          "at": 1796421600000,
+          "until": 1796461200000,
+          "deadline": 1796418000000
+        }
+      },
+      "expected": {
+        "locked": false,
+        "reason": null,
+        "underOverride": true,
+        "overrideAvailable": false,
+        "overrideUntil": 1796461200000,
+        "warnDeadline": false,
+        "msToDeadline": -7200000
+      }
+    },
+    {
+      "input": {
+        "now": 1796461200000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": {
+          "client_id": "ov-1",
+          "manager_id": "m1",
+          "manager_name": "Ann",
+          "at": 1796421600000,
+          "until": 1796461200000,
+          "deadline": 1796418000000
+        }
+      },
+      "expected": {
+        "locked": true,
+        "reason": "override_expired",
+        "underOverride": false,
+        "overrideAvailable": false,
+        "overrideUntil": null,
+        "warnDeadline": false,
+        "msToDeadline": -43200000
+      }
+    },
+    {
+      "input": {
+        "now": 1796425200000,
+        "registered": true,
+        "revoked": false,
+        "clockTampered": false,
+        "deadline": 1796418000000,
+        "override": {
+          "client_id": "ov-1",
+          "manager_id": "m1",
+          "manager_name": "Ann",
+          "at": 1796421600000,
+          "until": 1796461200000,
+          "deadline": 1796331600000
+        }
+      },
+      "expected": {
+        "locked": true,
+        "reason": "deadline",
+        "underOverride": false,
+        "overrideAvailable": true,
+        "overrideUntil": 1796461200000,
+        "warnDeadline": false,
+        "msToDeadline": -7200000
+      }
+    }
+  ],
+  "lockMessage": [
+    {
+      "input": "unregistered",
+      "expected": "Ask a manager to register this phone"
+    },
+    {
+      "input": "revoked",
+      "expected": "This phone was removed from the pharmacy. A manager must register it again."
+    },
+    {
+      "input": "clock_changed",
+      "expected": "Phone clock was changed — connect to sync"
+    },
+    {
+      "input": "never_synced",
+      "expected": "Connect to the internet and sync once to start selling"
+    },
+    {
+      "input": "deadline",
+      "expected": "Yesterday's sales were not synced before midnight. Connect to sync, or ask a manager to unlock until 12:00."
+    },
+    {
+      "input": "override_expired",
+      "expected": "The manager unlock ended at 12:00. Connect to the internet and sync to keep selling."
+    }
+  ],
+  "clock": [
+    {
+      "input": {
+        "op": "observe",
+        "a": {
+          "lastServerTime": null,
+          "lastDeviceTimeAtSync": null,
+          "lastSeenDeviceTime": null,
+          "tampered": false
+        },
+        "now": 1000
+      },
+      "expected": {
+        "lastServerTime": null,
+        "lastDeviceTimeAtSync": null,
+        "lastSeenDeviceTime": 1000,
+        "tampered": false
+      }
+    },
+    {
+      "input": {
+        "op": "observe",
+        "a": {
+          "lastServerTime": null,
+          "lastDeviceTimeAtSync": null,
+          "lastSeenDeviceTime": 1000000,
+          "tampered": false
+        },
+        "now": 700000
+      },
+      "expected": {
+        "lastServerTime": null,
+        "lastDeviceTimeAtSync": null,
+        "lastSeenDeviceTime": 1000000,
+        "tampered": false
+      }
+    },
+    {
+      "input": {
+        "op": "observe",
+        "a": {
+          "lastServerTime": null,
+          "lastDeviceTimeAtSync": null,
+          "lastSeenDeviceTime": 1000000,
+          "tampered": false
+        },
+        "now": 699999
+      },
+      "expected": {
+        "lastServerTime": null,
+        "lastDeviceTimeAtSync": null,
+        "lastSeenDeviceTime": 1000000,
+        "tampered": true
+      }
+    },
+    {
+      "input": {
+        "op": "observe",
+        "a": {
+          "lastServerTime": null,
+          "lastDeviceTimeAtSync": null,
+          "lastSeenDeviceTime": 1000000,
+          "tampered": true
+        },
+        "now": 2000000
+      },
+      "expected": {
+        "lastServerTime": null,
+        "lastDeviceTimeAtSync": null,
+        "lastSeenDeviceTime": 2000000,
+        "tampered": true
+      }
+    },
+    {
+      "input": {
+        "op": "after",
+        "server": 5000000,
+        "device": 4000000
+      },
+      "expected": {
+        "lastServerTime": 5000000,
+        "lastDeviceTimeAtSync": 4000000,
+        "lastSeenDeviceTime": 4000000,
+        "tampered": false
+      }
+    },
+    {
+      "input": {
+        "op": "trusted",
+        "a": {
+          "lastServerTime": 5000000,
+          "lastDeviceTimeAtSync": 4000000,
+          "lastSeenDeviceTime": 4000000,
+          "tampered": false
+        },
+        "now": 4060000
+      },
+      "expected": 5060000
+    },
+    {
+      "input": {
+        "op": "trusted",
+        "a": {
+          "lastServerTime": null,
+          "lastDeviceTimeAtSync": null,
+          "lastSeenDeviceTime": null,
+          "tampered": false
+        },
+        "now": 123
+      },
+      "expected": 123
+    }
+  ],
+  "lockout": [
+    {
+      "input": {
+        "s": {
+          "failedAttempts": 0,
+          "lockedUntil": null
+        },
+        "ok": false
+      },
+      "expected": {
+        "next": {
+          "failedAttempts": 1,
+          "lockedUntil": null
+        },
+        "minutesLeft": 0
+      }
+    },
+    {
+      "input": {
+        "s": {
+          "failedAttempts": 4,
+          "lockedUntil": null
+        },
+        "ok": false
+      },
+      "expected": {
+        "next": {
+          "failedAttempts": 5,
+          "lockedUntil": 1900000
+        },
+        "minutesLeft": 0
+      }
+    },
+    {
+      "input": {
+        "s": {
+          "failedAttempts": 5,
+          "lockedUntil": 500
+        },
+        "ok": false
+      },
+      "expected": {
+        "next": {
+          "failedAttempts": 1,
+          "lockedUntil": null
+        },
+        "minutesLeft": 0
+      }
+    },
+    {
+      "input": {
+        "s": {
+          "failedAttempts": 5,
+          "lockedUntil": 2000000
+        },
+        "ok": false
+      },
+      "expected": {
+        "next": {
+          "failedAttempts": 6,
+          "lockedUntil": 1900000
+        },
+        "minutesLeft": 17
+      }
+    },
+    {
+      "input": {
+        "s": {
+          "failedAttempts": 3,
+          "lockedUntil": null
+        },
+        "ok": true
+      },
+      "expected": {
+        "next": {
+          "failedAttempts": 0,
+          "lockedUntil": null
+        },
+        "minutesLeft": 0
+      }
+    }
+  ],
+  "reducePushResults": [
+    {
+      "input": {
+        "batch": [
+          {
+            "seq": 1,
+            "client_id": "a"
+          },
+          {
+            "seq": 2,
+            "client_id": "b"
+          }
+        ],
+        "results": [
+          {
+            "client_id": "a",
+            "status": "synced",
+            "server_id": "s1",
+            "flags": [
+              "oversell"
+            ]
+          },
+          {
+            "client_id": "b",
+            "status": "duplicate",
+            "server_id": null
+          }
+        ]
+      },
+      "expected": {
+        "synced": [
+          {
+            "seq": 1,
+            "serverId": "s1",
+            "flags": [
+              "oversell"
+            ]
+          },
+          {
+            "seq": 2,
+            "serverId": null,
+            "flags": []
+          }
+        ],
+        "rejected": [],
+        "stoppedAt": null,
+        "retryCount": 0
+      }
+    },
+    {
+      "input": {
+        "batch": [
+          {
+            "seq": 1,
+            "client_id": "a"
+          },
+          {
+            "seq": 2,
+            "client_id": "b"
+          },
+          {
+            "seq": 3,
+            "client_id": "c"
+          }
+        ],
+        "results": [
+          {
+            "client_id": "a",
+            "status": "retry",
+            "code": "shift_unknown",
+            "message": "x"
+          },
+          {
+            "client_id": "b",
+            "status": "rejected",
+            "code": "invalid",
+            "message": "bad"
+          },
+          {
+            "client_id": "c",
+            "status": "retry",
+            "code": "server_error",
+            "message": "y"
+          }
+        ]
+      },
+      "expected": {
+        "synced": [],
+        "rejected": [
+          {
+            "seq": 2,
+            "code": "invalid",
+            "message": "bad"
+          }
+        ],
+        "stoppedAt": {
+          "seq": 1,
+          "code": "shift_unknown",
+          "message": "x"
+        },
+        "retryCount": 2
+      }
+    },
+    {
+      "input": {
+        "batch": [
+          {
+            "seq": 1,
+            "client_id": "sh-1"
+          },
+          {
+            "seq": 2,
+            "client_id": "sh-1"
+          }
+        ],
+        "results": [
+          {
+            "client_id": "sh-1",
+            "status": "synced",
+            "server_id": "s"
+          },
+          {
+            "client_id": "sh-1",
+            "status": "duplicate",
+            "server_id": "s"
+          }
+        ]
+      },
+      "expected": {
+        "synced": [
+          {
+            "seq": 1,
+            "serverId": "s",
+            "flags": []
+          },
+          {
+            "seq": 2,
+            "serverId": "s",
+            "flags": []
+          }
+        ],
+        "rejected": [],
+        "stoppedAt": null,
+        "retryCount": 0
+      }
+    },
+    {
+      "input": {
+        "batch": [
+          {
+            "seq": 1,
+            "client_id": "a"
+          },
+          {
+            "seq": 2,
+            "client_id": "b"
+          }
+        ],
+        "results": [
+          {
+            "client_id": "b",
+            "status": "synced",
+            "server_id": "sb"
+          }
+        ]
+      },
+      "expected": {
+        "synced": [
+          {
+            "seq": 2,
+            "serverId": "sb",
+            "flags": []
+          }
+        ],
+        "rejected": [],
+        "stoppedAt": {
+          "seq": 1,
+          "code": "no_result",
+          "message": "The server didn't answer for this item"
+        },
+        "retryCount": 1
+      }
+    },
+    {
+      "input": {
+        "batch": [
+          {
+            "seq": 1,
+            "client_id": "a"
+          }
+        ],
+        "results": [
+          {
+            "client_id": "a",
+            "status": "weird"
+          }
+        ]
+      },
+      "expected": {
+        "synced": [],
+        "rejected": [],
+        "stoppedAt": {
+          "seq": 1,
+          "code": "bad_result",
+          "message": "Unrecognised server answer"
+        },
+        "retryCount": 1
+      }
+    }
+  ]
+}
