@@ -1,27 +1,51 @@
 package co.ke.pharmatrack
 
 import android.app.Application
+import androidx.room.Room
+import co.ke.pharmatrack.data.db.PtDatabase
 import co.ke.pharmatrack.data.net.Api
 import co.ke.pharmatrack.data.net.SessionCookies
+import co.ke.pharmatrack.data.pos.PosRepository
 import co.ke.pharmatrack.data.repo.AuthRepository
 import co.ke.pharmatrack.data.repo.DeviceRepository
 import co.ke.pharmatrack.data.repo.SessionRepository
 import co.ke.pharmatrack.data.secure.KeystoreSecretStore
+import co.ke.pharmatrack.data.secure.SecretKeys
 import co.ke.pharmatrack.data.store.AppPrefs
+import co.ke.pharmatrack.data.sync.DeviceApi
+import co.ke.pharmatrack.data.sync.SyncEngine
+import co.ke.pharmatrack.data.sync.SyncStore
+import co.ke.pharmatrack.data.sync.Till
+import co.ke.pharmatrack.hardware.Hardware
+import co.ke.pharmatrack.print.PrinterService
+import co.ke.pharmatrack.sync.SyncRunner
+import co.ke.pharmatrack.update.Updater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * The app's objects, made once. Plain constructor wiring instead of Hilt
- * (ADR-022 named Hilt): a handful of singletons don't need a DI framework,
- * and it keeps the build lighter. Revisit if the graph grows.
+ * (ADR-022 Phase 1 notes).
  */
 class AppGraph(app: Application) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val prefs = AppPrefs(app)
     val secrets = KeystoreSecretStore(app)
     val api = Api(BuildConfig.API_URL, secrets, SessionCookies(secrets), BuildConfig.VERSION_NAME)
     val auth = AuthRepository(api)
     val session = SessionRepository(api, prefs)
     val devices = DeviceRepository(api, prefs)
-    val updater = co.ke.pharmatrack.update.Updater(app, api.http)
+    val updater = Updater(app, api.http)
+
+    val db: PtDatabase = Room.databaseBuilder(app, PtDatabase::class.java, "till.db").build()
+    val store = SyncStore(db)
+    val engine = SyncEngine(db, store, DeviceApi(BuildConfig.API_URL, api.http) { secrets.get(SecretKeys.DEVICE_TOKEN) }, BuildConfig.VERSION_NAME, scope)
+    val till = Till(db, store, engine)
+    val pos = PosRepository(db, api)
+    val hardware = Hardware(app)
+    val printer = PrinterService(db, hardware, scope)
+    val sync = SyncRunner(app, this)
 }
 
 class PharmaTrackApp : Application() {
@@ -31,5 +55,6 @@ class PharmaTrackApp : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        graph.sync.start()
     }
 }
