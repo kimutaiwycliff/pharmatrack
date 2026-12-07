@@ -105,7 +105,7 @@ fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit) 
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.sm, top = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("Products", style = MaterialTheme.typography.titleLarge); Text("$total products", color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
+            Column(Modifier.weight(1f)) { Text("Products", style = MaterialTheme.typography.titleLarge); Text(if (loading && items.isEmpty()) "Loading…" else "$total product${if (total == 1) "" else "s"}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
             if (session.can("products.create")) IconButton({ open(null) }) { Icon(Icons.Outlined.Add, "Add a product") }
         }
         OutlinedTextField(q, { q = it; page = 1 }, Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm), singleLine = true,
@@ -113,6 +113,9 @@ fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit) 
         Row(Modifier.padding(horizontal = Space.lg)) { FilterChip(needsPrice, { needsPrice = !needsPrice; page = 1 }, { Text("Needs a price") }) }
         when {
             failed != null && items.isEmpty() -> NeedsInternet("Products", { page = 1; failed = null })
+            loading && items.isEmpty() -> androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(top = Space.xxl), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(color = c.green600)
+            }
             !loading && items.isEmpty() -> EmptyState(if (debounced.isBlank() && !needsPrice) "No products yet" else "Nothing matches", if (debounced.isBlank()) null else "No products match \"$debounced\".")
             else -> LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
                 items(items, key = { it.id!! }) { p ->

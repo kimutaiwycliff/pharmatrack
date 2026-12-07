@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * When the till syncs (apps/mobile SyncRunner): at start, on returning to the
@@ -47,6 +48,13 @@ class SyncRunner(private val context: Context, private val graph: AppGraph) {
             kotlinx.coroutines.flow.combine(graph.db.outbox().observeCounts(), graph.store.observeMeta()) { c, m -> (c?.pendingSales ?: 0) to m.deadline }
                 .distinctUntilChanged()
                 .collect { (pending, deadline) -> runCatching { graph.notifier.updateDeadline(pending, deadline) } }
+        }
+        // Opened while the server couldn't be reached: the saved account details were used. Fetch
+        // them again after the next good sync so the "Offline" banner goes and role changes arrive.
+        graph.scope.launch {
+            graph.engine.state.map { it.lastSyncAt }.distinctUntilChanged().collect { at ->
+                if (at != null && graph.session.state.value.stale && graph.api.cookies.hasSession()) graph.session.load()
+            }
         }
         observeLifecycle(ProcessLifecycleOwner.get())
         watchNetwork()
