@@ -1,3 +1,4 @@
+import { UpgradeCard } from "../../src/features/upgrade/components/UpgradeCard"
 import { useEffect, useState } from "react"
 import { ScrollView, StyleSheet, View } from "react-native"
 import { router } from "expo-router"
@@ -45,6 +46,7 @@ export default function More() {
     <Screen>
       <ScreenHeader title="More" hideBack subtitle={who ? `${who}${role ? ` · ${ROLE_LABEL[role] ?? role}` : ""}` : role ? ROLE_LABEL[role] : null} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        <UpgradeCard />
         {SECTIONS.map((section) => {
           const rows = items.filter((i) => i.section === section)
           if (rows.length === 0) return null
