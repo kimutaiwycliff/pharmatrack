@@ -1,6 +1,7 @@
 package co.ke.pharmatrack.feature.stock
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -183,6 +184,7 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
     val scope = rememberCoroutineScope()
     var labels by remember { mutableStateOf<List<co.ke.pharmatrack.share.Labels.Item>?>(null) }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl) }
+    var splitting by remember { mutableStateOf(false) }
     var uploading by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     fun upload(uri: android.net.Uri?) {
@@ -303,6 +305,8 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
                 PtTextField(packLabel, { packLabel = it }, "Pack name (optional)", placeholder = "e.g. Box")
                 PtTextField(upp, { upp = it.filter(Char::isDigit).take(5) }, "${unit}s per pack", keyboardType = KeyboardType.Number, error = err("upp"))
                 PtTextField(reorder, { reorder = it.filter(Char::isDigit).take(6) }, "Low-stock alert at", keyboardType = KeyboardType.Number, error = err("reorder"))
+                if (!create && canEdit && !initial!!.isControlled && session.me?.branchLocked != true)
+                    TextButton({ splitting = true }) { Text("Sell in smaller units…") }
             }
             Section("Price") {
                 if (nUpp > 1) PtTextField(packPrice, { packPrice = it.filter { ch -> ch.isDigit() || ch == '.' }; it.toDoubleOrNull()?.let { v -> price = round2(v / nUpp).toString() } },
@@ -336,6 +340,9 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
                     Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
             }
             labels?.let { LabelDialog(g, it, onDismiss = { labels = null }, toast = toast) }
+            if (splitting) SplitUnitDialog(g, initial!!, onDismiss = { splitting = false }, onDone = { newUnit ->
+                splitting = false; toast("${initial.name} now sells per $newUnit — the ${initial.baseUnit} is kept as a pack size"); openOther(initial.id!!)
+            }, toast = toast)
             if (canEdit) {
                 PtButton("Save", { save(false) }, Modifier.fillMaxWidth(), loading = saving, large = true)
                 if (create) PtButton("Save & add next", { save(true) }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
@@ -418,4 +425,45 @@ private fun DeleteSheet(g: AppGraph, p: ProductDetail, impact: DeleteImpact, ses
             }
         }
     }, dismissButton = { TextButton(onDismiss) { Text("Cancel") } })
+}
+
+/**
+ * "Sell in smaller units" (web SplitUnitPanel): re-base the product onto a
+ * smaller unit, e.g. a strip into 10 capsules. Stock, batches and history are
+ * converted on the server; the old unit stays as a pack size at its price.
+ */
+@Composable
+private fun SplitUnitDialog(g: AppGraph, p: ProductDetail, onDismiss: () -> Unit, onDone: (String) -> Unit, toast: (String) -> Unit) {
+    var unit by remember { mutableStateOf("") }
+    var factor by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val units by produceState(emptyList<String>()) { value = g.catalog.units().getOrNull()?.baseUnits.orEmpty() }
+    val n = factor.toIntOrNull()
+    val valid = unit.isNotBlank() && n != null && n in 2..1000 && !unit.trim().equals(p.baseUnit, true)
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Sell in smaller units") }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Text("Split each ${p.baseUnit} into smaller units so you can sell loose (e.g. a strip into capsules). Stock, batches and history are converted; the ${p.baseUnit} stays available as a pack size at its current price.",
+                color = Pt.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+            Text("Save any other changes on this product first.", color = Pt.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+            PtTextField(factor, { factor = it.filter(Char::isDigit).take(4) }, "Units per ${p.baseUnit}", placeholder = "e.g. 10", keyboardType = KeyboardType.Number)
+            PtTextField(unit, { unit = it.take(40) }, "New unit name", placeholder = "e.g. capsule")
+            if (units.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                units.filter { !it.equals(p.baseUnit, true) }.take(12).forEach { u -> FilterChip(unit == u, { unit = u }, { Text(u) }) }
+            }
+            if (valid) {
+                val exact = p.priceCents / n!!.toDouble()
+                val rounded = Math.round(exact)
+                Text("1 ${p.baseUnit} = $n ${unit.trim()}s · new price KES ${Money.fromCents(rounded)} per ${unit.trim()}${if (exact != rounded.toDouble()) " (rounded)" else ""}",
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }, confirmButton = { TextButton({
+        if (!valid || busy) return@TextButton
+        scope.launch {
+            busy = true
+            when (val r = g.catalog.splitUnit(p.id!!, unit, n!!)) { is ApiResult.Ok -> onDone(unit.trim()); else -> toast(r.message) }
+            busy = false
+        }
+    }, enabled = valid && !busy) { Text("Convert") } }, dismissButton = { TextButton(onDismiss) { Text("Cancel") } })
 }
