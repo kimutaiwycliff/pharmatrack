@@ -43,6 +43,7 @@ class AppGraph(app: Application) {
     val engine = SyncEngine(db, store, DeviceApi(BuildConfig.API_URL, api.http) { secrets.get(SecretKeys.DEVICE_TOKEN) }, BuildConfig.VERSION_NAME, scope)
     val till = Till(db, store, engine)
     val pos = PosRepository(db, api)
+    val stock = co.ke.pharmatrack.data.stock.StockRepository(api)
     val hardware = Hardware(app)
     val printer = PrinterService(db, hardware, scope)
     val sync = SyncRunner(app, this)

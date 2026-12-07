@@ -67,6 +67,10 @@ sealed interface ShellRoute {
     data object Sync : ShellRoute
     data object Printer : ShellRoute
     data object Sales : ShellRoute
+    data class ProductStock(val product: co.ke.pharmatrack.data.stock.StockProduct) : ShellRoute
+    data class StockCard(val product: co.ke.pharmatrack.data.stock.StockProduct) : ShellRoute
+    data class Receive(val productId: String? = null) : ShellRoute
+    data class PurchaseOrder(val id: String, val receive: Boolean = false) : ShellRoute
 }
 
 @Composable
@@ -104,6 +108,16 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                     ShellRoute.Sync -> NavEntry(route) { co.ke.pharmatrack.feature.till.SyncScreen(graph, back, toast) }
                     ShellRoute.Printer -> NavEntry(route) { co.ke.pharmatrack.feature.till.PrinterSettingsScreen(graph, back, toast) }
                     ShellRoute.Sales -> NavEntry(route) { co.ke.pharmatrack.feature.till.LocalSalesScreen(graph, back, toast) }
+                    is ShellRoute.ProductStock -> NavEntry(route) {
+                        co.ke.pharmatrack.feature.stock.ProductStockScreen(graph, session, route.product, back,
+                            receive = { stack.add(ShellRoute.Receive(route.product.id)) }, stockCard = { stack.add(ShellRoute.StockCard(route.product)) }, toast = toast)
+                    }
+                    is ShellRoute.StockCard -> NavEntry(route) { co.ke.pharmatrack.feature.stock.StockCardScreen(graph, session, route.product, back) }
+                    is ShellRoute.Receive -> NavEntry(route) {
+                        co.ke.pharmatrack.feature.stock.ReceiveStockScreen(graph, session, route.productId, back,
+                            openOrder = { stack.add(ShellRoute.PurchaseOrder(it, receive = true)) }, camera = { stack.add(ShellRoute.Camera) }, toast = toast)
+                    }
+                    is ShellRoute.PurchaseOrder -> NavEntry(route) { ComingSoon("Purchase order", back) }
                 }
             },
         )
@@ -142,6 +156,8 @@ private fun Tabs(graph: AppGraph, session: SessionState, open: (ShellRoute) -> U
                     override fun printerSettings() = open(ShellRoute.Printer)
                 })
                 Tab.Shifts -> co.ke.pharmatrack.feature.till.ShiftsScreen(graph, null, { open(ShellRoute.SwitchUser) }, { })
+                Tab.Inventory -> co.ke.pharmatrack.feature.stock.InventoryScreen(graph, session, open = { open(ShellRoute.ProductStock(it)) },
+                    receive = { open(ShellRoute.Receive()) }, stockTake = { open(ShellRoute.Menu("stock-take")) })
                 else -> ComingSoon(tabs.first { it.tab == current }.title, onBack = null)
             }
         }
