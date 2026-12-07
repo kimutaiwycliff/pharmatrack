@@ -17,9 +17,9 @@ import java.io.File
  * written to cache/shared and handed over through the FileProvider.
  */
 object Share {
-    private fun dir(context: Context) = File(context.cacheDir, "shared").apply { mkdirs() }
+    fun dir(context: Context) = File(context.cacheDir, "shared").apply { mkdirs() }
 
-    private fun send(context: Context, file: File, mime: String, title: String) {
+    fun send(context: Context, file: File, mime: String, title: String) {
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
         val intent = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, title)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

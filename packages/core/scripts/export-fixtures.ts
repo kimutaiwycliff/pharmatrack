@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url"
 import { applyDiscount, formatKES, fromCents, toCents } from "../src/money"
 import { isValidKeMobile, keMobileError, normalizeKePhone } from "../src/phone"
 import { toCSV } from "../src/csv"
+import { encodeCode128B } from "../src/barcode/code128"
 import { CAPABILITIES, CAPABILITY_KEYS, PERMISSION_GROUPS, STAFF_ROLES, homeRouteFor, hasBackOfficeAccess, resolvePermissions, type Capability } from "../src/permissions"
 import { PLAN_MATRIX, effectivePlanCode, hasFeature, type Feature } from "../src/entitlements"
 import { normalizeGTIN, parseBarcode } from "../src/barcode/parser"
@@ -412,4 +413,9 @@ write("csv", {
     ],
     ({ headers, rows }) => toCSV(headers, rows as (string | number)[][]),
   ),
+})
+
+// Code 128 (set B) for shelf/product labels.
+write("code128", {
+  encode: cases(["PTMD3K9Z1AB2", "6164001234567", "A", "Panadol 500mg", "~ok!", "", "café"], (t) => encodeCode128B(t)),
 })

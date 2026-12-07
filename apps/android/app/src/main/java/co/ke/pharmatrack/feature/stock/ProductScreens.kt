@@ -178,6 +178,7 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
     var editPack by remember { mutableStateOf<PackSize?>(null) }
     var newPack by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<DeleteImpact?>(null) }
+    var labels by remember { mutableStateOf<List<co.ke.pharmatrack.share.Labels.Item>?>(null) }
     val scope = rememberCoroutineScope()
     val canCost = session.can("cost.view") && (create || initial?.costVisible == true)
     val canEdit = if (create) session.can("products.create") else session.can("products.edit")
@@ -287,6 +288,13 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
                 } }
                 if (canEdit) PtButton("Add pack size", { newPack = true }, kind = ButtonKind.Secondary)
             }
+            if (!create) {
+                val printable = labelItems(initial!!.copy(name = name.ifBlank { initial.name }, gtin = gtin.ifBlank { null }, barcodeRaw = other.ifBlank { null },
+                    priceCents = runCatching { Money.toCents(price) }.getOrNull() ?: initial.priceCents, packs = packs))
+                PtButton("Print barcode labels", { if (printable.isEmpty()) toast("Add a barcode (or save to get one) before printing labels") else labels = printable },
+                    Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+            }
+            labels?.let { LabelDialog(g, it, onDismiss = { labels = null }, toast = toast) }
             if (canEdit) {
                 PtButton("Save", { save(false) }, Modifier.fillMaxWidth(), loading = saving, large = true)
                 if (create) PtButton("Save & add next", { save(true) }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
