@@ -4,7 +4,12 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
+
+// Room schemas are committed so migrations can be tested (ADR-022).
+room { schemaDirectory("$projectDir/schemas") }
 
 android {
     namespace = "co.ke.pharmatrack.data"
@@ -26,6 +31,9 @@ dependencies {
     api(libs.kotlinx.serialization.json)
     api(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
+    api(libs.room.runtime)
+    api(libs.room.ktx)
+    ksp(libs.room.compiler)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

@@ -19,6 +19,11 @@ import { CAPABILITY_KEYS, STAFF_ROLES, homeRouteFor, hasBackOfficeAccess, resolv
 import { PLAN_MATRIX, effectivePlanCode, hasFeature, type Feature } from "../src/entitlements"
 import { normalizeGTIN, parseBarcode } from "../src/barcode/parser"
 import { scanFromSearchBox } from "../src/barcode/wedgeTiming"
+import { EscPos, statusRequest, toPrinterText } from "../src/printing/escpos"
+import { encodeReceipt, encodeTestPage, pairLine, receiptPreview, receiptRows, wrapText, type ReceiptDoc } from "../src/printing/receipt"
+import { applyReceiptProfile, base64ToBytes, bytesToBase64, normalizeReceiptSettings, qrRaster, validQrUrl, type ReceiptProfile } from "../src/printing/receiptProfile"
+import { isStatusByte, printerHealth, scannerHealth } from "../src/printing/status"
+import { formatReceiptNumber, nextReceiptSeq, sanitizeDeviceCode } from "../src/sync/receipt"
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures")
 mkdirSync(outDir, { recursive: true })
@@ -132,5 +137,140 @@ write("barcode", {
         serialNumber: r.serialNumber ?? null,
       }
     },
+  ),
+})
+
+// ── Receipts and ESC/POS (ADR-015). Bytes as lowercase hex. ────────────────────
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("")
+const op = (f: (e: EscPos) => void) => { const e = new EscPos(); f(e); return hex(e.bytes()) }
+
+const SAMPLE: ReceiptDoc = {
+  shopName: "Your Pharmacy", receiptNumber: "R-000123", dateText: "15/10/2026 14:05", cashier: "Jane",
+  lines: [
+    { name: "Paracetamol 500mg", qtyLabel: "20 tablets", totalCents: 4000 },
+    { name: "Amoxicillin 500mg Capsules", qtyLabel: "21 capsules", totalCents: 21000, discountCents: 1000 },
+  ],
+  subtotalCents: 25000, discountCents: 1000, totalCents: 24000, paymentLabel: "Cash", paidCents: 50000, changeCents: 26000,
+}
+const FULL: ReceiptDoc = {
+  ...SAMPLE, branchName: "Westlands", address: "Mpaka Rd, Nairobi", phone: "0712 345 678", email: "shop@example.co.ke",
+  registration: "Licence No: PPB/123", kraPin: "P051234567X", headerLines: ["Open 24 hours", "Ask for our loyalty card"],
+  customer: "Mary W.", mpesaReference: "SGH7K2L9QX", footerLines: ["Asante!", "Keep in a cool, dry place"],
+}
+const QTY_FIX: ReceiptDoc = {
+  ...SAMPLE, lines: [{ name: "Augmentin 625mg Tablets", qtyLabel: "3 × Strip of 10", totalCents: 1234500, unitPriceCents: 411500 }],
+  subtotalCents: 1234500, discountCents: 0, totalCents: 1234500, paidCents: 1234500, changeCents: 0,
+}
+const BIG: ReceiptDoc = { ...QTY_FIX, totalCents: 123456789, subtotalCents: 123456789, paidCents: null, changeCents: null, paymentLabel: "Card" }
+const CREDIT: ReceiptDoc = { ...SAMPLE, paymentLabel: "On credit", owedCents: 24000, customerPhone: "+254712345678", paidCents: null, changeCents: 0 }
+const NO_FOOTER: ReceiptDoc = { ...SAMPLE, footerLines: [] }
+const LEGACY_FOOTER: ReceiptDoc = { ...SAMPLE, footer: "Karibu tena" }
+const LOGO: ReceiptDoc = { ...SAMPLE, logoRaster: { width: 16, height: 50, data: bytesToBase64(new Uint8Array(100).map((_, i) => (i * 37) & 0xff)) } }
+const WIDE_LOGO: ReceiptDoc = { ...SAMPLE, logoRaster: { width: 600, height: 1, data: bytesToBase64(new Uint8Array(75)) } }
+const UNICODE: ReceiptDoc = { ...SAMPLE, shopName: "Café Afya – Ñandú", lines: [{ name: "Vitamin D 1000 IU • 30 caps ½", qtyLabel: "2 × Bottle", totalCents: 99900 }] }
+const DOCS: Record<string, ReceiptDoc> = { SAMPLE, FULL, QTY_FIX, BIG, CREDIT, NO_FOOTER, LEGACY_FOOTER, LOGO, WIDE_LOGO, UNICODE }
+
+const profile: ReceiptProfile = {
+  org: { name: "Afya Bora Ltd", registration_number: "PPB/987", phone: "0700 000 000", email: "afya@example.com", address: "Moi Ave" },
+  settings: normalizeReceiptSettings({ display_name: "Afya Bora", kra_pin: "p0512", header_lines: ["Open daily"], footer_lines: ["Asante"], show_email: true, qr_url: "https://wa.me/254712345678", qr_caption: "Chat with us" }),
+}
+
+write("printing", {
+  toPrinterText: cases(
+    ["2 × Strip – Café ’s • 5°", "药", "½ tab", "€5 £3 © ® ™", "a\u00a0b", "a\u2009b", "ﬁne", "x²", "💊 pills", "a\tb", "a\nb", "Ñandú", "…", "µg"],
+    (s) => toPrinterText(s),
+  ),
+  wrapText: cases(
+    [["Supercalifragilistic", 8], ["a b c", 1], ["", 5], ["  spaced   words ", 10], ["abcdefgh", 4], ["line\nbreak", 20], ["Paracetamol 500mg Tablets BP", 32]] as Array<[string, number]>,
+    ([s, w]) => wrapText(s, w),
+  ),
+  pairLine: cases(
+    [["Receipt", "R-1", 32], ["A very long label that will not fit at all", "KES 1,000.00", 32], ["x", "a right side longer than the width!", 20],
+      ["abc", "def", 7], ["", "KES 5.00", 16], ["Café ½", "KES 1.00", 16]] as Array<[string, string, number]>,
+    ([l, r, w]) => pairLine(l, r, w),
+  ),
+  ops: cases(
+    ["init", "size09", "size22", "size1614", "feedNeg", "feed300", "alignL", "alignC", "alignR", "bold", "raster", "rasterShort", "drawer", "cut", "status1", "status4"],
+    (k) => ({
+      init: () => op((e) => e.init()), size09: () => op((e) => e.size(0, 9)), size22: () => op((e) => e.size(2, 2)),
+      size1614: () => op((e) => e.size(1.6, 1.4)), feedNeg: () => op((e) => e.feed(-1)), feed300: () => op((e) => e.feed(300)),
+      alignL: () => op((e) => e.align("left")), alignC: () => op((e) => e.align("center")), alignR: () => op((e) => e.align("right")),
+      bold: () => op((e) => { e.bold(true); e.bold(false) }),
+      raster: () => op((e) => e.raster(9, 50, new Uint8Array(100).map((_, i) => i & 0xff))),
+      rasterShort: () => op((e) => e.raster(16, 3, new Uint8Array([1, 2, 3]))),
+      drawer: () => op((e) => e.openDrawer()), cut: () => op((e) => e.cut()),
+      status1: () => hex(statusRequest(1)), status4: () => hex(statusRequest(4)),
+    } as Record<string, () => string>)[k]!(),
+  ),
+  receiptRows: cases(
+    Object.keys(DOCS).flatMap((d) => (["58mm", "80mm"] as const).map((p) => [d, p] as const)),
+    ([d, p]) => receiptRows(DOCS[d]!, p).map((r) => ({ text: r.text, align: r.align ?? "left", bold: !!r.bold, big: !!r.big })),
+  ),
+  receiptPreview: cases(
+    Object.keys(DOCS).flatMap((d) => (["58mm", "80mm"] as const).map((p) => [d, p] as const)),
+    ([d, p]) => receiptPreview(DOCS[d]!, p),
+  ),
+  encodeReceipt: cases(
+    [
+      ...Object.keys(DOCS).flatMap((d) => (["58mm", "80mm"] as const).map((p) => ({ doc: d, paper: p }))),
+      { doc: "SAMPLE", paper: "58mm", openDrawer: true, copies: 2 }, { doc: "SAMPLE", paper: "80mm", cut: false },
+      { doc: "SAMPLE", paper: "58mm", copies: 0 }, { doc: "SAMPLE", paper: "58mm", copies: 5 }, { doc: "SAMPLE", paper: "58mm", copies: 1.6 },
+    ] as Array<{ doc: string; paper: "58mm" | "80mm"; openDrawer?: boolean; cut?: boolean; copies?: number }>,
+    (o) => hex(encodeReceipt(DOCS[o.doc]!, { paper: o.paper, openDrawer: o.openDrawer, cut: o.cut, copies: o.copies })),
+  ),
+  encodeTestPage: cases(
+    [["58mm", "XP-58 (Bluetooth)", "Afya"], ["80mm", "Kitchen (Network)", null]] as Array<["58mm" | "80mm", string, string | null]>,
+    ([paper, printerName, shopName]) => hex(encodeTestPage({ paper, printerName, shopName, when: "15/10/2026 14:05" })),
+  ),
+  qrRaster: cases(
+    [["https://wa.me/254712345678", 384, 4], ["tel:+254712345678", 576, 5], ["https://example.com/" + "a".repeat(280), 384, 4]] as Array<[string, number, number]>,
+    ([d, dots, m]) => { const q = qrRaster(d, dots, m); return { width: q.width, height: q.height } },
+  ),
+  docs: cases(Object.keys(DOCS), (d) => DOCS[d]),
+  applyReceiptProfile: cases(
+    (() => {
+      const base: ReceiptDoc = { ...SAMPLE, shopName: "Westlands", branchName: "Westlands", lines: SAMPLE.lines.map((l) => ({ ...l, unitPriceCents: 200 })) }
+      const off: ReceiptProfile = { ...profile, settings: { ...profile.settings, show_branch: false, show_address: false, show_phone: false, show_cashier: false, show_customer: false, show_unit_price: false, show_licence: false, print_logo: false } }
+      return [
+        { doc: base, profile: null, branch: null },
+        { doc: base, profile, branch: { name: "Westlands", address: "Waiyaki Way", phone: "0711 111 111" } },
+        { doc: base, profile: { ...profile, settings: { ...profile.settings, display_name: "westlands " } }, branch: { name: "Westlands" } },
+        { doc: { ...base, customer: "Mary" }, profile: off, branch: { name: "Westlands", address: "Waiyaki Way" } },
+      ]
+    })(),
+    (c) => receiptPreview(applyReceiptProfile(c.doc, c.profile as ReceiptProfile | null, c.branch ?? undefined), "80mm"),
+  ),
+  normalizeReceiptSettings: cases(
+    [null, {}, { display_name: "  Afya   Bora  ", header_lines: ["a", "", "b", "c"], footer_lines: [], kra_pin: " p05 ", qr_url: "javascript:alert(1)", logo: { data_url: "x" } },
+      { footer_lines: ["x", "y", "z", "w"], show_email: "yes", qr_url: "TEL:+254700000000", qr_caption: "Call" }],
+    (raw) => normalizeReceiptSettings(raw),
+  ),
+  validQrUrl: cases(["https://x.co/a", "tel:+254700000000", "javascript:alert(1)", "http://a b", "", "ftp://x"], (u) => validQrUrl(u)),
+  base64: cases(["", "AAEC/w==", "AA$$", "QUJD"], (s) => ({ hex: hex(base64ToBytes(s)), back: bytesToBase64(base64ToBytes(s)) })),
+  isStatusByte: cases([0x12, 0x16, 0x1e, 0x00, 0xff, 0x13, 0x32], (b) => isStatusByte(b)),
+  printerHealth: cases(
+    [{ configured: false }, { configured: true, r: null }, { configured: true, r: { reachable: false, error: "No route" } },
+      { configured: true, r: { reachable: true, printer: 0x12, offline: 0x12 | 0x20, paper: 0x12 } },
+      { configured: true, r: { reachable: true, printer: 0x12, offline: 0x12 | 0x04 } },
+      { configured: true, r: { reachable: true, printer: 0x12 | 0x08 } },
+      { configured: true, r: { reachable: true, printer: 0x12, paper: 0x12 | 0x0c } },
+      { configured: true, r: { reachable: true } },
+      { configured: true, r: { reachable: true, printer: 0x12, offline: 0x12, paper: 0x12 } },
+      { configured: true, r: { reachable: true, paper: 0x12 | 0x60 } }] as Array<{ configured: boolean; r?: Parameters<typeof printerHealth>[0] }>,
+    (c) => printerHealth(c.r === undefined ? null : c.r, c.configured),
+  ),
+  scannerHealth: cases(
+    [{ connected: true, name: "Netum" }, { connected: false, name: "Netum" }, { lastScanAt: 1_000_000 - 5 * 60_000 }, { lastScanAt: 1_000_000 - 45 * 60_000 },
+      { lastScanAt: 1_000_000 - 30 * 3_600_000 }, { lastScanAt: 1_000_000 - 20_000 }, {}],
+    (s) => scannerHealth({ ...s, now: 1_000_000 }),
+  ),
+  receiptNumber: cases(
+    [["d01", Date.UTC(2026, 9, 11, 20, 59, 59), 7], ["d01", Date.UTC(2026, 9, 11, 21, 0, 0), 7], ["  a!", 0, 1], ["TILL-NUMBER-9", Date.UTC(2026, 0, 1), 123456], ["X1", 0, 0]] as Array<[string, number, number]>,
+    ([c, t, n]) => formatReceiptNumber(c, t, n),
+  ),
+  sanitizeDeviceCode: cases(["d01", "  a!", "Till-number-9", "", "ÄB12"], (c) => sanitizeDeviceCode(c)),
+  nextReceiptSeq: cases(
+    [[null, "261012"], [{ dateKey: "261012", lastSeq: 7 }, "261012"], [{ dateKey: "261011", lastSeq: 7 }, "261012"]] as Array<[{ dateKey: string; lastSeq: number } | null, string]>,
+    ([p, d]) => nextReceiptSeq(p, d),
   ),
 })

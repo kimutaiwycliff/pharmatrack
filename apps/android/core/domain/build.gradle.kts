@@ -9,6 +9,8 @@ kotlin {
 }
 
 dependencies {
+    // QR codes for receipts (drawn as a raster image, never GS ( k).
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.serialization.json)
 }
