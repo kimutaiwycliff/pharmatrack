@@ -3,6 +3,7 @@ package co.ke.pharmatrack.feature.pos
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.ke.pharmatrack.AppGraph
+import co.ke.pharmatrack.data.pos.PosRepository
 import co.ke.pharmatrack.data.db.KvRow
 import co.ke.pharmatrack.data.db.LocalShiftEntity
 import co.ke.pharmatrack.data.db.ProductRow
@@ -86,8 +87,16 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
                 if (s == null) flowOf(null) else g.db.shifts().observeOpenFor(s.id)
             }.collectLatest { sh -> _state.update { it.copy(shift = sh) } }
         }
-        // After every sync: fresh stock caps and quick-add tiles.
-        viewModelScope.launch { g.engine.state.map { it.lastSyncAt to it.counts.pendingSales }.distinctUntilChanged().collectLatest { refreshLimits(); search(_state.value.query, immediate = true) } }
+        // After every sync: fresh stock caps and quick-add tiles; the owner's ways to pay
+        // are re-read at most every 5 minutes ("tills pick up changes when they next sync").
+        viewModelScope.launch { g.engine.state.map { it.lastSyncAt to it.counts.pendingSales }.distinctUntilChanged().collectLatest {
+            refreshLimits(); search(_state.value.query, immediate = true)
+            if (g.engine.state.value.online && System.currentTimeMillis() - methodsCheckedAt > 5 * 60_000) checkMpesa()
+        } }
+        // Whatever updates the saved ways to pay (this check, Settings on this phone) shows at once.
+        viewModelScope.launch { g.db.kv().observe(PosRepository.METHODS_KEY).distinctUntilChanged().collect {
+            val m = g.pos.cachedMethods().normalized(); _state.update { it.copy(methods = m) }
+        } }
         viewModelScope.launch { g.engine.state.map { it.online }.distinctUntilChanged().collectLatest { if (it) checkMpesa() } }
     }
 
@@ -223,7 +232,10 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
     // ── Payments ─────────────────────────────────────────────────────────────
     private var mpesaRetry: Job? = null
 
+    private var methodsCheckedAt = 0L
+
     fun checkMpesa() {
+        methodsCheckedAt = System.currentTimeMillis()
         mpesaRetry?.cancel()
         mpesaRetry = viewModelScope.launch {
             for (wait in listOf(0L, 2_000L, 8_000L, 30_000L)) {
