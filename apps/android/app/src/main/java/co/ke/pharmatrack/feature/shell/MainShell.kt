@@ -73,7 +73,8 @@ sealed interface ShellRoute {
     data class StockCard(val product: co.ke.pharmatrack.data.stock.StockProduct) : ShellRoute
     data class Receive(val productId: String? = null) : ShellRoute
     data class PurchaseOrder(val id: String, val receive: Boolean = false) : ShellRoute
-    data class ProductEdit(val id: String?) : ShellRoute
+    /** [v] makes a reopened product a new entry, so it reloads (Navigation 3 reuses an entry with the same key). */
+    data class ProductEdit(val id: String?, val v: Long = 0) : ShellRoute
     data class StockTake(val id: String) : ShellRoute
     data object Planner : ShellRoute
     data class Invoice(val id: String) : ShellRoute
@@ -219,7 +220,7 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                     }
                     is ShellRoute.StockTake -> NavEntry(route) { val session = sessionState.value; co.ke.pharmatrack.feature.stock.StockTakeSessionScreen(graph, session, route.id, back, toast) }
                     is ShellRoute.ProductEdit -> NavEntry(route) { val session = sessionState.value;
-                        co.ke.pharmatrack.feature.stock.ProductEditScreen(graph, session, route.id, back, openOther = { stack.removeAt(stack.lastIndex); stack.add(ShellRoute.ProductEdit(it)) }, toast = toast)
+                        co.ke.pharmatrack.feature.stock.ProductEditScreen(graph, session, route.id, back, openOther = { stack.removeAt(stack.lastIndex); stack.add(ShellRoute.ProductEdit(it, System.nanoTime())) }, toast = toast)
                     }
                 }
             },

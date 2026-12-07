@@ -87,7 +87,7 @@ fun PatientScreen(g: AppGraph, session: SessionState, id: String, onBack: () -> 
             val p = f.customer
             val lite = CustomerLite(p.id, p.name, p.phone, p.email, p.remindersOptIn)
             Text(p.name, style = MaterialTheme.typography.titleLarge)
-            Text(listOfNotNull(p.phone, p.email, age(p.dateOfBirth), p.sex?.replaceFirstChar(Char::uppercase)).joinToString(" · "), color = c.textSecondary)
+            Text(listOfNotNull(p.phone, p.email, age(p.dateOfBirth), p.sex?.replaceFirstChar(Char::uppercase)).filter { it.isNotBlank() }.joinToString(" · "), color = c.textSecondary)
             p.phone?.let { ph -> Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 PtButton("Call", { call(context, ph) }, kind = ButtonKind.Secondary); PtButton("WhatsApp", { whatsapp(context, ph) }, kind = ButtonKind.Secondary)
             } }
