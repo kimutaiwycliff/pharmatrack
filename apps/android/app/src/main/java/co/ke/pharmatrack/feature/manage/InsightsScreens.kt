@@ -350,7 +350,7 @@ private fun InventoryTab(g: AppGraph, branch: String?, canCost: Boolean) {
             items.take(shown).forEach { i -> Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(i.name + (i.strength?.let { " $it" } ?: ""))
-                    Text(listOfNotNull("${i.stock} in stock", "reorder at ${i.reorder}", i.expiryDays?.let { d -> if (d < 0) "expired" else "expires in $d days" }.takeIf { i.expiryDays != null && i.expiryDays <= 90 },
+                    Text(listOfNotNull("${i.stock} in stock", "reorder at ${i.reorder}", i.expiryDays?.takeIf { d -> d <= 90 }?.let { d -> if (d < 0) "expired" else "expires in $d days" },
                         if (i.controlled) "controlled" else null).joinToString(" · "), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                 }
                 stockStatus(i.status).let { (l, t) -> StatusBadge(l, t) }
