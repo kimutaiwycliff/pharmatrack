@@ -73,6 +73,8 @@ sealed interface ShellRoute {
     data class PurchaseOrder(val id: String, val receive: Boolean = false) : ShellRoute
     data class ProductEdit(val id: String?) : ShellRoute
     data class StockTake(val id: String) : ShellRoute
+    data object Planner : ShellRoute
+    data class Invoice(val id: String) : ShellRoute
 }
 
 @Composable
@@ -99,6 +101,8 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                     ShellRoute.Tabs -> NavEntry(route) { Tabs(graph, session, open = { stack.add(it) }, onSignOut = onSignOut, onSignIn = onSignIn) }
                     is ShellRoute.Menu -> NavEntry(route) {
                         when (route.id) {
+                            "purchase-orders" -> co.ke.pharmatrack.feature.purchasing.PurchasesScreen(graph, session, back,
+                                openOrder = { id, rcv -> stack.add(ShellRoute.PurchaseOrder(id, rcv)) }, newOrder = { stack.add(ShellRoute.Planner) }, openInvoice = { stack.add(ShellRoute.Invoice(it)) })
                             "stock-take" -> co.ke.pharmatrack.feature.stock.StockTakeIndexScreen(graph, session, back, openSession = { stack.add(ShellRoute.StockTake(it)) }, toast = toast)
                             "categories" -> co.ke.pharmatrack.feature.stock.CategoriesScreen(graph, session, back, toast)
                             "suppliers" -> co.ke.pharmatrack.feature.stock.SuppliersScreen(graph, session, back, toast)
@@ -124,7 +128,15 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                         co.ke.pharmatrack.feature.stock.ReceiveStockScreen(graph, session, route.productId, back,
                             openOrder = { stack.add(ShellRoute.PurchaseOrder(it, receive = true)) }, camera = { stack.add(ShellRoute.Camera) }, toast = toast)
                     }
-                    is ShellRoute.PurchaseOrder -> NavEntry(route) { ComingSoon("Purchase order", back) }
+                    is ShellRoute.PurchaseOrder -> NavEntry(route) {
+                        co.ke.pharmatrack.feature.purchasing.OrderScreen(graph, session, route.id, route.receive, back, openInvoice = { stack.add(ShellRoute.Invoice(it)) }, camera = { stack.add(ShellRoute.Camera) }, toast = toast)
+                    }
+                    ShellRoute.Planner -> NavEntry(route) {
+                        co.ke.pharmatrack.feature.purchasing.RestockPlannerScreen(graph, session, back, openOrder = { stack.removeAt(stack.lastIndex); stack.add(ShellRoute.PurchaseOrder(it)) }, toast = toast)
+                    }
+                    is ShellRoute.Invoice -> NavEntry(route) {
+                        co.ke.pharmatrack.feature.purchasing.InvoiceScreen(graph, session, route.id, back, openOrder = { stack.add(ShellRoute.PurchaseOrder(it)) }, toast = toast)
+                    }
                     is ShellRoute.StockTake -> NavEntry(route) { co.ke.pharmatrack.feature.stock.StockTakeSessionScreen(graph, session, route.id, back, toast) }
                     is ShellRoute.ProductEdit -> NavEntry(route) {
                         co.ke.pharmatrack.feature.stock.ProductEditScreen(graph, session, route.id, back, openOther = { stack.removeAt(stack.lastIndex); stack.add(ShellRoute.ProductEdit(it)) }, toast = toast)
