@@ -114,6 +114,7 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                             "inventory-import" -> co.ke.pharmatrack.feature.stock.BulkImportScreen(graph, session, back, toast)
                             "debtors" -> co.ke.pharmatrack.feature.manage.DebtorsScreen(graph, session, back, open = { stack.add(ShellRoute.Debtor(it)) })
                             "shift-history" -> co.ke.pharmatrack.feature.manage.ShiftHistoryScreen(graph, session, back, open = { stack.add(ShellRoute.Shift(it)) })
+                            "sync-issues" -> co.ke.pharmatrack.feature.manage.SyncIssuesScreen(graph, session, back, openSale = { stack.add(ShellRoute.Sale(it)) }, toast = toast)
                             "settings" -> SettingsScreen(graph, session, onBack = back, onSignOut = onSignOut, onUpgradeCheck = { stack.add(ShellRoute.UpgradeCheck) }, onPrinter = { stack.add(ShellRoute.Printer) })
                             else -> ComingSoon(MENU.firstOrNull { it.id == route.id }?.label ?: "This screen", onBack = back)
                         }
