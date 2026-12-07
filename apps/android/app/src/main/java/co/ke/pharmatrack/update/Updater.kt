@@ -27,7 +27,7 @@ import java.security.MessageDigest
  * The download is checked against sha256 before Android's installer sees it,
  * and Android itself refuses an APK not signed with the same key.
  */
-class Updater(private val context: Context, private val http: OkHttpClient, private val baseUrl: String = RELEASES) {
+class Updater(private val context: Context, private val http: OkHttpClient, private val baseUrl: String = RELEASES, private val channel: suspend () -> String = { "stable" }) {
     @Serializable
     data class Manifest(
         val version: String,
@@ -50,12 +50,16 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
     val state = _state.asStateFlow()
     private val json = Json { ignoreUnknownKeys = true }
 
+    private fun fetch(path: String): Manifest? = runCatching {
+        http.newCall(Request.Builder().url("$baseUrl/$path").header("Cache-Control", "no-cache").build()).execute().use { r ->
+            if (!r.isSuccessful) null else json.decodeFromString(Manifest.serializer(), r.body.string())
+        }
+    }.getOrNull()
+
     suspend fun check(): State = withContext(Dispatchers.IO) {
-        val m = runCatching {
-            http.newCall(Request.Builder().url("$baseUrl/$MANIFEST").header("Cache-Control", "no-cache").build()).execute().use { r ->
-                if (!r.isSuccessful) null else json.decodeFromString(Manifest.serializer(), r.body.string())
-            }
-        }.getOrNull()
+        // Beta phones take whichever is newer, so they never fall behind stable.
+        val stable = fetch(MANIFEST)
+        val m = if (channel() == "beta") listOfNotNull(stable, fetch(BETA_MANIFEST)).maxByOrNull { it.versionCode } else stable
         val next = if (m != null && m.versionCode > BuildConfig.VERSION_CODE) {
             State.Available(m, required = (m.minVersionCode ?: 0) > BuildConfig.VERSION_CODE)
         } else State.Idle
@@ -112,6 +116,7 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
     companion object {
         const val RELEASES = "https://dl.pharmatrack.co.ke"
         const val MANIFEST = "android/native/latest.json"
+        const val BETA_MANIFEST = "android/native/beta.json"
     }
 }
 

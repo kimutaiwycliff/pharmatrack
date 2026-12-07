@@ -76,6 +76,14 @@ fun SettingsScreen(graph: AppGraph, session: SessionState, onBack: () -> Unit, o
             PtCard(Modifier.fillMaxWidth()) {
                 Text("About", style = MaterialTheme.typography.titleSmall)
                 Text("PharmaTrack ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = c.textSecondary)
+                val channel by graph.prefs.updateChannel.collectAsState("stable")
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Early updates")
+                        Text("Get new versions a few days before everyone else, to help us test.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                    }
+                    androidx.compose.material3.Switch(channel == "beta", { on -> scope.launch { graph.prefs.setUpdateChannel(if (on) "beta" else "stable"); graph.updater.check() } })
+                }
                 PtButton("Upgrade check", onUpgradeCheck, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
             }
             PtButton("Log out", onSignOut, Modifier.fillMaxWidth(), kind = ButtonKind.Danger)

@@ -344,6 +344,35 @@ Deviations from the plan above:
   same as the Expo app).
 - Release APK at the end of Phase 1: **7.4 MB**.
 
+## Phase 5 notes (2026-12-07)
+
+The runbook is docs/android-cutover.md; the device test script is docs/android-testing.md.
+
+- **Bridge installs through the browser.** The Expo app has no
+  `REQUEST_INSTALL_PACKAGES`, and an OTA can't add a permission. So the
+  bridge card (apps/mobile `features/upgrade`) uploads everything and then
+  opens the APK URL. Who sees the card comes from `android/native/bridge.json`
+  (`audience`: all, or listed organizations/devices), written by the
+  `android-bridge` workflow.
+- **The import gates start-up.** `RootViewModel` waits for
+  `AppGraph.importLegacy()` before choosing a screen. A phone can no longer
+  register again, and so skip the import, while 1.x sales are unimported. An
+  unreadable old database blocks with "Finishing the update" instead of being
+  skipped. Pre-R1 `queued_sales` go to Needs attention, as 1.x does. Covered
+  by Robolectric `LegacyImportTest` against the 1.x schema in WAL mode.
+- **Parity added:** 22:00/23:30 sync and 07:30 call notifications
+  (WorkManager), PDF receipt share, CSV report share (`csv.json` fixture), an
+  Early updates switch (`beta.json`).
+- **Release:** `android-native` workflow_dispatch builds, signs, refuses any
+  APK not signed with the live certificate, and uploads. versionCodes 200–899
+  are for 2.x; 900+ is reserved for an emergency 1.x rollback build.
+- **Found:** the server reports a sale whose receipt number already exists as
+  a "duplicate", so the sale is dropped (`apps/web/lib/sync/push.ts`). 2.0
+  carries the receipt counters over (tested). A rollback to 1.x would reuse
+  numbers, so it isn't safe without a reverse import (see the runbook).
+- **Not done here:** a baseline profile (generating one needs a device or
+  emulator) and the on-device accessibility pass (test script section H).
+
 ## Phases
 
 Each phase ends with a **Definition of Done** on a physical phone, not only in

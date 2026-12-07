@@ -1,0 +1,53 @@
+# ADR-022 cut-over: who on the 1.x (Expo) app is offered "Update to PharmaTrack 2.0".
+# Writes android/native/bridge.json on dl.pharmatrack.co.ke, which the 1.x
+# UpgradeCard reads (apps/mobile/src/features/upgrade). Stages and rollback:
+# docs/android-cutover.md.
+name: android-bridge
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "2.0 release to offer (must already be published by android-native), e.g. 2.0.0"
+        required: true
+      audience:
+        description: "none (hide the card) · all · or comma-separated organization ids / device ids"
+        required: true
+        default: none
+
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    environment: android-release
+    env:
+      VERSION: ${{ inputs.version }}
+      AUDIENCE: ${{ inputs.audience }}
+      R2_BUCKET: pharmatrack-releases
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+    steps:
+      - name: Write bridge.json
+        run: |
+          [[ "$VERSION" =~ ^2\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must look like 2.0.0"; exit 1; }
+          URL="https://dl.pharmatrack.co.ke/android/native/v${VERSION}/pharmatrack.apk"
+          curl -fsI "$URL" > /dev/null || { echo "::error::$URL isn't published yet — run android-native first"; exit 1; }
+          if [ "$AUDIENCE" = none ]; then
+            aws s3 rm "s3://${R2_BUCKET}/android/native/bridge.json" --endpoint-url "$R2_ENDPOINT"
+            echo "Bridge hidden for everyone" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          python3 - <<'PY'
+          import json, os
+          a = os.environ["AUDIENCE"].strip()
+          if a == "all":
+              audience = "all"
+          else:
+              ids = [x.strip() for x in a.split(",") if x.strip()]
+              # Organization ids are UUIDs; device ids are too, so list each under both — a match on either invites.
+              audience = {"organizations": ids, "devices": ids}
+          json.dump({"version": os.environ["VERSION"], "url": f"https://dl.pharmatrack.co.ke/android/native/v{os.environ['VERSION']}/pharmatrack.apk",
+                     "audience": audience}, open("bridge.json", "w"), indent=2)
+          PY
+          aws s3 cp bridge.json "s3://${R2_BUCKET}/android/native/bridge.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-cache
+          { echo '```json'; cat bridge.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

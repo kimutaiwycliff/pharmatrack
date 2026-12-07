@@ -17,6 +17,7 @@ class AppPrefs(private val context: Context) {
         val ME = stringPreferencesKey("me")
         val BRANCH = stringPreferencesKey("branch_id")
         val THEME = stringPreferencesKey("theme")
+        val UPDATE_CHANNEL = stringPreferencesKey("update_channel")
         val DEVICE = stringPreferencesKey("device")
     }
 
@@ -33,6 +34,10 @@ class AppPrefs(private val context: Context) {
     /** "light", "dark" or "system". */
     val theme: Flow<String> = context.dataStore.data.map { it[K.THEME] ?: "system" }
     suspend fun setTheme(value: String) = set(K.THEME, value)
+
+    /** "stable" or "beta": beta phones also get test releases (android/native/beta.json) first. */
+    val updateChannel: Flow<String> = context.dataStore.data.map { it[K.UPDATE_CHANNEL] ?: "stable" }
+    suspend fun setUpdateChannel(value: String) = set(K.UPDATE_CHANNEL, value)
 
     /** This phone as a registered till (ApprovedDevice JSON), until sync owns it. */
     suspend fun device() = get(K.DEVICE)

@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.first
 
 /**
  * The app's objects, made once. Plain constructor wiring instead of Hilt
@@ -37,7 +38,7 @@ class AppGraph(private val app: Application) {
     val auth = AuthRepository(api)
     val session = SessionRepository(api, prefs)
     val devices = DeviceRepository(api, prefs)
-    val updater = Updater(app, api.http)
+    val updater = Updater(app, api.http, channel = { prefs.updateChannel.first() })
 
     val db: PtDatabase = Room.databaseBuilder(app, PtDatabase::class.java, "till.db").build()
     val store = SyncStore(db)
