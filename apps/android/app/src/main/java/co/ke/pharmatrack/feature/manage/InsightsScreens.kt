@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.manage
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import co.ke.pharmatrack.domain.Words
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -56,6 +58,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.draw.clip
 
 /** Branch filter: hidden for branch-locked staff and single-branch pharmacies. null = all branches. */
 @Composable
@@ -119,7 +122,7 @@ private fun MixCard(mix: Mix) {
 /** A card title with an "Export CSV" action. */
 @Composable
 private fun CardTitle(title: String, onCsv: (() -> Unit)?) = Row(verticalAlignment = Alignment.CenterVertically) {
-    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+    Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
     onCsv?.let { androidx.compose.material3.TextButton(it) { Text("Export CSV") } }
 }
 
@@ -153,9 +156,10 @@ fun DashboardScreen(g: AppGraph, session: SessionState, openSale: (String) -> Un
     var branch by remember { mutableStateOf(defaultBranch(session)) }
     val loader = rememberLoader(branch) { g.insights.dashboard(branch) }
     val c = Pt.colors
+    co.ke.pharmatrack.ui.Refreshable(loader.refreshing, loader::reload, Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("Today", style = MaterialTheme.typography.headlineSmall); Text(co.ke.pharmatrack.domain.Words.day(System.currentTimeMillis()), color = c.textSecondary) }
+            Column(Modifier.weight(1f)) { Text("Today", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }); Text(co.ke.pharmatrack.domain.Words.day(System.currentTimeMillis()), color = c.textSecondary) }
             openReports?.let { androidx.compose.material3.TextButton(it) { Text("Reports") } }
         }
         BranchChips(session, branch) { branch = it }
@@ -169,11 +173,16 @@ fun DashboardScreen(g: AppGraph, session: SessionState, openSale: (String) -> Un
             }
             if (d.outOfStock + d.lowStock + d.expiring > 0) PtCard(Modifier.fillMaxWidth().clickable(onClick = openInventory)) {
                 Text("Stock needing attention", style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    if (d.outOfStock > 0) StatusBadge("${d.outOfStock} out of stock", Tone.Danger)
-                    if (d.lowStock > 0) StatusBadge("${d.lowStock} low", Tone.Warning)
-                    if (d.expiring > 0) StatusBadge("${d.expiring} expiring ≤90 days", Tone.Warning)
+                // Each count opens Inventory showing just those products.
+                fun show(filter: String) { g.inventoryFilter.value = filter; openInventory() }
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    @Composable fun chip(text: String, tone: Tone, filter: String) = androidx.compose.foundation.layout.Box(
+                        Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable(onClickLabel = "Show these products") { show(filter) }.padding(vertical = Space.xs)) { StatusBadge(text, tone) }
+                    if (d.outOfStock > 0) chip("${d.outOfStock} out of stock ›", Tone.Danger, "out_of_stock")
+                    if (d.lowStock > 0) chip("${d.lowStock} low ›", Tone.Warning, "low_stock")
+                    if (d.expiring > 0) chip("${d.expiring} expiring ≤90 days ›", Tone.Warning, "expiring")
                 }
+                Text("Low = selling products at or below their reorder level.", color = c.textTertiary, style = MaterialTheme.typography.bodySmall)
             }
             MixCard(d.mix)
             PtCard(Modifier.fillMaxWidth()) {
@@ -183,6 +192,7 @@ fun DashboardScreen(g: AppGraph, session: SessionState, openSale: (String) -> Un
             TopProducts("Best sellers · 30 days", d.top)
             RecentList("Latest sales", d.recent, openSale)
         }
+    }
     }
 }
 

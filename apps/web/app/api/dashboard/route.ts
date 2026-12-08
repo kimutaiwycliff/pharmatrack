@@ -5,6 +5,7 @@ import { addChannels, channelsTotal, emptyChannels, type ChannelCents } from "@p
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { loadSaleChannels } from "@/lib/payments/channels"
 import { mergeAcrossBranches, resolveBranchScope } from "@/lib/inventory/aggregate"
+import { isLowStock, recentlySoldProductIds } from "@/lib/stock/lowStock"
 
 // Nairobi is UTC+3
 const TZ_OFFSET_MS = 3 * 60 * 60 * 1000
@@ -110,10 +111,11 @@ export async function GET(request: NextRequest) {
 
     let outOfStock = 0, lowStock = 0, expiring = 0
     const warnMs = 90 * 86_400_000
+    const sold = await recentlySoldProductIds(db, branchId)
     for (const p of stockData) {
       const stock = p.stock_on_hand ?? 0
       if (stock === 0) outOfStock++
-      else if (stock <= (p.reorder_level ?? 10)) lowStock++
+      else if (isLowStock(stock, p.reorder_level, !!p.product_id && sold.has(p.product_id))) lowStock++
       if (p.earliest_expiry) {
         const days = new Date(p.earliest_expiry).getTime() - Date.now()
         if (days <= warnMs) expiring++

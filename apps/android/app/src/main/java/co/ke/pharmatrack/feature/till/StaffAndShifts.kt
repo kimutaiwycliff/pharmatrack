@@ -195,14 +195,12 @@ fun ShiftsScreen(g: AppGraph, onBack: (() -> Unit)?, onChooseStaff: () -> Unit, 
             }
         }
     }
-    if (confirmZero) AlertDialog(onDismissRequest = { confirmZero = false }, title = { Text("Close with KES 0 counted?") },
-        text = { Text("Nothing was entered for the cash in the drawer.") },
-        confirmButton = { TextButton({ confirmZero = false; close() }) { Text("Close with KES 0", color = c.red) } },
-        dismissButton = { TextButton({ confirmZero = false }) { Text("Enter amount") } })
-    forceClose?.let { s -> AlertDialog(onDismissRequest = { forceClose = null }, title = { Text("Close ${s.cashierName ?: "their"}'s shift?") },
-        text = { Text("Use this when they forgot to clock out. No cash count is recorded — it's marked as force-closed by you.") },
-        confirmButton = { TextButton({ forceClose = null; scope.launch { runCatching { g.till.closeShift(s.clientId, null, "Force-closed on this phone by ${staff?.name}", staff?.id) }.onFailure { toast(it.message ?: "Couldn't close it") } } }) { Text("Close shift", color = c.red) } },
-        dismissButton = { TextButton({ forceClose = null }) { Text("Cancel") } }) }
+    if (confirmZero) co.ke.pharmatrack.ui.Confirm("Close with KES 0 counted?", "Nothing was entered for the cash in the drawer.", "Close with KES 0", danger = true,
+        onConfirm = { close() }, onDismiss = { confirmZero = false }, cancel = "Enter amount")
+    forceClose?.let { s -> co.ke.pharmatrack.ui.Confirm("Close ${s.cashierName ?: "their"}'s shift?",
+        "Use this when they forgot to clock out. No cash count is recorded — it's marked as force-closed by you.", "Close shift", danger = true,
+        onConfirm = { scope.launch { runCatching { g.till.closeShift(s.clientId, null, "Force-closed on this phone by ${staff?.name}", staff?.id) }.onFailure { toast(it.message ?: "Couldn't close it") } } },
+        onDismiss = { forceClose = null }) }
 }
 
 /** The closed shift: expected cash vs counted, and the variance in plain words. */

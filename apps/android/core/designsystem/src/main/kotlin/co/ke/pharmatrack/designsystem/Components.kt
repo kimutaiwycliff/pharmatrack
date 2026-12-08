@@ -135,6 +135,7 @@ fun PtTextField(
 ) {
     var visible by rememberSaveable { mutableStateOf(false) }
     val c = Pt.colors
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -155,7 +156,8 @@ fun PtTextField(
             }
         } else null,
         keyboardOptions = KeyboardOptions(keyboardType = if (password && keyboardType == KeyboardType.Text) KeyboardType.Password else keyboardType, imeAction = imeAction),
-        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }, onGo = { onDone?.invoke() }),
+        // The Search key on a live search field just closes the keyboard: results are already showing.
+        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }, onGo = { onDone?.invoke() }, onSearch = { if (onDone != null) onDone() else keyboard?.hide() }),
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = c.green600, focusedLabelColor = c.green600, cursorColor = c.green600),
     )
 }
@@ -267,7 +269,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
         options.forEachIndexed { i, label ->
             val on = i == selected
             Surface(
-                onClick = { onSelect(i) }, modifier = Modifier.weight(1f).heightIn(min = 40.dp),
+                onClick = { onSelect(i) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(Radius.sm), color = if (on) c.surface else Color.Transparent,
                 shadowElevation = if (on) 1.dp else 0.dp,
             ) {
@@ -298,5 +300,22 @@ fun PtSwitch(label: String, checked: Boolean, onCheckedChange: ((Boolean) -> Uni
     val toggle = if (onCheckedChange == null) Modifier else Modifier.toggleable(checked, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onCheckedChange)
     Box(modifier.minimumInteractiveComponentSize().then(toggle).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         androidx.compose.material3.Switch(checked, null, enabled = enabled)
+    }
+}
+
+/**
+ * The title row of a tab (Products, Inventory…): a heading for TalkBack, an optional
+ * line under it, an optional back arrow (when opened from More), and actions on the right.
+ */
+@Composable
+fun PtTabHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) Space.xs else Space.lg, end = Space.sm, top = Space.sm),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) androidx.compose.material3.IconButton(onBack) { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            subtitle?.let { Text(it, color = Pt.colors.textSecondary, style = MaterialTheme.typography.bodySmall) }
+        }
+        actions()
     }
 }

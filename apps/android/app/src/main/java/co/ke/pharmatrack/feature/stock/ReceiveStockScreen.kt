@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.stock
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
 import co.ke.pharmatrack.domain.Words
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,7 +85,7 @@ fun InvoiceFields(d: InvoiceDraft, onChange: (InvoiceDraft) -> Unit, linesTotalC
             error = if (showErrors && d.number.isBlank()) "Copy it from the supplier's invoice" else null)
         DateField(d.date, { onChange(d.copy(date = it)) }, "Invoice date", max = nairobiToday())
         if (showTotal) {
-            PtTextField(d.total, { onChange(d.copy(total = it.filter { c -> c.isDigit() || c == '.' }.take(12))) }, "Total on invoice (KSh, optional)", keyboardType = KeyboardType.Decimal)
+            PtTextField(d.total, { onChange(d.copy(total = it.filter { c -> c.isDigit() || c == '.' }.take(12))) }, "Total on invoice (KES, optional)", keyboardType = KeyboardType.Decimal)
             val total = d.total.takeIf { it.isNotBlank() }?.let { runCatching { Money.toCents(it) }.getOrNull() }
             if (total != null && linesTotalCents != null) {
                 val diff = linesTotalCents - total
@@ -198,7 +200,7 @@ fun ReceiveStockScreen(g: AppGraph, session: SessionState, fixedProductId: Strin
                 Text("Add an item", style = MaterialTheme.typography.titleSmall)
                 PtTextField(barcode, { barcode = it }, "Scan, or type a barcode and press Enter", imeAction = ImeAction.Search, onDone = { if (barcode.trim().length >= 3) { lookup(barcode); barcode = "" } })
                 PtTextField(query, { query = it }, "Or search by name")
-                results.forEach { p -> Text("${Words.withStrength(p.name, p.strength)} · ${p.stockOnHand} in stock", Modifier.fillMaxWidth().clickable { select(p) }.padding(vertical = Space.sm)) }
+                results.forEach { p -> Text("${Words.withStrength(p.name, p.strength)} · ${p.stockOnHand} in stock", Modifier.fillMaxWidth().heightIn(min = 48.dp).wrapContentHeight(androidx.compose.ui.Alignment.CenterVertically).clickable { select(p) }.padding(vertical = Space.sm)) }
                 if (query.trim().length >= 2 && results.isEmpty()) Text("No products match “${query.trim()}”.", color = c.textSecondary)
                 picked?.let { p ->
                     val upp = maxOf(1, p.unitsPerPack)
@@ -215,7 +217,7 @@ fun ReceiveStockScreen(g: AppGraph, session: SessionState, fixedProductId: Strin
                     PtTextField(packs, { packs = it.filter(Char::isDigit).take(6) }, "Qty (${unitLabel}s)", keyboardType = KeyboardType.Number,
                         error = if (lineErrors && (packs.toIntOrNull() ?: 0) <= 0) "Enter how many were delivered" else null)
                     if (upp > 1) Text("= ${(packs.toIntOrNull() ?: 0) * upp} ${p.baseUnit}s", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
-                    if (canCost) PtTextField(cost, { cost = it.filter { ch -> ch.isDigit() || ch == '.' }.take(10) }, "Cost per $unitLabel (KSh)", keyboardType = KeyboardType.Decimal)
+                    if (canCost) PtTextField(cost, { cost = it.filter { ch -> ch.isDigit() || ch == '.' }.take(10) }, "Cost per $unitLabel (KES)", keyboardType = KeyboardType.Decimal)
                     PtButton("Add to receiving list", {
                         val n = packs.toIntOrNull() ?: 0
                         if (batch.isBlank() || expiry.isBlank() || n <= 0 || (days != null && days <= 0)) { lineErrors = true; return@PtButton }

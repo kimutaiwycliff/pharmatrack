@@ -84,7 +84,7 @@ fun SalesHistoryScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, o
     var range by remember { mutableStateOf(Range.Today) }
     var page by remember { mutableIntStateOf(1) }
     val loader = rememberLoader(q, range, page) { if (q.isNotBlank()) delay(300); g.history.sales(q, rangeFrom(range), null, page) }
-    Page("Sales history", onBack, actions = { TextButton(onThisPhone) { Text("This phone") } }) {
+    Page("Sales history", onBack, actions = { TextButton(onThisPhone) { Text("This phone") } }, refreshing = loader.refreshing, onRefresh = loader::reload) {
         if (!session.can("sales.view_all")) Text("Showing your own sales.", color = Pt.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
         PtTextField(q, { q = it; page = 1 }, "Receipt number")
         RangeChips(range) { range = it; page = 1 }

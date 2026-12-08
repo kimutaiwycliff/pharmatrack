@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.purchasing
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
 import co.ke.pharmatrack.domain.Words
 import co.ke.pharmatrack.designsystem.PtSwitch
 
@@ -301,8 +303,8 @@ fun ReceiveDeliveryScreen(g: AppGraph, session: SessionState, o: PurchaseOrder, 
             PtCard(Modifier.fillMaxWidth()) {
                 Text("Items not on the order", style = MaterialTheme.typography.titleSmall)
                 Text("A substitute or something extra on the same invoice? Scan it, or search for it here.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
-                PtTextField(search, { search = it }, "Search a drug that came but wasn't ordered…")
-                results.forEach { p -> Text("${Words.withStrength(p.name, p.strength)} · ${p.stockOnHand} on hand", Modifier.fillMaxWidth().clickable { addExtra(p); search = "" }.padding(vertical = Space.sm)) }
+                PtTextField(search, { search = it }, "Search a drug that came but wasn't ordered…", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
+                results.forEach { p -> Text("${Words.withStrength(p.name, p.strength)} · ${p.stockOnHand} on hand", Modifier.fillMaxWidth().heightIn(min = 48.dp).wrapContentHeight(androidx.compose.ui.Alignment.CenterVertically).clickable { addExtra(p); search = "" }.padding(vertical = Space.sm)) }
                 extras.forEachIndexed { idx, x ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(x.product.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f)); StatusBadge("Not ordered")

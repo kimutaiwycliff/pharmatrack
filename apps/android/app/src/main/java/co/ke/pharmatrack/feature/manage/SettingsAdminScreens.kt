@@ -265,7 +265,7 @@ fun PayMethodsScreen(g: AppGraph, onBack: () -> Unit, toast: (String) -> Unit) {
                     PtSwitch(label, on, { set(change(it)) }, enabled = m.canEdit)
                 }
                 row("Cash", "Change is worked out at the till.", m.cash) { m.copy(cash = it) }
-                row("M-Pesa", "Customer pays to your till or paybill; STK push when set up.", m.mpesa) { m.copy(mpesa = it) }
+                row("M-Pesa", "Customer pays to your till or paybill; a payment prompt on their phone when set up.", m.mpesa) { m.copy(mpesa = it) }
                 row("Card", "Marked as card; confirm on your card machine.", m.card) { m.copy(card = it) }
                 row("Split", "Part cash, part M-Pesa.", m.split) { m.copy(split = it) }
                 row("On credit", "Customer pays later. Staff need “Sell on credit”.", m.credit) { m.copy(credit = it) }

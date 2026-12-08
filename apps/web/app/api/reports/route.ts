@@ -8,6 +8,7 @@ import { loadSaleChannels } from "@/lib/payments/channels"
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { requireFeatureApi } from "@/lib/entitlements"
 import { forbidden } from "@/lib/api-auth"
+import { isLowStock, recentlySoldProductIds } from "@/lib/stock/lowStock"
 
 const TZ_OFFSET_MS = 3 * 60 * 60 * 1000
 function toNairobiDate(d: Date): string {
@@ -179,13 +180,14 @@ export async function GET(request: NextRequest) {
 
       const now = Date.now()
       const num = (v: string | number | null) => (v == null ? null : Number(v))
+      const sold = await recentlySoldProductIds(db, branchId)
       const rows = stock.map((p) => {
         const days = p.earliest_expiry ? Math.ceil((new Date(p.earliest_expiry).getTime() - now) / 86_400_000) : null
         return {
           ...p, selling_price: num(p.selling_price), cost_price: num(p.cost_price), max_discount_percent: num(p.max_discount_percent),
           expiry_days: days,
           status: (p.stock_on_hand ?? 0) === 0 ? "out_of_stock"
-            : (p.stock_on_hand ?? 0) <= (p.reorder_level ?? 10) ? "low_stock"
+            : isLowStock(p.stock_on_hand, p.reorder_level, !!p.product_id && sold.has(p.product_id)) ? "low_stock"
             : days !== null && days <= 90 ? "expiring" : "ok",
         }
       })

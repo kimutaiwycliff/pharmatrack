@@ -59,7 +59,7 @@ fun CheckingScreen(graph: AppGraph, onDone: (Boolean) -> Unit) {
         } else {
             Banner(error!!, Tone.Danger)
             PtButton("Try again", { attempt++ }, Modifier.fillMaxWidth())
-            PtButton("Sign out", { onDone(false) }, Modifier.fillMaxWidth(), kind = co.ke.pharmatrack.designsystem.ButtonKind.Secondary)
+            PtButton("Log out", { onDone(false) }, Modifier.fillMaxWidth(), kind = co.ke.pharmatrack.designsystem.ButtonKind.Secondary)
         }
     }
 }

@@ -62,6 +62,8 @@ class AppGraph(private val app: Application) {
     val sync = SyncRunner(app, this)
     /** Signs whoever unlocked the till by PIN in online when the server can be reached. */
     val online = co.ke.pharmatrack.sync.OnlineSession(this)
+    /** A filter for Inventory to open with (Dashboard's "12 low" → Low stock); taken once. */
+    val inventoryFilter = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     init {
         // A request refused for want of a sign-in: sign the seller in, then retry it once.
