@@ -171,7 +171,8 @@ fun PosScreen(g: AppGraph, session: SessionState, nav: PosNav) {
     }
 
     if (cartOpen) ModalBottomSheet(onDismissRequest = { cartOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        CartPanel(vm, s) { cartOpen = false; paying = true }
+        // Clearing closes the sheet, so the "Cart cleared · Undo" message isn't hidden behind it.
+        CartPanel(vm, s, onCleared = { cartOpen = false }) { cartOpen = false; paying = true }
     }
     if (paying && s.cart.isNotEmpty()) PaymentSheet(vm, s, sync.online) { paying = false; vm.dismissCheckoutError() }
     LaunchedEffect(s.done) { if (s.done != null) paying = false }
@@ -297,13 +298,13 @@ private fun ProductRowItem(p: ProductRow, inCart: Int, pinned: Boolean, onPin: (
 }
 
 @Composable
-private fun CartPanel(vm: PosViewModel, s: PosState, onPay: () -> Unit) {
+private fun CartPanel(vm: PosViewModel, s: PosState, onCleared: () -> Unit = {}, onPay: () -> Unit) {
     val t = Cart.totals(s.cart)
     val c = Pt.colors
     Column(Modifier.fillMaxWidth().padding(Space.md)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Cart", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (s.cart.isNotEmpty()) TextButton(vm::clear) { Text("Clear") }
+            if (s.cart.isNotEmpty()) TextButton({ vm.clear(); onCleared() }) { Text("Clear") }
         }
         if (s.cart.isEmpty()) EmptyState("The cart is empty", "Search or scan to add items.")
         LazyColumn(Modifier.weight(1f, fill = false)) { items(s.cart, key = { it.key }) { line -> CartLineRow(vm, s, line) } }

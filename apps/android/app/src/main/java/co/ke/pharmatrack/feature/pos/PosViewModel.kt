@@ -78,13 +78,15 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
     private var saveJob: Job? = null
     private val topUps = HashSet<String>()
     private val cartSer = ListSerializer(CartItem.serializer())
+    /** Recent products, newest first. Shown only between sales (see [setCart]) so the list never jumps mid-sale. */
+    private var recentAll: List<ProductRow> = emptyList()
 
     init {
         g.engine.cartIsEmpty = { _state.value.cart.isEmpty() }
         viewModelScope.launch {
             val saved = g.db.kv().get(CART_KEY)?.let { runCatching { g.store.json.decodeFromString(cartSer, it) }.getOrNull() }.orEmpty()
                 .filter { it.quantity > 0 && it.productId.isNotEmpty() }
-            _state.update { it.copy(cart = saved, methods = g.pos.cachedMethods().normalized(), recent = runCatching { g.pos.recent() }.getOrDefault(emptyList()),
+            _state.update { it.copy(cart = saved, methods = g.pos.cachedMethods().normalized(), recent = runCatching { g.pos.recent() }.getOrDefault(emptyList()).also { recentAll = it },
                 pinned = runCatching { g.pos.pins().toSet() }.getOrDefault(emptySet())) }
             refreshLimits()
         }
@@ -146,7 +148,7 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
 
     // ── Cart ─────────────────────────────────────────────────────────────────
     private fun setCart(items: List<CartItem>) {
-        _state.update { it.copy(cart = items) }
+        _state.update { it.copy(cart = items, recent = if (items.isEmpty()) recentAll else it.recent) }
         g.engine.noteActivity()
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
@@ -200,8 +202,8 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
     }
 
     private fun remember(p: ProductRow) {
-        _state.update { s -> s.copy(recent = (listOf(p) + s.recent.filter { it.id != p.id }).take(8)) }
-        val ids = _state.value.recent.map { it.id }
+        recentAll = (listOf(p) + recentAll.filter { it.id != p.id }).take(8)
+        val ids = recentAll.map { it.id }
         viewModelScope.launch { runCatching { g.pos.saveRecent(ids) } }
     }
 

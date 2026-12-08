@@ -123,16 +123,16 @@ private fun CashPane(total: Long, rxOk: Boolean, busy: Boolean, pay: (Long) -> U
         Cart.quickCash(total).drop(1).forEach { v -> AssistChip({ exact = v; digits = "" }, { Text(Money.formatKESShort(v)) }) }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Column { Text("Cash received", color = c.textSecondary); MoneyText(tendered, style = MaterialTheme.typography.headlineSmall) }
+        Column { Text("Cash received", color = c.textSecondary); MoneyText(tendered, style = MaterialTheme.typography.headlineSmall, short = true) }
         Column(horizontalAlignment = Alignment.End) {
             Text(if (change >= 0) "Change" else "Short by", color = c.textSecondary)
-            MoneyText(kotlin.math.abs(change), style = MaterialTheme.typography.headlineSmall, color = if (change >= 0) c.green600 else c.red)
+            MoneyText(kotlin.math.abs(change), style = MaterialTheme.typography.headlineSmall, color = if (change >= 0) c.green600 else c.red, short = true)
         }
     }
     NumberPad({ exact = -1; if (digits.length < 7) digits = (digits + it).trimStart('0') }, { exact = -1; digits = digits.dropLast(1) })
     val ok = tendered >= total && total > 0 && rxOk
-    if (!ok && rxOk) Text("Enter the cash received — at least ${Money.formatKES(total)}.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
-    PtButton(if (ok) "Complete · change ${Money.formatKES(change)}" else "Complete sale", { pay(tendered) }, Modifier.fillMaxWidth(), enabled = ok, loading = busy, large = true)
+    if (!ok && rxOk) Text("Enter the cash received — at least ${Money.formatKESShort(total)}.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+    PtButton(if (ok) "Complete · change ${Money.formatKESShort(change)}" else "Complete sale", { pay(tendered) }, Modifier.fillMaxWidth(), enabled = ok, loading = busy, large = true)
 }
 
 @Composable
