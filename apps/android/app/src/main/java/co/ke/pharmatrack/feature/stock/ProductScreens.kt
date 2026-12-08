@@ -1,5 +1,11 @@
 package co.ke.pharmatrack.feature.stock
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import co.ke.pharmatrack.domain.Words
 import co.ke.pharmatrack.designsystem.PtSwitch
 
@@ -93,7 +99,7 @@ private fun unitFor(form: String) = when (form.lowercase()) {
 
 /** Products (back office): every product incl. inactive, search, "needs a price". */
 @Composable
-fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit) {
+fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit, onBack: (() -> Unit)? = null) {
     var q by remember { mutableStateOf("") }
     var debounced by remember { mutableStateOf("") }
     var needsPrice by remember { mutableStateOf(false) }
@@ -112,9 +118,11 @@ fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit) 
         }
         loading = false
     }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val nearEnd by remember { androidx.compose.runtime.derivedStateOf { (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= items.size - 3 } }
+    LaunchedEffect(nearEnd, total) { if (nearEnd && !loading && items.isNotEmpty() && items.size < total) page++ }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.sm, top = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("Products", style = MaterialTheme.typography.titleLarge); Text(if (loading && items.isEmpty()) "Loading…" else "$total product${if (total == 1) "" else "s"}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
+        co.ke.pharmatrack.designsystem.PtTabHeader("Products", if (loading && items.isEmpty()) "Loading…" else co.ke.pharmatrack.domain.Words.count(total, "product"), onBack = onBack) {
             if (session.can("products.create")) IconButton({ open(null) }) { Icon(Icons.Outlined.Add, "Add a product") }
         }
         OutlinedTextField(q, { q = it; page = 1 }, Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm), singleLine = true,
@@ -126,7 +134,7 @@ fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit) 
                 androidx.compose.material3.CircularProgressIndicator(color = c.green600)
             }
             !loading && items.isEmpty() -> EmptyState(if (debounced.isBlank() && !needsPrice) "No products yet" else "Nothing matches", if (debounced.isBlank()) null else "No products match \"$debounced\".")
-            else -> LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
+            else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = Space.xxl)) {
                 items(items, key = { it.id!! }) { p ->
                     Row(Modifier.fillMaxWidth().clickable { open(p.id) }.padding(horizontal = Space.lg, vertical = Space.md), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -142,7 +150,8 @@ fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit) 
                         MoneyText(p.priceCents, style = MaterialTheme.typography.titleSmall)
                     }
                 }
-                if (items.size < total) item { PtButton("Load more", { page++ }, Modifier.fillMaxWidth().padding(Space.lg), kind = ButtonKind.Secondary, loading = loading) }
+                // More arrive as you scroll, like Inventory.
+                if (items.size < total) item { Box(Modifier.fillMaxWidth().padding(Space.lg), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), color = c.green600) } }
             }
         }
     }
@@ -265,12 +274,12 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
             if (!canEdit) Banner("You can view this product but not change it.", Tone.Info)
             if (create) PtCard(Modifier.fillMaxWidth()) {
                 PtTextField(catalogQ, { catalogQ = it }, "Find in the drug catalogue", placeholder = "e.g. amoxicillin 500")
-                matches.forEach { m -> Text("${Words.withStrength(m.name, m.strength)}${m.dosageForm?.let { " · $it" } ?: ""}${m.brandName?.let { " · $it" } ?: ""}", Modifier.fillMaxWidth().clickable { apply(m) }.padding(vertical = Space.sm)) }
+                matches.forEach { m -> Text("${Words.withStrength(m.name, m.strength)}${m.dosageForm?.let { " · $it" } ?: ""}${m.brandName?.let { " · $it" } ?: ""}", Modifier.fillMaxWidth().heightIn(min = 48.dp).wrapContentHeight(androidx.compose.ui.Alignment.CenterVertically).clickable { apply(m) }.padding(vertical = Space.sm)) }
             }
             Section("What it is") {
                 PtTextField(name, { name = it }, "Generic name", placeholder = "e.g. Amoxicillin", error = err("name"))
                 PtTextField(brand, { brand = it }, "Brand name (optional)", placeholder = "e.g. Amoxil")
-                if (create) PtTextField(generic, { generic = it }, "Generic (INN) name (optional)")
+                if (create) PtTextField(generic, { generic = it }, "International generic name (optional)")
                 PtTextField(maker, { maker = it }, "Manufacturer (optional)")
                 PtTextField(strength, { strength = it }, "Strength", placeholder = "e.g. 500mg")
                 val forms = remember(form) { fixedOptions(DOSAGE_FORMS, form) }
@@ -301,7 +310,7 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
                 }
             }
             Section("Barcode") {
-                PtTextField(gtin, { gtin = it.trim() }, "GTIN", keyboardType = KeyboardType.Number)
+                PtTextField(gtin, { gtin = it.trim() }, "Barcode number (GTIN)", keyboardType = KeyboardType.Number)
                 Text("The number under the pack's barcode — or scan the pack.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                 PtTextField(other, { other = it.trim() }, "Other barcode (optional)")
             }
@@ -359,8 +368,8 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
             }, Modifier.fillMaxWidth(), kind = ButtonKind.Ghost)
         }
     }
-    dup?.let { (msg, id) -> AlertDialog(onDismissRequest = { dup = null }, title = { Text("Already in your catalogue") }, text = { Text(msg) },
-        confirmButton = { TextButton({ dup = null; id?.let(openOther) }) { Text("Open it") } }, dismissButton = { TextButton({ dup = null }) { Text("Stay here") } }) }
+    dup?.let { (msg, id) -> co.ke.pharmatrack.ui.Confirm("Already in your catalogue", msg, "Open it", onConfirm = { id?.let(openOther) },
+        onDismiss = { dup = null }, cancel = "Stay here") }
     if (newPack || editPack != null) PackSizeDialog(editPack, unit, { newPack = false; editPack = null }) { label, units, cents, code, on ->
         scope.launch {
             when (val r = g.catalog.savePack(initial!!.id!!, editPack, label, units, cents, code, on)) {
@@ -373,7 +382,9 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) = PtCard(Modifier.fillMaxWidth()) { Text(title, style = MaterialTheme.typography.titleSmall); content() }
+private fun Section(title: String, content: @Composable () -> Unit) = PtCard(Modifier.fillMaxWidth()) {
+    Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() }); content()
+}
 
 @Composable
 private fun PackSizeDialog(pack: PackSize?, unit: String, onDismiss: () -> Unit, onSave: (String, Int, Long, String?, Boolean) -> Unit) {

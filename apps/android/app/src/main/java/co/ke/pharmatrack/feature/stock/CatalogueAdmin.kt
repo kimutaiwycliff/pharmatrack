@@ -117,10 +117,8 @@ private fun CategoryDialog(c: Category?, parents: List<Category>, onDismiss: () 
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (c == null) "Add category" else "Edit category") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             PtTextField(name, { name = it }, "Name", placeholder = "e.g. Analgesics", error = error)
-            Text("Inside", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                FilterChip(parent == null, { parent = null }, { Text("Top-level") }); parents.forEach { p -> FilterChip(parent == p.id, { parent = p.id }, { Text(p.name) }) }
-            }
+            co.ke.pharmatrack.ui.PickerField("Inside", remember(parents) { listOf(co.ke.pharmatrack.ui.PickOption(null, "Top-level")) +
+                parents.sortedBy { it.name.lowercase() }.map { co.ke.pharmatrack.ui.PickOption(it.id, it.name) } }, parent, { parent = it }, placeholder = "Top-level")
         }
     }, confirmButton = { TextButton({
         error = when { name.isBlank() -> "Category name is required"; name.trim().length > 60 -> "Keep the name under 60 characters"; else -> null }

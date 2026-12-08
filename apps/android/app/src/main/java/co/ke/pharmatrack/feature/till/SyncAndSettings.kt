@@ -129,10 +129,9 @@ fun SyncScreen(g: AppGraph, onBack: () -> Unit, toast: (String) -> Unit) {
             }
         }
     }
-    dismiss?.let { o -> AlertDialog(onDismissRequest = { dismiss = null }, title = { Text("Dismiss this item?") },
-        text = { Text("The server did NOT record it. Only dismiss once it has been recorded manually (for example on pharmatrack.co.ke).") },
-        confirmButton = { TextButton({ dismiss = null; scope.launch { g.till.dismiss(o.seq) } }) { Text("Dismiss", color = c.red) } },
-        dismissButton = { TextButton({ dismiss = null }) { Text("Keep") } }) }
+    dismiss?.let { o -> co.ke.pharmatrack.ui.Confirm("Dismiss this item?",
+        "The server did NOT record it. Only dismiss once it has been recorded manually (for example on pharmatrack.co.ke).", "Dismiss", danger = true,
+        onConfirm = { scope.launch { g.till.dismiss(o.seq) } }, onDismiss = { dismiss = null }, cancel = "Keep") }
 }
 
 private val SAMPLE = ReceiptDoc(shopName = "Your Pharmacy", receiptNumber = "R-000123", dateText = "15/10/2026 14:05", cashier = "Jane",

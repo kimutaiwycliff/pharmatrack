@@ -150,6 +150,7 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
                                 openOrder = { id, rcv -> stack.add(ShellRoute.PurchaseOrder(id, rcv)) }, newOrder = { stack.add(ShellRoute.Planner) }, openInvoice = { stack.add(ShellRoute.Invoice(it)) })
                             "stock-take" -> co.ke.pharmatrack.feature.stock.StockTakeIndexScreen(graph, session, back, openSession = { stack.add(ShellRoute.StockTake(it)) }, toast = toast)
                             "categories" -> co.ke.pharmatrack.feature.stock.CategoriesScreen(graph, session, back, toast)
+                            "products" -> co.ke.pharmatrack.feature.stock.ProductsScreen(graph, session, open = { stack.add(ShellRoute.ProductEdit(it)) }, onBack = back)
                             "suppliers" -> co.ke.pharmatrack.feature.stock.SuppliersScreen(graph, session, back, toast)
                             "catalog-seed" -> co.ke.pharmatrack.feature.stock.CatalogSeedScreen(graph, session, back, toast)
                             "inventory-import" -> co.ke.pharmatrack.feature.stock.BulkImportScreen(graph, session, back, toast)
@@ -269,7 +270,7 @@ private fun Tabs(graph: AppGraph, session: SessionState, open: (ShellRoute) -> U
                     openInventory = { if (tabs.any { it.tab == Tab.Inventory }) current = Tab.Inventory },
                     openReports = if (session.can("reports.view") && session.hasFeature("reports")) ({ open(ShellRoute.Menu("reports")) }) else null,
                     go = { where -> when (where) {
-                        "products" -> if (tabs.any { it.tab == Tab.Products }) current = Tab.Products
+                        "products" -> open(ShellRoute.Menu("products"))
                         "pos" -> if (tabs.any { it.tab == Tab.Pos }) current = Tab.Pos
                         "receive" -> open(ShellRoute.Receive())
                         "call-list" -> open(ShellRoute.CallList)

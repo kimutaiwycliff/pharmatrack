@@ -62,7 +62,7 @@ fun PatientsScreen(g: AppGraph, onBack: () -> Unit, open: (String) -> Unit) {
     var q by remember { mutableStateOf("") }
     val loader = rememberLoader(q) { if (q.isNotBlank()) delay(300); g.clinical.searchCustomers(q) }
     Page("Patients", onBack) {
-        PtTextField(q, { q = it }, "Search name or phone")
+        PtTextField(q, { q = it }, "Search name or phone", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
         Loaded(loader, "Patients") { list ->
             if (list.isEmpty()) EmptyState(if (q.isBlank()) "No patients yet" else "No patient matches", "Patients are added when you book an appointment, write a prescription or sell on credit.")
             if (q.isBlank() && list.size >= 10) Text("Showing the first 10 — search to find others.", color = Pt.colors.textSecondary, style = MaterialTheme.typography.bodySmall)

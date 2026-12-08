@@ -71,7 +71,7 @@ fun DebtorsScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, open: 
     val loader = rememberLoader(q, owing) { delay(250); g.debtors.list(q.trim(), owing, 0) }
     Page("Debtors", onBack) {
         if (!session.can("credit.manage")) { EmptyState("Not available", "Ask the owner for access to Debtors."); return@Page }
-        PtTextField(q, { q = it }, "Search name or phone")
+        PtTextField(q, { q = it }, "Search name or phone", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) { FilterChip(owing, { owing = true }, { Text("Owing") }); FilterChip(!owing, { owing = false }, { Text("Everyone with credit") }) }
         Loaded(loader, "Debtors") { l ->
             PtCard(Modifier.fillMaxWidth()) { Text("Owed to you", color = Pt.colors.textSecondary); MoneyText(l.outstandingCents, style = MaterialTheme.typography.headlineSmall); Text("${l.total} customer${if (l.total == 1) "" else "s"}", color = Pt.colors.textSecondary) }

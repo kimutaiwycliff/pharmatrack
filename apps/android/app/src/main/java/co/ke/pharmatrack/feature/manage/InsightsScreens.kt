@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.manage
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import co.ke.pharmatrack.domain.Words
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -120,7 +122,7 @@ private fun MixCard(mix: Mix) {
 /** A card title with an "Export CSV" action. */
 @Composable
 private fun CardTitle(title: String, onCsv: (() -> Unit)?) = Row(verticalAlignment = Alignment.CenterVertically) {
-    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+    Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
     onCsv?.let { androidx.compose.material3.TextButton(it) { Text("Export CSV") } }
 }
 
@@ -157,7 +159,7 @@ fun DashboardScreen(g: AppGraph, session: SessionState, openSale: (String) -> Un
     co.ke.pharmatrack.ui.Refreshable(loader.refreshing, loader::reload, Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("Today", style = MaterialTheme.typography.headlineSmall); Text(co.ke.pharmatrack.domain.Words.day(System.currentTimeMillis()), color = c.textSecondary) }
+            Column(Modifier.weight(1f)) { Text("Today", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }); Text(co.ke.pharmatrack.domain.Words.day(System.currentTimeMillis()), color = c.textSecondary) }
             openReports?.let { androidx.compose.material3.TextButton(it) { Text("Reports") } }
         }
         BranchChips(session, branch) { branch = it }

@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.shell
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -63,14 +65,21 @@ fun MoreScreen(session: SessionState, onOpen: (String) -> Unit, onSignOut: () ->
                 Text(section.title.uppercase(), style = MaterialTheme.typography.labelMedium, color = c.textTertiary,
                     modifier = Modifier.padding(top = Space.lg, bottom = Space.xs, start = Space.xs).semantics { heading() })
             }
-            items(list, key = { it.id }) { m ->
-                ListItem(
-                    headlineContent = { Text(m.label) },
-                    leadingContent = { Icon(m.icon, null, tint = c.textSecondary) },
-                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = c.textTertiary) },
-                    colors = ListItemDefaults.colors(containerColor = c.surface),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp).clickableRow { onOpen(m.id) },
-                )
+            // One card per section, compact rows: less scrolling than a card per entry.
+            item(key = "section-${section.name}") {
+                androidx.compose.material3.Surface(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), color = c.surface) {
+                    Column {
+                        list.forEachIndexed { i, m ->
+                            if (i > 0) HorizontalDivider(Modifier.padding(start = 56.dp), color = c.border)
+                            Row(Modifier.fillMaxWidth().clickableRow { onOpen(m.id) }.heightIn(min = 48.dp).padding(horizontal = Space.lg, vertical = Space.sm),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                                Icon(m.icon, null, tint = c.textSecondary)
+                                Text(m.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = c.textTertiary)
+                            }
+                        }
+                    }
+                }
             }
         }
         item { HorizontalDivider(Modifier.padding(vertical = Space.lg), color = c.border) }
@@ -84,13 +93,8 @@ fun MoreScreen(session: SessionState, onOpen: (String) -> Unit, onSignOut: () ->
         }
     }
     if (confirmOut) {
-        AlertDialog(
-            onDismissRequest = { confirmOut = false },
-            title = { Text("Log out") },
-            text = { Text("Are you sure you want to log out?") },
-            confirmButton = { TextButton({ confirmOut = false; onSignOut() }) { Text("Log out", color = c.red) } },
-            dismissButton = { TextButton({ confirmOut = false }) { Text("Cancel") } },
-        )
+        co.ke.pharmatrack.ui.Confirm("Log out?", "Sales on this phone stay saved and keep syncing. Staff can still sell with their PIN.", "Log out",
+            danger = true, onConfirm = onSignOut, onDismiss = { confirmOut = false })
     }
 }
 

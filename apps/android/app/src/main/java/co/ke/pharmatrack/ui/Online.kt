@@ -89,10 +89,10 @@ fun <T> Loaded(loader: Loader<T>, what: String = "This screen", modifier: Modifi
 
 /** A yes/no question before something that can't be undone. */
 @Composable
-fun Confirm(title: String, message: String, confirm: String, danger: Boolean = false, onConfirm: () -> Unit, onDismiss: () -> Unit) =
+fun Confirm(title: String, message: String, confirm: String, danger: Boolean = false, onConfirm: () -> Unit, onDismiss: () -> Unit, cancel: String = "Cancel") =
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(message) },
         confirmButton = { TextButton({ onDismiss(); onConfirm() }) { Text(confirm, color = if (danger) Pt.colors.red else Pt.colors.green600) } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } })
+        dismissButton = { TextButton(onDismiss) { Text(cancel) } })
 
 /**
  * An online screen refused because the till was unlocked by PIN offline and the app

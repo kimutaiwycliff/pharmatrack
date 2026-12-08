@@ -123,11 +123,7 @@ fun InventoryScreen(g: AppGraph, session: SessionState, open: (StockProduct) -> 
     LaunchedEffect(atEnd, info) { if (atEnd && !loading && info != null && items.size < info!!.total) page++ }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.sm, top = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Inventory", style = MaterialTheme.typography.titleLarge)
-                Text("${info?.total?.let { Words.count(it, "product") } ?: "Loading…"} · ${session.branchName ?: "this branch"}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
-            }
+        co.ke.pharmatrack.designsystem.PtTabHeader("Inventory", "${info?.total?.let { Words.count(it, "product") } ?: "Loading…"} · ${session.branchName ?: "this branch"}") {
             if (session.can("stock.count")) PtButton("Stock take", stockTake, kind = ButtonKind.Ghost)
             if (session.can("stock.receive")) IconButton(receive) { Icon(Icons.Outlined.AddBox, "Receive stock") }
         }

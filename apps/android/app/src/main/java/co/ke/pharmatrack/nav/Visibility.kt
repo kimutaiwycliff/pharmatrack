@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.nav
 
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Assignment
@@ -47,7 +48,8 @@ val TABS = listOf(
     TabDef(Tab.Pos, "POS", Icons.Outlined.Storefront, Gate(listOf("pos.sell"), "pos")),
     TabDef(Tab.Dashboard, "Dashboard", Icons.Outlined.ShowChart, Gate(listOf("dashboard.view"), "dashboard")),
     TabDef(Tab.Inventory, "Inventory", Icons.Outlined.Inventory2, Gate(listOf("products.view"), "inventory")),
-    TabDef(Tab.Products, "Products", Icons.Outlined.MedicalServices, Gate(listOf("products.view"), "inventory")),
+    // In More (Stock) since 2.0.3: five tabs at most (Material guidance); Inventory covers daily stock lookups.
+    TabDef(Tab.Products, "Products", Icons.Outlined.MedicalServices, Gate(listOf("products.view"), "inventory"), inBar = false),
     TabDef(Tab.Shifts, "Shift", Icons.Outlined.Schedule, Gate(listOf("pos.sell", "shifts.view_all")), inBar = false),
     TabDef(Tab.Appointments, "Appointments", Icons.Outlined.CalendarMonth, Gate(listOf("appointments.manage"), "appointments")),
     TabDef(Tab.More, "More", Icons.Outlined.MoreHoriz, Gate()),
@@ -57,7 +59,8 @@ val MENU = listOf(
     MenuItem("shifts", "Shift", Icons.Outlined.Schedule, Section.Selling, Gate(listOf("pos.sell", "shifts.view_all"))),
     MenuItem("sales", "Sales history", Icons.AutoMirrored.Outlined.ReceiptLong, Section.Selling),
     MenuItem("debtors", "Debtors", Icons.Outlined.People, Section.Selling, Gate(listOf("credit.manage"))),
-    MenuItem("shift-history", "Shift history", Icons.Outlined.Schedule, Section.Selling, Gate(listOf("shifts.view_all"))),
+    MenuItem("shift-history", "Shift history", Icons.Outlined.History, Section.Selling, Gate(listOf("shifts.view_all"))),
+    MenuItem("products", "Products", Icons.Outlined.MedicalServices, Section.Stock, Gate(listOf("products.view"), "inventory")),
     MenuItem("purchase-orders", "Purchases", Icons.Outlined.Assignment, Section.Stock, Gate(listOf("purchasing.manage", "purchasing.receive"), "inventory")),
     MenuItem("categories", "Categories", Icons.Outlined.Folder, Section.Stock, Gate(listOf("products.view"))),
     MenuItem("suppliers", "Suppliers", Icons.Outlined.Business, Section.Stock, Gate(listOf("products.view", "suppliers.manage"), "inventory")),

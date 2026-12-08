@@ -112,7 +112,7 @@ fun PurchasesScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, open
                     } }
                 }
             } else {
-                PtTextField(q, { q = it }, "Search invoices", placeholder = "Invoice no., supplier or PO")
+                PtTextField(q, { q = it }, "Search invoices", placeholder = "Invoice no., supplier or PO", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
                 FilterChip(flagged, { flagged = !flagged }, { Text("Needs a look") })
                 Loaded(invoices, "Supplier invoices") { (list, _) ->
                     if (list.isEmpty()) EmptyState(if (q.isBlank() && !flagged) "No supplier invoices yet" else "No invoices match")

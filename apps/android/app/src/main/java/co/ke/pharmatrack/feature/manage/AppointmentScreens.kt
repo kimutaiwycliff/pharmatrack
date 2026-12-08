@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.manage
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import co.ke.pharmatrack.domain.Words
 import co.ke.pharmatrack.designsystem.PtSwitch
 
@@ -127,7 +129,7 @@ fun AppointmentsScreen(g: AppGraph, session: SessionState, onBack: (() -> Unit)?
             if (manage) PtButton("Book", { book(null) })
             if (manage) PtButton("Clients to call", openCallList, kind = ButtonKind.Secondary)
         }
-        PtTextField(q, { q = it }, "Search customer name or phone")
+        PtTextField(q, { q = it }, "Search customer name or phone", imeAction = androidx.compose.ui.text.input.ImeAction.Search)
         Segmented(ApptRange.entries.map { it.label }, range.ordinal, { range = ApptRange.entries[it] }, Modifier.fillMaxWidth())
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             (listOf("all" to "All") + STATUS_LABEL.toList()).forEach { (k, l) -> FilterChip(status == k, { status = k }, { Text(l) }) }
@@ -168,7 +170,7 @@ fun AppointmentsScreen(g: AppGraph, session: SessionState, onBack: (() -> Unit)?
     if (onBack != null) Page("Appointments", onBack, refreshing = loader.refreshing, onRefresh = loader::reload) { body() }
     else co.ke.pharmatrack.ui.Refreshable(loader.refreshing, loader::reload, Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-            Text("Appointments", style = MaterialTheme.typography.headlineSmall); body()
+            Text("Appointments", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }); body()
         }
     }
 }
