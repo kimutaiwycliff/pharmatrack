@@ -22,6 +22,11 @@ data class SessionState(
     val error: String? = null,
     /** The server said the session is gone (401): sign in again. */
     val signedOut: Boolean = false,
+    /**
+     * The pharmacy as last seen online (subscription, plan, contact, receipt), kept after
+     * "Log out" so a till unlocked by PIN alone knows them. Null before any sign-in.
+     */
+    val pharmacy: Me? = null,
 ) {
     val permissions: List<String> get() = Access.effectivePermissions(null, me?.permissions, me?.role)
     val planCode: String? get() = me?.planCode
@@ -29,8 +34,13 @@ data class SessionState(
     fun hasFeature(feature: String) = Access.hasFeature(planCode, feature)
     val branchName: String? get() = me?.branches?.firstOrNull { it.id == branchId }?.name
 
-    /** trialing/active may use the app; anything else is blocked (SubscriptionGate). */
-    val subscriptionOk: Boolean get() = me == null || me.subStatus == "trialing" || me.subStatus == "active"
+    /**
+     * trialing/active may use the app; anything else is blocked (SubscriptionGate). A till
+     * unlocked by PIN on a phone that never saw the pharmacy online (organizationId "") has
+     * no status to go by: it keeps selling, like 1.x offline, until someone signs in.
+     */
+    val subscriptionOk: Boolean get() = me == null || me.subStatus == "trialing" || me.subStatus == "active" ||
+        (me.subStatus == null && me.organizationId.isEmpty())
 }
 
 /**
@@ -47,7 +57,8 @@ class SessionRepository(private val api: Api, private val prefs: AppPrefs) {
         _state.value = _state.value.copy(loading = true, error = null)
         val next = when (val r = api.get("/api/mobile/me", Me.serializer())) {
             is ApiResult.Ok -> {
-                prefs.saveMe(api.json.encodeToString(Me.serializer(), r.value))
+                val json = api.json.encodeToString(Me.serializer(), r.value)
+                prefs.saveMe(json); prefs.savePharmacy(json)
                 SessionState(me = r.value, branchId = pickBranch(r.value))
             }
             is ApiResult.Http -> if (r.status == 401) {
@@ -57,8 +68,9 @@ class SessionRepository(private val api: Api, private val prefs: AppPrefs) {
             }
             is ApiResult.Network -> cached()?.let { SessionState(me = it, branchId = pickBranch(it), stale = true, error = r.message) } ?: SessionState(error = r.message)
         }
-        _state.value = next
-        next
+        val out = next.copy(pharmacy = next.me?.takeIf { !next.stale } ?: cachedPharmacy())
+        _state.value = out
+        out
     }
 
     suspend fun setBranch(id: String) {
@@ -68,8 +80,10 @@ class SessionRepository(private val api: Api, private val prefs: AppPrefs) {
 
     suspend fun clear() {
         prefs.saveMe(null)
-        _state.value = SessionState()
+        _state.value = SessionState(pharmacy = _state.value.pharmacy ?: cachedPharmacy())
     }
+
+    private suspend fun cachedPharmacy(): Me? = prefs.pharmacy()?.let { runCatching { api.json.decodeFromString(Me.serializer(), it) }.getOrNull() } ?: cached()
 
     private suspend fun cached(): Me? = prefs.me()?.let { runCatching { api.json.decodeFromString(Me.serializer(), it) }.getOrNull() }
 

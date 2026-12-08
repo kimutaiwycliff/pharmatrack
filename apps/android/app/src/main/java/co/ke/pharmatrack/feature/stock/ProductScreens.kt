@@ -62,6 +62,9 @@ import co.ke.pharmatrack.designsystem.NeedsInternet
 import co.ke.pharmatrack.designsystem.Pt
 import co.ke.pharmatrack.designsystem.PtButton
 import co.ke.pharmatrack.designsystem.PtCard
+import co.ke.pharmatrack.ui.PickOption
+import co.ke.pharmatrack.ui.PickerField
+import co.ke.pharmatrack.ui.categoryOptions
 import co.ke.pharmatrack.designsystem.PtTextField
 import co.ke.pharmatrack.designsystem.PtTopBar
 import co.ke.pharmatrack.designsystem.Space
@@ -77,6 +80,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val DOSAGE_FORMS = listOf("Tablet", "Capsule", "Syrup", "Suspension", "Cream", "Gel", "Ointment", "Lotion", "Injection", "Drops", "Inhaler", "Sachet")
+/** A short fixed list, plus the product's current value when it is something else (e.g. "Powder"). */
+private fun fixedOptions(list: List<String>, current: String): List<PickOption> =
+    (if (current.isNotBlank() && list.none { it.equals(current, true) }) list + current else list).map { PickOption(it, it) }
+
 private val BASE_UNITS = listOf("tablet", "capsule", "ml", "g", "unit", "bottle", "tube", "sachet", "pack", "vial", "inhaler", "piece")
 private fun unitFor(form: String) = when (form.lowercase()) {
     "tablet" -> "tablet"; "capsule" -> "capsule"; "syrup", "suspension", "drops", "lotion" -> "ml"; "cream", "gel", "ointment" -> "g"
@@ -265,18 +272,12 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
                 if (create) PtTextField(generic, { generic = it }, "Generic (INN) name (optional)")
                 PtTextField(maker, { maker = it }, "Manufacturer (optional)")
                 PtTextField(strength, { strength = it }, "Strength", placeholder = "e.g. 500mg")
-                Text("Dosage form", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) { DOSAGE_FORMS.forEach { f -> FilterChip(form.equals(f, true), { form = f; if (create) unit = unitFor(f) }, { Text(f) }) } }
-                err("form")?.let { Text(it, color = c.red, style = MaterialTheme.typography.bodySmall) }
-                Text("Category", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    FilterChip(category == null, { category = null }, { Text("None") })
-                    cats.forEach { ct -> FilterChip(category == ct.id, { category = ct.id }, { Text(if (ct.parentId != null) "· ${ct.name}" else ct.name) }) }
-                }
-                Text("Default supplier", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    FilterChip(supplier == null, { supplier = null }, { Text("None") }); sups.forEach { s -> FilterChip(supplier == s.id, { supplier = s.id }, { Text(s.name) }) }
-                }
+                val forms = remember(form) { fixedOptions(DOSAGE_FORMS, form) }
+                PickerField("Dosage form", forms, forms.firstOrNull { it.id.equals(form, true) }?.id, { f -> if (f != null) { form = f; if (create) unit = unitFor(f) } },
+                    enabled = canEdit, error = err("form"))
+                PickerField("Category", remember(cats) { categoryOptions(cats) }, category, { category = it }, enabled = canEdit, placeholder = "None")
+                PickerField("Default supplier", remember(sups) { listOf(PickOption(null, "None")) + sups.sortedBy { it.name.lowercase() }.map { PickOption(it.id, it.name, detail = it.phone) } },
+                    supplier, { supplier = it }, enabled = canEdit, placeholder = "None")
             }
             Section("Photo") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -305,7 +306,8 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
             }
             Section("How it's sold") {
                 Text("Base unit — the smallest unit you sell; prices and stock count in this.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) { BASE_UNITS.forEach { u -> FilterChip(unit == u, { unit = u }, { Text(u) }) } }
+                val units = remember(unit) { fixedOptions(BASE_UNITS, unit) }
+                PickerField("Base unit", units, units.firstOrNull { it.id.equals(unit, true) }?.id, { u -> if (u != null) unit = u }, enabled = canEdit, error = err("unit"))
                 PtTextField(packLabel, { packLabel = it }, "Pack name (optional)", placeholder = "e.g. Box")
                 PtTextField(upp, { upp = it.filter(Char::isDigit).take(5) }, "${unit}s per pack", keyboardType = KeyboardType.Number, error = err("upp"))
                 PtTextField(reorder, { reorder = it.filter(Char::isDigit).take(6) }, "Low-stock alert at", keyboardType = KeyboardType.Number, error = err("reorder"))
