@@ -165,7 +165,8 @@ private fun InventoryRow(p: StockProduct, onClick: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 p.badges.forEach { b -> when (b) {
                     "out_of_stock" -> StatusBadge("Out of stock", Tone.Danger); "low_stock" -> StatusBadge("Low stock", Tone.Warning)
-                    "expiring" -> StatusBadge(p.earliestExpiry?.let { "Expires ${Words.month(it)}" } ?: "Expiring", Tone.Warning); "controlled" -> StatusBadge("Controlled") } }
+                    "expiring" -> if ((p.expiryDays ?: 0) < 0) StatusBadge(p.earliestExpiry?.let { "Expired ${Words.month(it)}" } ?: "Expired", Tone.Danger)
+                        else StatusBadge(p.earliestExpiry?.let { "Expires ${Words.month(it)}" } ?: "Expiring", Tone.Warning); "controlled" -> StatusBadge("Controlled") } }
             }
         }
         Column(horizontalAlignment = Alignment.End) {
