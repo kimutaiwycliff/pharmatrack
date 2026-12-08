@@ -1,5 +1,7 @@
 package co.ke.pharmatrack.feature.pos
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.ui.semantics.semantics
@@ -396,7 +398,17 @@ private fun ReceiptSheet(g: AppGraph, done: SaleDone, onClose: () -> Unit, openP
     LaunchedEffect(done.clientId) { if (hw.settings.autoPrint && hw.settings.target != null) { kotlinx.coroutines.delay(400); print() } }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.xl).navigationBarsPadding().padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            Text("Sale complete", style = MaterialTheme.typography.titleLarge)
+            // The moment of success: a tick that pops in and a short buzz, so the cashier knows it's done.
+            val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+            val pop = remember(done.clientId) { androidx.compose.animation.core.Animatable(0.4f) }
+            LaunchedEffect(done.clientId) {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+                pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 400f))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Icon(Icons.Outlined.CheckCircle, null, Modifier.size(40.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }, tint = Pt.colors.green600)
+                Text("Sale complete", style = MaterialTheme.typography.titleLarge)
+            }
             Surface(shape = RoundedCornerShape(8.dp), color = Pt.colors.mutedStrong) {
                 Text(Receipts.preview(done.receipt, g.printer.paper).joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.padding(Space.md))
             }

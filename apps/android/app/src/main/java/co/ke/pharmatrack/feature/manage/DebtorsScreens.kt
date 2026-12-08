@@ -51,9 +51,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun Page(title: String, onBack: () -> Unit, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}, content: @Composable () -> Unit) =
+fun Page(title: String, onBack: () -> Unit, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+         refreshing: Boolean = false, onRefresh: (() -> Unit)? = null, content: @Composable () -> Unit) =
     Scaffold(topBar = { PtTopBar(title, onBack, actions) }, containerColor = Pt.colors.bg) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { content() }
+        val body: @Composable () -> Unit = {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) { content() }
+        }
+        if (onRefresh != null) co.ke.pharmatrack.ui.Refreshable(refreshing, onRefresh, Modifier.fillMaxSize().padding(pad)) { body() }
+        else androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(pad)) { body() }
     }
 
 fun at(iso: String?) = iso?.let { runCatching { Nairobi.dateTime(java.time.Instant.parse(it).toEpochMilli()) }.getOrNull() } ?: "—"

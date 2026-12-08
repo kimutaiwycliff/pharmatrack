@@ -6,6 +6,7 @@ import { listShelves } from "@/lib/stockTake/server"
 import { callWindow } from "@/lib/appointments/call-list"
 import { getTenantContext, requireActiveSubscription } from "@/lib/auth/helpers"
 import { mergeAcrossBranches, resolveBranchScope } from "@/lib/inventory/aggregate"
+import { recentlySoldProductIds } from "@/lib/stock/lowStock"
 
 // Live-computed notification bell data - no notification table, just reads of
 // existing stock/expiry/subscription state. Scoped to the three cases that
@@ -42,8 +43,10 @@ export async function GET(request: NextRequest) {
     const now = Date.now()
     const warnMs = EXPIRY_WARN_DAYS * 86_400_000
 
+    // Selling products that are low or out (lib/stock/lowStock.ts): not every slow mover.
+    const sold = await recentlySoldProductIds(db, branchId)
     const lowStock = stockRows
-      .filter((p) => (p.stock_on_hand ?? 0) <= (p.reorder_level ?? 10))
+      .filter((p) => !!p.product_id && sold.has(p.product_id) && (p.stock_on_hand ?? 0) <= (p.reorder_level ?? 10))
       .sort((a, b) => (a.stock_on_hand ?? 0) - (b.stock_on_hand ?? 0))
       .map((p) => ({
         product_id: p.product_id,

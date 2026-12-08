@@ -165,9 +165,11 @@ fun AppointmentsScreen(g: AppGraph, session: SessionState, onBack: (() -> Unit)?
             }
         }
     }
-    if (onBack != null) Page("Appointments", onBack) { body() }
-    else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Text("Appointments", style = MaterialTheme.typography.headlineSmall); body()
+    if (onBack != null) Page("Appointments", onBack, refreshing = loader.refreshing, onRefresh = loader::reload) { body() }
+    else co.ke.pharmatrack.ui.Refreshable(loader.refreshing, loader::reload, Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Text("Appointments", style = MaterialTheme.typography.headlineSmall); body()
+        }
     }
 }
 

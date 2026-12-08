@@ -117,6 +117,8 @@ fun InventoryScreen(g: AppGraph, session: SessionState, open: (StockProduct) -> 
         loading = false
     }
     fun restart() { page = 1; items.clear() }
+    // Opened from a Dashboard alert: start on that filter.
+    LaunchedEffect(Unit) { g.inventoryFilter.collect { f -> if (f != null) { q = ""; debounced = ""; status = f; restart(); g.inventoryFilter.value = null } } }
     val atEnd by remember { derivedStateOf { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= items.size - 3 } }
     LaunchedEffect(atEnd, info) { if (atEnd && !loading && info != null && items.size < info!!.total) page++ }
 
@@ -138,6 +140,10 @@ fun InventoryScreen(g: AppGraph, session: SessionState, open: (StockProduct) -> 
             }
         }
         val e = error
+        var pulled by remember { mutableStateOf(false) }
+        LaunchedEffect(loading) { if (!loading) pulled = false }
+        // Keeps the list on screen until the fresh first page replaces it.
+        co.ke.pharmatrack.ui.Refreshable(pulled && loading, { pulled = true; page = 1; reload++ }, Modifier.fillMaxSize()) {
         when {
             e != null && items.isEmpty() -> if (e.second) NeedsInternet("Inventory", { reload++ }) else ErrorState(e.first, { reload++ })
             // First page on its way: placeholders, not a blank screen.
@@ -150,6 +156,7 @@ fun InventoryScreen(g: AppGraph, session: SessionState, open: (StockProduct) -> 
             else -> LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = Space.xxl)) {
                 items(items, key = { it.id + (it.earliestExpiry ?: "") }) { p -> InventoryRow(p) { open(p) } }
             }
+        }
         }
     }
 }

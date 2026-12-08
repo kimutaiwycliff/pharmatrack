@@ -36,8 +36,10 @@ sealed interface Load<out T> {
 }
 
 /** Holds a load that re-runs when [keys] change or [reload] is called. */
-class Loader<T>(internal val state: MutableState<Load<T>>, private val bump: () -> Unit) {
+class Loader<T>(internal val state: MutableState<Load<T>>, private val busy: MutableState<Boolean>, private val bump: () -> Unit) {
     val value: Load<T> get() = state.value
+    /** Loading again while the last result is still on screen (pull to refresh). */
+    val refreshing: Boolean get() = busy.value && state.value is Load.Ready
     fun reload() = bump()
     /** Replace the shown value after a successful edit, without a reload. */
     fun set(v: T) { state.value = Load.Ready(v) }
@@ -46,16 +48,27 @@ class Loader<T>(internal val state: MutableState<Load<T>>, private val bump: () 
 @Composable
 fun <T> rememberLoader(vararg keys: Any?, load: suspend () -> ApiResult<T>): Loader<T> {
     val state = remember { mutableStateOf<Load<T>>(Load.Loading) }
+    val busy = remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(*keys, tick) {
         if (state.value !is Load.Ready) state.value = Load.Loading
-        state.value = when (val r = load()) {
-            is ApiResult.Ok -> Load.Ready(r.value)
-            is ApiResult.Http -> Load.Failed(r.message, false, signIn = r.status == 401)
-            is ApiResult.Network -> Load.Failed(r.message, true)
-        }
+        busy.value = true
+        try {
+            state.value = when (val r = load()) {
+                is ApiResult.Ok -> Load.Ready(r.value)
+                is ApiResult.Http -> Load.Failed(r.message, false, signIn = r.status == 401)
+                is ApiResult.Network -> Load.Failed(r.message, true)
+            }
+        } finally { busy.value = false }
     }
-    return remember(state) { Loader(state) { tick++ } }
+    return remember(state) { Loader(state, busy) { tick++ } }
+}
+
+/** Pull down to load again (Dashboard, Inventory, Sales history, Appointments). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun Refreshable(refreshing: Boolean, onRefresh: () -> Unit, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(refreshing, onRefresh, modifier, content = content)
 }
 
 /** Skeleton while loading, NeedsInternet / error with retry on failure, else [content]. */
