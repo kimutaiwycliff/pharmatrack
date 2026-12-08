@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.till
 
+import co.ke.pharmatrack.domain.Words
 import co.ke.pharmatrack.designsystem.PtSwitch
 
 import android.Manifest
@@ -108,7 +109,7 @@ fun SyncScreen(g: AppGraph, onBack: () -> Unit, toast: (String) -> Unit) {
                 s.lock.reason?.let { Banner(SellingLock.message(it), Tone.Warning) }
                 s.lastError?.let { Banner(it, Tone.Danger) }
                 s.progress?.let { Text(it.label, color = c.textSecondary) }
-                s.lastResult?.let { Text("Last run: ${it.pushed} uploaded, ${it.productsUpdated} products updated, ${it.deleted} removed", color = c.textTertiary, style = MaterialTheme.typography.bodySmall) }
+                s.lastResult?.let { Text("Last run: ${it.pushed} uploaded, ${Words.count(it.productsUpdated, "product")} updated, ${it.deleted} removed", color = c.textTertiary, style = MaterialTheme.typography.bodySmall) }
                 PtButton("Sync now", { scope.launch { syncing = true; val r = g.engine.syncNow(force = true); syncing = false; toast(if (r.ok) "All synced" else r.message ?: "Couldn't sync") } }, Modifier.fillMaxWidth(), loading = syncing)
             }
             Text("Waiting to upload (${pending.size})", style = MaterialTheme.typography.titleSmall)

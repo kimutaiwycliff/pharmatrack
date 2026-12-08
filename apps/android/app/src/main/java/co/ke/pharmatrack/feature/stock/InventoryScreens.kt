@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.stock
 
+import co.ke.pharmatrack.domain.Words
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +87,7 @@ fun ExpiryBadge(expiry: String?) {
         days < 0 -> StatusBadge("Expired", Tone.Danger)
         days == 0L -> StatusBadge("Expires today", Tone.Warning)
         days == 1L -> StatusBadge("Expires tomorrow", Tone.Warning)
-        days <= 90 -> StatusBadge("Expires in $days days", Tone.Warning)
+        days <= 90 -> StatusBadge("Expires in ${Words.count(days, "day")}", Tone.Warning)
         else -> StatusBadge("Exp ${prettyDate(expiry)}", Tone.Success)
     }
 }
@@ -123,7 +124,7 @@ fun InventoryScreen(g: AppGraph, session: SessionState, open: (StockProduct) -> 
         Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.sm, top = Space.sm), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Inventory", style = MaterialTheme.typography.titleLarge)
-                Text("${info?.total ?: "…"} products · ${session.branchName ?: "this branch"}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                Text("${info?.total?.let { Words.count(it, "product") } ?: "Loading…"} · ${session.branchName ?: "this branch"}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
             }
             if (session.can("stock.count")) PtButton("Stock take", stockTake, kind = ButtonKind.Ghost)
             if (session.can("stock.receive")) IconButton(receive) { Icon(Icons.Outlined.AddBox, "Receive stock") }
@@ -139,6 +140,10 @@ fun InventoryScreen(g: AppGraph, session: SessionState, open: (StockProduct) -> 
         val e = error
         when {
             e != null && items.isEmpty() -> if (e.second) NeedsInternet("Inventory", { reload++ }) else ErrorState(e.first, { reload++ })
+            // First page on its way: placeholders, not a blank screen.
+            loading && items.isEmpty() -> Column(Modifier.fillMaxWidth().padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                repeat(6) { co.ke.pharmatrack.designsystem.Skeleton(Modifier.fillMaxWidth(), height = 56.dp) }
+            }
             !loading && items.isEmpty() -> if (debounced.isNotBlank() || status != "all") EmptyState("Nothing matches", if (debounced.isNotBlank()) "No products match \"$debounced\"." else "No products in this group right now.",
                 action = { PtButton("Clear search and filters", { q = ""; debounced = ""; status = "all"; restart() }, kind = ButtonKind.Secondary) })
                 else EmptyState("No products yet", "Add your products, then receive stock to see it here.")
@@ -155,12 +160,13 @@ private fun InventoryRow(p: StockProduct, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Space.lg, vertical = Space.md), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(p.name, style = MaterialTheme.typography.titleSmall)
-            listOfNotNull(p.brandName, p.strength).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { Text(it, color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
-            Text("${p.stockOnHand} ${p.baseUnit} in stock", color = if (p.stockOnHand <= 0) c.red else c.textSecondary, style = MaterialTheme.typography.bodySmall)
+            listOfNotNull(p.brandName, p.strength?.takeIf { Words.withStrength(p.name, it) != p.name }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let { Text(it, color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
+            Text("${Words.qty(p.stockOnHand, p.baseUnit)} in stock", color = if (p.stockOnHand <= 0) c.red else c.textSecondary, style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 p.badges.forEach { b -> when (b) {
                     "out_of_stock" -> StatusBadge("Out of stock", Tone.Danger); "low_stock" -> StatusBadge("Low stock", Tone.Warning)
-                    "expiring" -> StatusBadge("Expiring", Tone.Warning); "controlled" -> StatusBadge("Controlled") } }
+                    "expiring" -> if ((p.expiryDays ?: 0) < 0) StatusBadge(p.earliestExpiry?.let { "Expired ${Words.month(it)}" } ?: "Expired", Tone.Danger)
+                        else StatusBadge(p.earliestExpiry?.let { "Expires ${Words.month(it)}" } ?: "Expiring", Tone.Warning); "controlled" -> StatusBadge("Controlled") } }
             }
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -177,7 +183,7 @@ fun ProductStockScreen(g: AppGraph, session: SessionState, product: StockProduct
     var adjusting by remember { mutableStateOf<Batch?>(null) }
     var editing by remember { mutableStateOf<Batch?>(null) }
     val c = Pt.colors
-    Scaffold(topBar = { PtTopBar(product.name + (product.strength?.let { " $it" } ?: ""), onBack) }, containerColor = c.bg) { pad ->
+    Scaffold(topBar = { PtTopBar(Words.withStrength(product.name, product.strength), onBack) }, containerColor = c.bg) { pad ->
         Loaded(loader, "Batches", Modifier.padding(pad)) { batches ->
             Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {

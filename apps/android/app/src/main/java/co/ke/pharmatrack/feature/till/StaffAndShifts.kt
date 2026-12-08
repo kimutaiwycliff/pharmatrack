@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.till
 
+import co.ke.pharmatrack.domain.Words
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -187,7 +188,7 @@ fun ShiftsScreen(g: AppGraph, onBack: (() -> Unit)?, onChooseStaff: () -> Unit, 
                 others.forEach { s ->
                     PtCard(Modifier.fillMaxWidth()) {
                         Text(s.cashierName ?: "Cashier", style = MaterialTheme.typography.titleSmall)
-                        Text("Opened ${timeAgo(s.openedAt)} · ${s.salesCount} sales", color = c.textSecondary)
+                        Text("Opened ${timeAgo(s.openedAt)} · ${Words.count(s.salesCount, "sale")}", color = c.textSecondary)
                         PtButton("Close their shift", { forceClose = s }, kind = ButtonKind.Secondary)
                     }
                 }
@@ -213,7 +214,9 @@ private fun ShiftSummary(s: LocalShiftEntity, variance: Long?, syncNote: String?
     val kes = variance?.let { kotlin.math.abs(it) / 100 } ?: 0
     val (label, tone) = when {
         variance == null -> "No count" to Tone.Neutral
-        kes < 50 -> "Balanced" to Tone.Success
+        variance == 0L -> "Balanced" to Tone.Success
+        // Within the ±KES 50 tolerance: say so, rather than "Balanced" beside "KES 18 less".
+        kes < 50 -> "Within tolerance" to Tone.Success
         else -> (if (variance > 0) "Over" else "Short") to (if (kes >= 500) Tone.Danger else Tone.Warning)
     }
     PtCard(Modifier.fillMaxWidth()) {

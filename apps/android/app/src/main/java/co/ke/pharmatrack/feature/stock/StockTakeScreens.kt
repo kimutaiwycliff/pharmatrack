@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.stock
 
+import co.ke.pharmatrack.domain.Words
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -103,7 +104,7 @@ fun StockTakeIndexScreen(g: AppGraph, session: SessionState, onBack: () -> Unit,
                     }.padding(start = (depth * 20).dp, top = Space.sm, bottom = Space.sm), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(sh.name, style = if (depth == 0) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge)
-                            Text(if (setup) "${sh.catalog} common medicines · ${sh.products} added" else "${sh.products} products · ${sh.lastCounted?.let { "counted ${prettyDate(it)}" } ?: "never counted"}",
+                            Text(if (setup) "${sh.catalog} common medicines · ${sh.products} added" else "${Words.count(sh.products, "product")} · ${sh.lastCounted?.let { "counted ${prettyDate(it)}" } ?: "never counted"}",
                                 color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                         if (!setup && stale && sh.products > 0) StatusBadge("Due", Tone.Warning)
@@ -202,9 +203,12 @@ private fun SessionBody(g: AppGraph, d: TakeDetail, modifier: Modifier, onSearch
                         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                             PtTextField(l.counted.takeIf { it > 0 }?.toString() ?: "", { v -> save(l.copy(counted = v.filter(Char::isDigit).take(6).toIntOrNull() ?: 0)) }, "${item.baseUnit}s", Modifier.weight(1f), keyboardType = KeyboardType.Number)
                             PtTextField(l.expiryDate?.take(7) ?: "", { v -> val ym = runCatching { YearMonth.parse(v.take(7)) }.getOrNull(); save(l.copy(expiryDate = ym?.atEndOfMonth()?.toString())) },
-                                "Expiry month", Modifier.weight(1f), placeholder = "2027-06", error = if (l.expiryDate == null) "Add the expiry month" else null)
+                                "Expiry month", Modifier.weight(1f), placeholder = "2027-06 (year-month)", error = if (l.expiryDate == null) "Add the expiry month, e.g. 2027-06" else null)
                         }
-                        PtButton("Remove this batch", { save(l.copy(delete = true)) }, kind = ButtonKind.Ghost)
+                        var confirmRemove by remember(l.id) { mutableStateOf(false) }
+                        PtButton("Remove this batch", { confirmRemove = true }, kind = ButtonKind.Ghost)
+                        if (confirmRemove) co.ke.pharmatrack.ui.Confirm("Remove this batch?", "What you typed for it is removed from this count.", "Remove", danger = true,
+                            onConfirm = { save(l.copy(delete = true)) }, onDismiss = { confirmRemove = false })
                     }
                     PtButton("Add what's on the shelf", { save(TakeLine(UUID.randomUUID().toString(), item.productId, item.catalogId, null, null, null, null, 0)) }, kind = ButtonKind.Secondary)
                     if (item.needsPrice && d.canEditPrice) {

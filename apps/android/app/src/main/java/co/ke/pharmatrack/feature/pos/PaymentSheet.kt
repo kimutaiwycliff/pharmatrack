@@ -71,13 +71,17 @@ fun PaymentSheet(vm: PosViewModel, s: PosState, online: Boolean, onDismiss: () -
         if (m.split && stk) add(Method.Split)
         if (m.credit && s.staff?.can("pos.credit") == true) add(Method.Credit)
     }
-    var tab by remember { mutableIntStateOf(0) }
-    val method = methods.getOrElse(tab) { Method.Cash }
+    // Remember the METHOD, not its position: M-Pesa prompts can appear a moment later and
+    // shift the tabs, which would otherwise move the cashier onto another way to pay.
+    var chosen by remember { mutableStateOf<Method?>(null) }
+    val method = chosen?.takeIf { it in methods } ?: methods.firstOrNull() ?: Method.Cash
+    val tab = methods.indexOf(method).coerceAtLeast(0)
     val c = Pt.colors
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.xl).navigationBarsPadding().padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Text("Total to pay", color = c.textSecondary)
-            MoneyText(total, style = MaterialTheme.typography.displaySmall)
+            MoneyText(total, style = MaterialTheme.typography.displaySmall, short = true)
+            s.checkoutError?.let { co.ke.pharmatrack.designsystem.Banner(it, Tone.Danger) }
             if (rxRequired) {
                 Row(Modifier.fillMaxWidth().clickable { rxSeen = !rxSeen }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(rxSeen, { rxSeen = it }); Text("Prescription seen", style = MaterialTheme.typography.titleSmall)
@@ -86,11 +90,12 @@ fun PaymentSheet(vm: PosViewModel, s: PosState, online: Boolean, onDismiss: () -
                     else "This sale has prescription-only items. Check the prescription before taking payment.", color = c.textSecondary)
             }
             if (methods.size > 1) PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
-                methods.forEachIndexed { i, mm -> Tab(tab == i, { tab = i }, enabled = !((mm == Method.Mpesa || mm == Method.Split) && !online),
+                methods.forEachIndexed { i, mm -> Tab(tab == i, { chosen = mm; vm.dismissCheckoutError() }, enabled = !((mm == Method.Mpesa || mm == Method.Split) && !online),
                     text = { Text(if (mm == Method.Till && methods.size >= 5) "Till" else mm.label) }) }
             }
-            if (m.mpesa && !online && stk) Text("M-Pesa prompts and Split need internet — use Till/Paybill for M-Pesa paid to the shop.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
-            else if (m.mpesa && !stk && s.stkNote != null) Text(s.stkNote, color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+            val mpesaTab = method == Method.Till || method == Method.Mpesa || method == Method.Split
+            if (mpesaTab && m.mpesa && !online && stk) Text("M-Pesa prompts and Split need internet — use Till/Paybill for M-Pesa paid to the shop.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+            else if (mpesaTab && m.mpesa && !stk && s.stkNote != null) Text(s.stkNote, color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
             if (rxRequired && !rxSeen) Text("Tick “Prescription seen” above to complete the sale.", color = c.amber, style = MaterialTheme.typography.bodySmall)
             when (method) {
                 Method.Cash -> CashPane(total, rxOk, s.checkingOut) { vm.checkout(PaymentInput.Cash(it)) }
@@ -111,20 +116,23 @@ private fun CashPane(total: Long, rxOk: Boolean, busy: Boolean, pay: (Long) -> U
     val tendered = if (exact >= 0) exact else (digits.toLongOrNull() ?: 0) * 100
     val change = tendered - total
     val c = Pt.colors
+    // The common case in one tap: the customer hands over the exact amount.
+    PtButton("Exact cash · ${Money.formatKESShort(total)} · Complete", { pay(total) }, Modifier.fillMaxWidth(), enabled = total > 0 && rxOk && !busy,
+        kind = co.ke.pharmatrack.designsystem.ButtonKind.Secondary, large = true)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Cart.quickCash(total).forEachIndexed { i, v -> AssistChip({ exact = v; digits = "" }, { Text(if (i == 0) "Exact ${Money.formatKES(v)}" else Money.formatKES(v)) }) }
+        Cart.quickCash(total).drop(1).forEach { v -> AssistChip({ exact = v; digits = "" }, { Text(Money.formatKESShort(v)) }) }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Column { Text("Cash received", color = c.textSecondary); MoneyText(tendered, style = MaterialTheme.typography.headlineSmall) }
+        Column { Text("Cash received", color = c.textSecondary); MoneyText(tendered, style = MaterialTheme.typography.headlineSmall, short = true) }
         Column(horizontalAlignment = Alignment.End) {
             Text(if (change >= 0) "Change" else "Short by", color = c.textSecondary)
-            MoneyText(kotlin.math.abs(change), style = MaterialTheme.typography.headlineSmall, color = if (change >= 0) c.green600 else c.red)
+            MoneyText(kotlin.math.abs(change), style = MaterialTheme.typography.headlineSmall, color = if (change >= 0) c.green600 else c.red, short = true)
         }
     }
     NumberPad({ exact = -1; if (digits.length < 7) digits = (digits + it).trimStart('0') }, { exact = -1; digits = digits.dropLast(1) })
     val ok = tendered >= total && total > 0 && rxOk
-    if (!ok && rxOk) Text("Enter the cash received — at least ${Money.formatKES(total)}.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
-    PtButton(if (ok) "Complete · change ${Money.formatKES(change)}" else "Complete sale", { pay(tendered) }, Modifier.fillMaxWidth(), enabled = ok, loading = busy, large = true)
+    if (!ok && rxOk) Text("Enter the cash received — at least ${Money.formatKESShort(total)}.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+    PtButton(if (ok) "Complete · change ${Money.formatKESShort(change)}" else "Complete sale", { pay(tendered) }, Modifier.fillMaxWidth(), enabled = ok, loading = busy, large = true)
 }
 
 @Composable

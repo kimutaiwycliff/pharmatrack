@@ -162,8 +162,8 @@ fun PtTextField(
 
 /** KES amount from integer cents, tabular digits (ADR-008). */
 @Composable
-fun MoneyText(cents: Long, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge, color: Color = Color.Unspecified) {
-    Text(Money.formatKES(cents), modifier, style = style.merge(TabularNums), color = color)
+fun MoneyText(cents: Long, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge, color: Color = Color.Unspecified, short: Boolean = false) {
+    Text(if (short) Money.formatKESShort(cents) else Money.formatKES(cents), modifier, style = style.merge(TabularNums), color = color)
 }
 
 enum class Tone { Neutral, Success, Warning, Danger, Info }

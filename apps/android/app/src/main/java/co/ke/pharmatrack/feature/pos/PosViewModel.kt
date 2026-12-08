@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.pos
 
+import co.ke.pharmatrack.domain.Words
 import co.ke.pharmatrack.domain.Money
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -57,6 +58,10 @@ data class PosState(
     val stkAvailable: Boolean? = null,
     val stkNote: String? = null,
     val checkingOut: Boolean = false,
+    /** Why the last checkout failed, shown inside the payment sheet (a snackbar would sit behind it). */
+    val checkoutError: String? = null,
+    /** Products pinned to Quick add on this phone. */
+    val pinned: Set<String> = emptySet(),
     val done: SaleDone? = null,
 )
 
@@ -73,13 +78,16 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
     private var saveJob: Job? = null
     private val topUps = HashSet<String>()
     private val cartSer = ListSerializer(CartItem.serializer())
+    /** Recent products, newest first. Shown only between sales (see [setCart]) so the list never jumps mid-sale. */
+    private var recentAll: List<ProductRow> = emptyList()
 
     init {
         g.engine.cartIsEmpty = { _state.value.cart.isEmpty() }
         viewModelScope.launch {
             val saved = g.db.kv().get(CART_KEY)?.let { runCatching { g.store.json.decodeFromString(cartSer, it) }.getOrNull() }.orEmpty()
                 .filter { it.quantity > 0 && it.productId.isNotEmpty() }
-            _state.update { it.copy(cart = saved, methods = g.pos.cachedMethods().normalized()) }
+            _state.update { it.copy(cart = saved, methods = g.pos.cachedMethods().normalized(), recent = runCatching { g.pos.recent() }.getOrDefault(emptyList()).also { recentAll = it },
+                pinned = runCatching { g.pos.pins().toSet() }.getOrDefault(emptySet())) }
             refreshLimits()
         }
         viewModelScope.launch {
@@ -93,6 +101,7 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
         viewModelScope.launch { g.engine.state.map { it.lastSyncAt to it.counts.pendingSales }.distinctUntilChanged().collectLatest {
             refreshLimits(); search(_state.value.query, immediate = true)
             if (g.engine.state.value.online && System.currentTimeMillis() - methodsCheckedAt > 5 * 60_000) checkMpesa()
+            refreshTopSellers()
         } }
         // Whatever updates the saved ways to pay (this check, Settings on this phone) shows at once.
         viewModelScope.launch { g.db.kv().observe(PosRepository.METHODS_KEY).distinctUntilChanged().collect {
@@ -110,7 +119,7 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
         searchJob = viewModelScope.launch {
             if (!immediate && q.isNotBlank()) delay(120)
             _state.update { it.copy(loading = true) }
-            val res = runCatching { g.pos.search(q) }.getOrElse { toast("Couldn't load products on this phone. Tap Retry — if it keeps happening, restart the app.", ToastKind.Error); emptyList() }
+            val res = runCatching { g.pos.search(q) }.getOrElse { toast("Couldn't load products on this phone. Search again — if it keeps happening, restart the app.", ToastKind.Error); emptyList() }
             val quick = if (q.isBlank()) runCatching { g.pos.quickAdd() }.getOrDefault(emptyList()) else _state.value.quickAdd
             _state.update { it.copy(results = res, quickAdd = quick, loading = false) }
         }
@@ -139,7 +148,7 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
 
     // ── Cart ─────────────────────────────────────────────────────────────────
     private fun setCart(items: List<CartItem>) {
-        _state.update { it.copy(cart = items) }
+        _state.update { it.copy(cart = items, recent = if (items.isEmpty()) recentAll else it.recent) }
         g.engine.noteActivity()
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
@@ -192,7 +201,31 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
         return false
     }
 
-    private fun remember(p: ProductRow) = _state.update { s -> s.copy(recent = (listOf(p) + s.recent.filter { it.id != p.id }).take(8)) }
+    private fun remember(p: ProductRow) {
+        recentAll = (listOf(p) + recentAll.filter { it.id != p.id }).take(8)
+        val ids = recentAll.map { it.id }
+        viewModelScope.launch { runCatching { g.pos.saveRecent(ids) } }
+    }
+
+    // ── Quick add: pins and the branch's best sellers ────────────────────────
+    private var topSellersAt = 0L
+
+    /** At most every 30 min, when someone is signed in online: the branch's best sellers from every till. */
+    private suspend fun refreshTopSellers() {
+        if (!g.engine.state.value.online || !g.api.cookies.hasSession()) return
+        if (System.currentTimeMillis() - topSellersAt < 30 * 60_000) return
+        val branch = g.store.branch()?.id ?: return
+        topSellersAt = System.currentTimeMillis()
+        runCatching { g.pos.refreshTopSellers(branch) }
+        if (_state.value.query.isBlank()) _state.update { it.copy(quickAdd = runCatching { g.pos.quickAdd() }.getOrDefault(it.quickAdd)) }
+    }
+
+    /** Long-press a product: pin it to Quick add on this phone, or unpin it. */
+    fun togglePin(p: ProductRow) = viewModelScope.launch {
+        val pinned = g.pos.togglePin(p.id)
+        _state.update { it.copy(pinned = if (pinned) it.pinned + p.id else it.pinned - p.id, quickAdd = runCatching { g.pos.quickAdd() }.getOrDefault(it.quickAdd)) }
+        toast(if (pinned) "Pinned ${Words.withStrength(p.name, p.strength)} to Quick add" else "Removed ${p.name} from Quick add", ToastKind.Success)
+    }
 
     /** A barcode from the camera, a wedge scanner or the search box. */
     fun scan(raw: String) = viewModelScope.launch {
@@ -246,7 +279,17 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
         })
     }
 
-    fun clear() = setCart(emptyList())
+    /** Empty the cart, with Undo (a mis-tap would otherwise lose a whole order). */
+    fun clear() {
+        val before = _state.value.cart
+        if (before.isEmpty()) return
+        setCart(emptyList())
+        toast("Cart cleared", undo = {
+            viewModelScope.launch { if (_state.value.cart.isEmpty()) { setCart(before); refreshLimits() } }
+        })
+    }
+
+    fun dismissCheckoutError() = _state.update { it.copy(checkoutError = null) }
 
     // ── Payments ─────────────────────────────────────────────────────────────
     private var mpesaRetry: Job? = null
@@ -281,11 +324,12 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
         if (s.checkingOut || s.cart.isEmpty()) return
         val staff = s.staff ?: run { toast("Choose who is selling first", ToastKind.Error); return }
         val shift = s.shift ?: run { toast("Clock in before taking sales", ToastKind.Error); return }
-        _state.update { it.copy(checkingOut = true) }
+        _state.update { it.copy(checkingOut = true, checkoutError = null) }
+        fun fail(m: String) { _state.update { it.copy(checkoutError = m) }; toast(m, ToastKind.Error) }
         viewModelScope.launch {
             try {
                 g.engine.refresh()
-                if (g.engine.state.value.lock.locked) { toast("Selling is locked — sync first", ToastKind.Error); return@launch }
+                if (g.engine.state.value.lock.locked) { fail("Selling is locked — sync first"); return@launch }
                 val lines = s.cart.map { it.toLineInput() }
                 val sale = try {
                     g.till.commitSale(lines, payment, staff, shift.clientId)
@@ -300,13 +344,13 @@ class PosViewModel(private val g: AppGraph) : ViewModel() {
                 _state.update { it.copy(done = SaleDone(doc, cash, sale.clientId)) }
                 onDone()
             } catch (e: StockShortError) {
-                toast(e.message ?: "Not enough stock", ToastKind.Error); refreshLimits()
+                fail(e.message ?: "Not enough stock"); refreshLimits()
             } catch (e: TillError) {
-                toast(e.message ?: "Couldn't record the sale", ToastKind.Error)
+                fail(e.message ?: "Couldn't record the sale")
             } catch (e: SalePayloadError) {
-                toast(e.message ?: "Couldn't record the sale", ToastKind.Error)
+                fail(e.message ?: "Couldn't record the sale")
             } catch (e: Exception) {
-                toast("Couldn't record the sale on this phone. Nothing was charged — try again.", ToastKind.Error)
+                fail("Couldn't record the sale on this phone. Nothing was charged — try again.")
             } finally {
                 _state.update { it.copy(checkingOut = false) }
             }

@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.stock
 
+import co.ke.pharmatrack.domain.Words
 import co.ke.pharmatrack.domain.ImportRows
 import co.ke.pharmatrack.domain.Xlsx
 import android.net.Uri
@@ -337,7 +338,7 @@ fun BulkImportScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, toa
                             else -> { error = "Stopped at row ${i * 200 + 1}: ${r.message}. Rows before it were saved."; break }
                         }
                     }
-                    result = "Import complete: $created created, $added stock batches added${if (failed > 0) ", $failed failed" else ""}."; toast("Imported $created products"); busy = null
+                    result = "Import complete: $created created, ${Words.count(added, "stock batch")} added${if (failed > 0) ", $failed failed" else ""}."; toast("Imported ${Words.count(created, "product")}"); busy = null
                 }
             }, Modifier.fillMaxWidth(), loading = busy == "import", large = true)
         }

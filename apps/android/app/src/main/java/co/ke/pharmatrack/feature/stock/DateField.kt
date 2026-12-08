@@ -15,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import co.ke.pharmatrack.designsystem.PtTextField
 import java.time.Instant
 import java.time.LocalDate
@@ -26,8 +29,10 @@ import java.time.ZoneOffset
 fun DateField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, min: LocalDate? = null, max: LocalDate? = null, error: String? = null) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        PtTextField(value.ifEmpty { "" }, {}, label, placeholder = "Choose a date", error = error, enabled = true)
-        Box(Modifier.matchParentSize().clickable { open = true })
+        // Shown as "Tue, 8 Dec 2026"; the value itself stays YYYY-MM-DD.
+        PtTextField(co.ke.pharmatrack.domain.Words.day(value), {}, label, placeholder = "Choose a date", error = error, enabled = true)
+        Box(Modifier.matchParentSize().clickable(onClickLabel = "Choose a date") { open = true }
+            .semantics { role = androidx.compose.ui.semantics.Role.Button; contentDescription = "$label: ${co.ke.pharmatrack.domain.Words.day(value).ifEmpty { "not set" }}" })
     }
     if (open) {
         val initial = runCatching { LocalDate.parse(value) }.getOrNull()?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()

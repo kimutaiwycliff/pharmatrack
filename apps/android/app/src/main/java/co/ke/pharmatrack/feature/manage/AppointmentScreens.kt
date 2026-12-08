@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.manage
 
+import co.ke.pharmatrack.domain.Words
 import co.ke.pharmatrack.designsystem.PtSwitch
 
 import android.content.Intent
@@ -400,7 +401,7 @@ fun ServicesScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, toast
             if (list.isEmpty()) EmptyState("No services yet")
             list.forEach { s -> PtCard(Modifier.fillMaxWidth().clickable(enabled = manage) { editing = s }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text(s.label, style = MaterialTheme.typography.titleSmall); Text(s.recurrenceWeeks?.let { "Repeats every $it weeks" } ?: "One-off", color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
+                    Column(Modifier.weight(1f)) { Text(s.label, style = MaterialTheme.typography.titleSmall); Text(s.recurrenceWeeks?.let { "Repeats every ${Words.count(it, "week")}" } ?: "One-off", color = c.textSecondary, style = MaterialTheme.typography.bodySmall) }
                     if (!s.active) StatusBadge("Off", Tone.Neutral)
                 }
             } }
