@@ -56,6 +56,30 @@ class ApiTest {
         assertEquals("__Secure-better-auth.session_token=abc.def", server.takeRequest().headers["Cookie"])
     }
 
+    @Test fun signsInAgainAndRetriesOnceAfter401() = runTest {
+        var asked = 0
+        api.reauth = { asked++; true }
+        server.enqueue(json(401, """{"error":"Your sign-in has expired. Sign in again.","code":"unauthenticated"}"""))
+        server.enqueue(json(200, """{"organizationId":"o1","role":"cashier","branches":[]}"""))
+        assertTrue(api.get("/api/mobile/me", Me.serializer()) is ApiResult.Ok)
+        assertEquals(1, asked)
+
+        // Can't sign in: the refusal is shown, no retry.
+        api.reauth = { asked++; false }
+        server.enqueue(json(401, """{"error":"Your sign-in has expired. Sign in again."}"""))
+        val r = api.get("/api/mobile/me", Me.serializer()) as ApiResult.Http
+        assertEquals(401, r.status); assertEquals(2, asked)
+
+        // Never for sign-in requests themselves, and only one retry.
+        server.enqueue(json(401, """{"code":"INVALID"}"""))
+        AuthRepository(api).signInPin("0712345678", "0000")
+        api.reauth = { asked++; true }
+        server.enqueue(json(401, "{}")); server.enqueue(json(401, "{}"))
+        assertEquals(401, (api.get("/api/mobile/me", Me.serializer()) as ApiResult.Http).status)
+        assertEquals(3, asked)
+        assertEquals(6, server.requestCount)
+    }
+
     @Test fun readsTheExpoCookieFormat() {
         // Written by @better-auth/expo in 1.x; must keep working after the update.
         secrets.put(SecretKeys.COOKIE, """{"__Secure-better-auth.session_token":{"value":"tok","expires":"2999-01-01T00:00:00.000Z"},"__Secure-better-auth.old":{"value":"x","expires":"2000-01-01T00:00:00.000Z"}}""")

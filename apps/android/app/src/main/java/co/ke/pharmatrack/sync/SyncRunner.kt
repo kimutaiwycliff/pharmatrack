@@ -54,6 +54,8 @@ class SyncRunner(private val context: Context, private val graph: AppGraph) {
         graph.scope.launch {
             graph.engine.state.map { it.lastSyncAt }.distinctUntilChanged().collect { at ->
                 if (at != null && graph.session.state.value.stale && graph.api.cookies.hasSession()) graph.session.load()
+                // The server answers again: whoever unlocked by PIN offline gets their online sign-in.
+                if (at != null) graph.online.onReachable()
             }
         }
         observeLifecycle(ProcessLifecycleOwner.get())

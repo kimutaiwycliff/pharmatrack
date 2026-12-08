@@ -60,6 +60,13 @@ class AppGraph(private val app: Application) {
     val printer = PrinterService(db, hardware, scope)
     val notifier = co.ke.pharmatrack.notify.Notifier(app, db)
     val sync = SyncRunner(app, this)
+    /** Signs whoever unlocked the till by PIN in online when the server can be reached. */
+    val online = co.ke.pharmatrack.sync.OnlineSession(this)
+
+    init {
+        // A request refused for want of a sign-in: sign the seller in, then retry it once.
+        api.reauth = { online.ensure() }
+    }
 
     private val legacyLock = kotlinx.coroutines.sync.Mutex()
 
