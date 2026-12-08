@@ -81,6 +81,13 @@ class Api(
         })
         .build()
 
+    /**
+     * Called when a request is refused with 401 (nobody signed in online, or the session
+     * ended): signs whoever is selling in again if it can, and says whether to retry.
+     * Never called for /api/auth/ requests, and at most once per request.
+     */
+    @Volatile var reauth: (suspend () -> Boolean)? = null
+
     fun deviceToken(): String? = secrets.get(SecretKeys.DEVICE_TOKEN)
     fun setDeviceToken(token: String?) = if (token == null) secrets.remove(SecretKeys.DEVICE_TOKEN) else secrets.put(SecretKeys.DEVICE_TOKEN, token)
 
@@ -93,7 +100,14 @@ class Api(
         return call(req.build(), serializer)
     }
 
-    suspend fun <T> call(request: Request, serializer: KSerializer<T>): ApiResult<T> = withContext(Dispatchers.IO) {
+    suspend fun <T> call(request: Request, serializer: KSerializer<T>): ApiResult<T> {
+        val first = attempt(request, serializer)
+        if (first !is ApiResult.Http || first.status != 401 || request.url.encodedPath.startsWith("/api/auth/")) return first
+        val again = runCatching { reauth?.invoke() == true }.getOrDefault(false)
+        return if (again) attempt(request, serializer) else first
+    }
+
+    private suspend fun <T> attempt(request: Request, serializer: KSerializer<T>): ApiResult<T> = withContext(Dispatchers.IO) {
         try {
             http.newCall(request).await().use { res ->
                 val text = res.body.string()

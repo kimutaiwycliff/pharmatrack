@@ -103,6 +103,7 @@ fun SwitchUserScreen(g: AppGraph, onBack: (() -> Unit)?, onSignInOnline: () -> U
                                 try {
                                     val m = g.till.verifyPin(pick!!.id, pin)
                                     g.till.switchTo(g.till.toStaff(m))
+                                    g.online.unlocked(m.id, pin)
                                     toast("Selling as ${m.name}")
                                     onDone()
                                 } catch (e: TillError) { error = e.message; pin = "" }

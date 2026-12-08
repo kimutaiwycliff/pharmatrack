@@ -79,6 +79,7 @@ class RootViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun signOut() = viewModelScope.launch {
         graph.auth.signOut()
+        graph.online.forget()
         graph.notifier.clearCalls()
         graph.session.clear()
         graph.store.setStaff(null)

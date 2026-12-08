@@ -67,6 +67,7 @@ fun CheckingScreen(graph: AppGraph, onDone: (Boolean) -> Unit) {
 /** Make the signed-in user the current seller: roster details when known, else the session's. */
 suspend fun adoptSignedInUser(graph: AppGraph) {
     val user = (graph.auth.session() as? co.ke.pharmatrack.data.net.ApiResult.Ok)?.value?.user ?: return
+    graph.online.signedIn(user.id)
     val me = graph.session.state.value.me
     val member = graph.db.roster().get(user.id)
     val perms = member?.let { graph.till.permissionsOf(it) }?.takeIf { it.isNotEmpty() } ?: me?.permissions.orEmpty()
