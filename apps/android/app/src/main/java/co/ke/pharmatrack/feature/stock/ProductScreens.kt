@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.stock
 
+import co.ke.pharmatrack.domain.Words
 import co.ke.pharmatrack.designsystem.PtSwitch
 
 import androidx.compose.foundation.clickable
@@ -131,7 +132,7 @@ fun ProductsScreen(g: AppGraph, session: SessionState, open: (String?) -> Unit) 
                         horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                         co.ke.pharmatrack.ui.ProductThumb(g.api.http, g.api.baseUrl, p.imageUrl)
                         Column(Modifier.weight(1f)) {
-                            Text(p.name + (p.strength?.let { " $it" } ?: ""), style = MaterialTheme.typography.titleSmall)
+                            Text(Words.withStrength(p.name, p.strength), style = MaterialTheme.typography.titleSmall)
                             Text(listOfNotNull(p.brandName, p.dosageForm).joinToString(" · "), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                                 if (!p.isActive) StatusBadge("Inactive"); if (p.priceCents <= 0) StatusBadge("Needs a price", Tone.Warning)
@@ -264,7 +265,7 @@ private fun ProductForm(g: AppGraph, session: SessionState, initial: ProductDeta
             if (!canEdit) Banner("You can view this product but not change it.", Tone.Info)
             if (create) PtCard(Modifier.fillMaxWidth()) {
                 PtTextField(catalogQ, { catalogQ = it }, "Find in the drug catalogue", placeholder = "e.g. amoxicillin 500")
-                matches.forEach { m -> Text("${m.name}${m.strength?.let { " $it" } ?: ""}${m.dosageForm?.let { " · $it" } ?: ""}${m.brandName?.let { " · $it" } ?: ""}", Modifier.fillMaxWidth().clickable { apply(m) }.padding(vertical = Space.sm)) }
+                matches.forEach { m -> Text("${Words.withStrength(m.name, m.strength)}${m.dosageForm?.let { " · $it" } ?: ""}${m.brandName?.let { " · $it" } ?: ""}", Modifier.fillMaxWidth().clickable { apply(m) }.padding(vertical = Space.sm)) }
             }
             Section("What it is") {
                 PtTextField(name, { name = it }, "Generic name", placeholder = "e.g. Amoxicillin", error = err("name"))
@@ -410,12 +411,12 @@ private fun DeleteSheet(g: AppGraph, p: ProductDetail, impact: DeleteImpact, ses
             when {
                 impact.clean -> Text("This product has never been stocked or sold, so it can be deleted cleanly. This can't be undone.")
                 permanent -> {
-                    Text("This permanently erases the product, its pack sizes and barcode, ${impact.batches} batches — including ${impact.unitsOnHand} units still on hand — and ${impact.adjustments} stock adjustments.")
+                    Text("This permanently erases the product, its pack sizes and barcode, ${Words.count(impact.batches, "batch")} — including ${Words.count(impact.unitsOnHand, "unit")} still on hand — and ${impact.adjustments} stock adjustments.")
                     Text("Kept: ${impact.saleLines} past sales lines (receipts, revenue and profit stay correct), controlled-substance register entries and a full record in the audit log.", color = c.textSecondary)
                     PtTextField(typed, { typed = it }, "Type ${p.name} to confirm", error = if (typed.isNotBlank() && !typed.trim().equals(p.name.trim(), true)) "That doesn't match the product name yet" else null)
                 }
                 else -> {
-                    Text("This product has history attached: ${impact.batches} batches · ${impact.unitsOnHand} units on hand, ${impact.saleLines} sales lines, ${impact.adjustments} stock adjustments, ${impact.prescriptionLines} prescription lines.")
+                    Text("This product has history attached: ${Words.count(impact.batches, "batch")} · ${Words.count(impact.unitsOnHand, "unit")} on hand, ${Words.count(impact.saleLines, "sale")} lines, ${impact.adjustments} stock adjustments, ${impact.prescriptionLines} prescription lines.")
                     if (session.can("products.edit") && p.isActive) Text("Deactivate (recommended): hidden from POS and inventory. All history is kept and you can reactivate it any time.", color = c.textSecondary)
                     if (!impact.canDeletePermanently && !session.can("products.edit")) Text("Ask an owner or manager to deactivate or permanently delete it.")
                 }

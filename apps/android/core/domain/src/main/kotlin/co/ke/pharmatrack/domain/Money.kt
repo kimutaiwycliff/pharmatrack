@@ -39,6 +39,9 @@ object Money {
         return "${if (cents < 0) "-" else ""}KES $grouped.$frac"
     }
 
+    /** Like [formatKES] but without ".00" for whole shillings ("KES 150"): the till, where reading speed matters. Receipts keep [formatKES]. */
+    fun formatKESShort(cents: Long): String = formatKES(cents).let { if (cents % 100 == 0L) it.removeSuffix(".00") else it }
+
     /** Apply a 0–100 % discount, rounding the discount half-up (JS Math.round). */
     fun applyDiscount(cents: Long, percent: Double): Long {
         require(percent in 0.0..100.0) { "Bad discount %: $percent" }

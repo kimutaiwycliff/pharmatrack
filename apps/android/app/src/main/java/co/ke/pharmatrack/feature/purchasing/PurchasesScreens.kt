@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.purchasing
 
+import co.ke.pharmatrack.domain.Words
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -120,7 +121,7 @@ fun PurchasesScreen(g: AppGraph, session: SessionState, onBack: () -> Unit, open
                             Text(i.invoiceNumber ?: "No invoice number", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             if (i.invoiceNumber == null || i.differenceCents != null) StatusBadge("Needs a look", Tone.Warning)
                         }
-                        Text("${i.supplierName ?: "No supplier"} · ${prettyDate(i.invoiceDate)} · ${i.lineCount} lines${i.poNumber?.let { " · $it" } ?: ""}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                        Text("${i.supplierName ?: "No supplier"} · ${prettyDate(i.invoiceDate)} · ${Words.count(i.lineCount, "line")}${i.poNumber?.let { " · $it" } ?: ""}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                         (i.invoiceTotalCents ?: i.linesTotalCents)?.let { MoneyText(it) }
                     } }
                 }
@@ -172,9 +173,9 @@ fun RestockPlannerScreen(g: AppGraph, session: SessionState, onBack: () -> Unit,
             Text("Items that are out, low or won't last, sized from recent sales and grouped by supplier. Choose what to start with, tick what you want, then create draft orders.", color = c.textSecondary)
             PtCard(Modifier.fillMaxWidth()) {
                 Text("Based on sales from the last", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) { listOf(7, 14, 30, 60, 90).forEach { d -> FilterChip(window == d, { window = d }, { Text("$d days") }) } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) { listOf(7, 14, 30, 60, 90).forEach { d -> FilterChip(window == d, { window = d }, { Text("${Words.count(d, "day")}") }) } }
                 Text("Order enough for", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) { listOf(7, 14, 21, 30, 45, 60, 90).forEach { d -> FilterChip(cover == d, { cover = d }, { Text("$d days") }) } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) { listOf(7, 14, 21, 30, 45, 60, 90).forEach { d -> FilterChip(cover == d, { cover = d }, { Text("${Words.count(d, "day")}") }) } }
                 if (canCost) Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                     FilterChip(costBasis == "last", { costBasis = "last" }, { Text("Last purchase cost") }); FilterChip(costBasis == "avg", { costBasis = "avg" }, { Text("Average cost (6 months)") })
                 }
@@ -193,18 +194,18 @@ fun RestockPlannerScreen(g: AppGraph, session: SessionState, onBack: () -> Unit,
                 results.forEach { p ->
                     val on = lines.firstOrNull { it.productId == p.id }
                     Row(Modifier.fillMaxWidth().clickable {
-                        if (on != null) { if (!included(on)) { ticks[on.productId] = true; toast("${on.name} picked · ${on.packs} packs suggested") } }
+                        if (on != null) { if (!included(on)) { ticks[on.productId] = true; toast("${on.name} picked · ${Words.count(on.packs, "pack")} suggested") } }
                         else { val upp = maxOf(1, p.unitsPerPack)
                             edits[p.id] = PlanLine(p.id, p.name, p.strength, p.baseUnit, p.packLabel, upp, 1, p.costPriceCents?.let { it * upp }, null, "${p.stockOnHand} ${p.baseUnit}s on hand", "manual"); ticks.remove(p.id) }
                         search = ""; reveal(p.id)
                     }.padding(vertical = Space.sm), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${p.name}${p.strength?.let { " $it" } ?: ""}", Modifier.weight(1f))
-                        when { on != null && included(on) -> Text("✓ Picked", color = c.green600); on != null && on.reason != "manual" -> Text("${REASON[on.reason]!!.first} · suggest ${on.packs} packs", color = c.textSecondary); else -> Text("${p.stockOnHand} on hand", color = c.textSecondary) }
+                        Text("${Words.withStrength(p.name, p.strength)}", Modifier.weight(1f))
+                        when { on != null && included(on) -> Text("✓ Picked", color = c.green600); on != null && on.reason != "manual" -> Text("${REASON[on.reason]!!.first} · suggest ${Words.count(on.packs, "pack")}", color = c.textSecondary); else -> Text("${p.stockOnHand} on hand", color = c.textSecondary) }
                     }
                 }
                 val picked = lines.filter(::included)
                 val shown = if (startWith == "pick") picked else lines
-                if (lines.isEmpty()) EmptyState("Nothing needs restocking for $cover days", "Try a longer cover period, or add products manually above.")
+                if (lines.isEmpty()) EmptyState("Nothing needs restocking for ${Words.count(cover, "day")}", "Try a longer cover period, or add products manually above.")
                 else if (shown.isEmpty()) EmptyState("Your order is empty", "Search for a drug above to add it, or pick from the ${lines.size} suggestions below.")
                 if (startWith != "pick" && lines.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     PtButton("Select all", { lines.forEach { ticks[it.productId] = true } }, kind = ButtonKind.Ghost); PtButton("Clear all", { lines.forEach { ticks[it.productId] = false } }, kind = ButtonKind.Ghost)
@@ -263,7 +264,7 @@ private fun PlanRow(l: PlanLine, on: Boolean, canCost: Boolean, suppliers: List<
             Checkbox(on, tick)
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${l.name}${l.strength?.let { " $it" } ?: ""}", style = MaterialTheme.typography.titleSmall, color = if (on) c.text else c.textSecondary)
+                    Text("${Words.withStrength(l.name, l.strength)}", style = MaterialTheme.typography.titleSmall, color = if (on) c.text else c.textSecondary)
                     StatusBadge(REASON[l.reason]!!.first, REASON[l.reason]!!.second)
                 }
                 Text(l.hint, color = c.textSecondary, style = MaterialTheme.typography.bodySmall)

@@ -169,7 +169,7 @@ fun StaffMemberScreen(g: AppGraph, session: SessionState, start: StaffMember, on
         PtCard(Modifier.fillMaxWidth()) {
             Text("Access", style = MaterialTheme.typography.titleSmall)
             if (!m.banned) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Active", Modifier.weight(1f)); PtSwitch("Active", m.active, { on -> save(if (on) "Activated" else "Deactivated", m.copy(active = on)) { g.staffAdmin.update(m.id, active = on) } }, enabled = !busy)
+                Text("Active", Modifier.weight(1f)); PtSwitch("Active", m.active, { on -> if (!on) dialog = "deactivate" else save("Activated", m.copy(active = true)) { g.staffAdmin.update(m.id, active = true) } }, enabled = !busy)
             }
             if (m.banned) PtButton("Restore access", { save("Access restored", m.copy(banned = false, banReason = null, active = true)) { g.staffAdmin.update(m.id, blocked = false) } }, kind = ButtonKind.Secondary)
             else PtButton("Suspend", { dialog = "suspend" }, kind = ButtonKind.Secondary)
@@ -183,6 +183,8 @@ fun StaffMemberScreen(g: AppGraph, session: SessionState, start: StaffMember, on
             save("PIN set — ${m.name} signs in with ${m.phone} and this PIN", m) { g.staffAdmin.update(m.id, pin = v) } }
         "password" -> OneField("New password", "", KeyboardType.Password, { if (it.length < 8) "Password must be at least 8 characters" else null }, password = true, onDismiss = { dialog = null }) { v ->
             save("Password set", m) { g.staffAdmin.update(m.id, password = v) } }
+        "deactivate" -> Confirm("Deactivate ${m.name}?", "They can't sign in or sell until you switch them back on. Their past sales stay.", "Deactivate", danger = true,
+            onConfirm = { save("Deactivated", m.copy(active = false)) { g.staffAdmin.update(m.id, active = false) } }, onDismiss = { dialog = null })
         "suspend" -> Confirm("Suspend ${m.name}?", "They're signed out everywhere and can't sign in with email or PIN until you restore access.", "Suspend", danger = true,
             onConfirm = { save("Suspended", m.copy(banned = true, banReason = "suspended", active = false)) { g.staffAdmin.update(m.id, blocked = true, blockReason = "suspended") } }, onDismiss = { dialog = null })
         "remove" -> Confirm("Remove ${m.name}?", "If they've made sales, their records are kept and only their access is removed.", "Remove", danger = true, onConfirm = {

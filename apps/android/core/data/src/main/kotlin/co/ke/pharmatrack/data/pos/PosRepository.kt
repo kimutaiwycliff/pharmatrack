@@ -103,10 +103,43 @@ class PosRepository(private val db: PtDatabase, private val api: Api) {
             }
         }
         val ranked = scores.entries.sortedWith(compareByDescending<Map.Entry<String, Score>> { it.value.sales }.thenByDescending { it.value.qty }.thenBy { it.value.order }).map { it.key }
-        val out = ranked.mapNotNull { product(it) }.filter { it.priceCents > 0 && it.stockOnHand > 0 }.take(limit).toMutableList()
-        if (out.size < limit) search("", limit * 2).filter { p -> out.none { it.id == p.id } && p.priceCents > 0 }.take(limit - out.size).let(out::addAll)
+        // Pinned first (the owner's choice), then the branch's best sellers across every
+        // till (server, cached for offline), then this phone's own, then the catalogue.
+        val out = mutableListOf<ProductRow>()
+        fun take(rows: List<ProductRow>, inStockOnly: Boolean) = rows.filter { p -> out.size < limit && out.none { it.id == p.id } && p.priceCents > 0 && (!inStockOnly || p.stockOnHand > 0) }
+            .forEach { if (out.size < limit) out += it }
+        take(pins().mapNotNull { product(it) }, inStockOnly = false)
+        take(idList(TOP_KEY).mapNotNull { product(it) }, inStockOnly = true)
+        take(ranked.mapNotNull { product(it) }, inStockOnly = true)
+        if (out.size < limit) take(search("", limit * 3), inStockOnly = false)
         return out
     }
+
+    /** Products the owner pinned to Quick add on this phone (long-press a product). */
+    suspend fun pins(): List<String> = idList(PINS_KEY)
+    suspend fun isPinned(id: String) = id in pins()
+
+    /** Pin or unpin [id]; true when it is now pinned. At most [MAX_PINS]. */
+    suspend fun togglePin(id: String): Boolean {
+        val now = pins()
+        val next = if (id in now) now - id else (listOf(id) + now).take(MAX_PINS)
+        saveIds(PINS_KEY, next)
+        return id in next
+    }
+
+    /** Products sold most at this branch over the last 90 days, from every till (GET /api/products/top). */
+    suspend fun refreshTopSellers(branchId: String) {
+        val r = api.get("/api/products/top?branch_id=" + URLEncoder.encode(branchId, "UTF-8"), kotlinx.serialization.json.JsonObject.serializer())
+        val ids = (r as? ApiResult.Ok)?.value?.get("products")?.jsonArray?.mapNotNull { it.jsonObject["product_id"]?.jsonPrimitive?.content } ?: return
+        saveIds(TOP_KEY, ids)
+    }
+
+    /** The till's "Recent" chips, kept across restarts. */
+    suspend fun recent(): List<ProductRow> = idList(RECENT_KEY).mapNotNull { product(it) }
+    suspend fun saveRecent(ids: List<String>) = saveIds(RECENT_KEY, ids)
+
+    private suspend fun idList(key: String): List<String> = db.kv().get(key)?.let { runCatching { api.json.parseToJsonElement(it).jsonArray.map { e -> e.jsonPrimitive.content } }.getOrNull() }.orEmpty()
+    private suspend fun saveIds(key: String, ids: List<String>) = db.kv().put(KvRow(key, kotlinx.serialization.json.JsonArray(ids.map { kotlinx.serialization.json.JsonPrimitive(it) }).toString()))
 
     // ── Online, with the signed-in session ───────────────────────────────────
     suspend fun cachedMethods(): PaymentMethods = db.kv().get(METHODS_KEY)?.let { runCatching { api.json.decodeFromString(PaymentMethods.serializer(), it) }.getOrNull() } ?: PaymentMethods()
@@ -128,5 +161,11 @@ class PosRepository(private val db: PtDatabase, private val api: Api) {
         api.get("/api/debtors/lookup?phone=" + URLEncoder.encode(e164, "UTF-8"), DebtorLookup.serializer())
 
 
-    companion object { const val METHODS_KEY = "payment_methods" }
+    companion object {
+        const val METHODS_KEY = "payment_methods"
+        const val PINS_KEY = "pos_pins_v1"
+        const val TOP_KEY = "pos_top_sellers_v1"
+        const val RECENT_KEY = "pos_recent_v1"
+        const val MAX_PINS = 12
+    }
 }

@@ -1,5 +1,8 @@
 package co.ke.pharmatrack.feature.shell
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,9 +87,13 @@ fun SettingsScreen(graph: AppGraph, session: SessionState, onBack: () -> Unit, o
                     }
                     co.ke.pharmatrack.designsystem.PtSwitch("Early updates", channel == "beta", { on -> scope.launch { graph.prefs.setUpdateChannel(if (on) "beta" else "stable"); graph.updater.check() } })
                 }
-                PtButton("Upgrade check", onUpgradeCheck, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+                // A test screen for the 1.x → 2.0 cut-over ("install over 1.3 on a TEST phone"): test builds only.
+                if (co.ke.pharmatrack.BuildConfig.DEBUG) PtButton("Upgrade check", onUpgradeCheck, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
             }
-            PtButton("Log out", onSignOut, Modifier.fillMaxWidth(), kind = ButtonKind.Danger)
+            var confirmLogout by remember { mutableStateOf(false) }
+            PtButton("Log out", { confirmLogout = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger)
+            if (confirmLogout) co.ke.pharmatrack.ui.Confirm("Log out?", "Sales on this phone stay saved and keep syncing. Staff can still sell with their PIN.", "Log out",
+                danger = true, onConfirm = onSignOut, onDismiss = { confirmLogout = false })
         }
     }
 }

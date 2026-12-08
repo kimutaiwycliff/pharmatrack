@@ -178,7 +178,8 @@ private fun VarianceBadge(v: Long?) {
     val kes = v?.let { kotlin.math.abs(it) / 100 }
     when {
         v == null || kes == null -> StatusBadge("No count", Tone.Neutral)
-        kes < 50 -> StatusBadge("Balanced", Tone.Success)
+        v == 0L -> StatusBadge("Balanced", Tone.Success)
+        kes < 50 -> StatusBadge((if (v > 0) "Over " else "Short ") + Money.formatKESShort(kotlin.math.abs(v)) + " · OK", Tone.Success)
         else -> StatusBadge((if (v > 0) "Over " else "Short ") + Money.formatKES(kotlin.math.abs(v)), if (kes >= 500) Tone.Danger else Tone.Warning)
     }
 }

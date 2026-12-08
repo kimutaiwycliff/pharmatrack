@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.manage
 
+import co.ke.pharmatrack.domain.Words
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -154,7 +155,7 @@ fun DashboardScreen(g: AppGraph, session: SessionState, openSale: (String) -> Un
     val c = Pt.colors
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg).widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("Today", style = MaterialTheme.typography.headlineSmall); Text(Nairobi.dateTime(System.currentTimeMillis()).take(10), color = c.textSecondary) }
+            Column(Modifier.weight(1f)) { Text("Today", style = MaterialTheme.typography.headlineSmall); Text(co.ke.pharmatrack.domain.Words.day(System.currentTimeMillis()), color = c.textSecondary) }
             openReports?.let { androidx.compose.material3.TextButton(it) { Text("Reports") } }
         }
         BranchChips(session, branch) { branch = it }
@@ -293,7 +294,7 @@ private fun ProfitTab(g: AppGraph, from: String, to: String, branch: String?, ca
         }
         r.months.reversed().forEach { m -> PtCard(Modifier.fillMaxWidth()) {
             Row { Text(runCatching { LocalDate.parse(m.month + "-01").format(DateTimeFormatter.ofPattern("MMMM yyyy")) }.getOrDefault(m.month), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); MoneyText(m.revenueCents) }
-            Text("${m.count} sales · profit ${Money.formatKES(m.profitCents)}${if (m.discountCents > 0) " · discounts ${Money.formatKES(m.discountCents)}" else ""}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+            Text("${Words.count(m.count, "sale")} · profit ${Money.formatKES(m.profitCents)}${if (m.discountCents > 0) " · discounts ${Money.formatKES(m.discountCents)}" else ""}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
         } }
     }
 }
@@ -303,13 +304,13 @@ private fun StockValueTab(g: AppGraph, branch: String?) {
     val loader = rememberLoader(branch) { g.insights.stockValue(branch) }
     val c = Pt.colors
     Loaded(loader, "Stock value") { v ->
-        Kpi("Stock at cost", Modifier.fillMaxWidth()) { MoneyText(v.costCents, style = MaterialTheme.typography.headlineMedium); Text("${v.units} units · ${v.products} products", color = c.textSecondary) }
+        Kpi("Stock at cost", Modifier.fillMaxWidth()) { MoneyText(v.costCents, style = MaterialTheme.typography.headlineMedium); Text("${Words.count(v.units, "unit")} · ${Words.count(v.products, "product")}", color = c.textSecondary) }
         KpiRow {
             Kpi("At selling price", Modifier.weight(1f)) { MoneyText(v.retailCents, style = MaterialTheme.typography.titleLarge) }
             Kpi("Potential profit", Modifier.weight(1f)) { MoneyText(v.profitCents, style = MaterialTheme.typography.titleLarge); v.marginPercent?.let { Text("$it% margin", color = c.textSecondary) } }
         }
-        if (v.expiredProducts > 0) Kpi("Expired stock (at cost)", Modifier.fillMaxWidth()) { MoneyText(v.expiredCostCents, color = c.red); Text("${v.expiredProducts} products — write it off in Inventory", color = c.textSecondary) }
-        if (v.missingCost > 0) Text("${v.missingCost} products have no cost price, so they aren't in the cost or profit figures.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+        if (v.expiredProducts > 0) Kpi("Expired stock (at cost)", Modifier.fillMaxWidth()) { MoneyText(v.expiredCostCents, color = c.red); Text("${Words.count(v.expiredProducts, "product")} — write it off in Inventory", color = c.textSecondary) }
+        if (v.missingCost > 0) Text("${Words.count(v.missingCost, "product")} have no cost price, so they aren't in the cost or profit figures.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -349,8 +350,8 @@ private fun InventoryTab(g: AppGraph, branch: String?, canCost: Boolean) {
             if (items.isEmpty()) Text("Nothing here", color = c.textSecondary)
             items.take(shown).forEach { i -> Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(i.name + (i.strength?.let { " $it" } ?: ""))
-                    Text(listOfNotNull("${i.stock} in stock", "reorder at ${i.reorder}", i.expiryDays?.takeIf { d -> d <= 90 }?.let { d -> if (d < 0) "expired" else "expires in $d days" },
+                    Text(Words.withStrength(i.name, i.strength))
+                    Text(listOfNotNull("${i.stock} in stock", "reorder at ${i.reorder}", i.expiryDays?.takeIf { d -> d <= 90 }?.let { d -> if (d < 0) "expired" else "expires in ${Words.count(d, "day")}" },
                         if (i.controlled) "controlled" else null).joinToString(" · "), color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                 }
                 stockStatus(i.status).let { (l, t) -> StatusBadge(l, t) }
@@ -375,7 +376,7 @@ private fun SetupCard(g: AppGraph, go: (String) -> Unit) {
     val next = core.firstOrNull { it.key == p.next }
     PtCard(Modifier.fillMaxWidth()) {
         Text("Get your pharmacy selling", style = MaterialTheme.typography.titleMedium)
-        Text("${p.coreDone} of ${p.coreTotal} done · about ${p.minutesLeft} minutes left", color = c.textSecondary)
+        Text("${p.coreDone} of ${p.coreTotal} done · about ${Words.count(p.minutesLeft, "minute")} left", color = c.textSecondary)
         androidx.compose.material3.LinearProgressIndicator(progress = { if (p.coreTotal > 0) p.coreDone.toFloat() / p.coreTotal else 0f }, modifier = Modifier.fillMaxWidth())
         core.forEach { s -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Text(if (s.done) "✓" else "○", color = if (s.done || s.key == p.next) c.green else c.textTertiary)

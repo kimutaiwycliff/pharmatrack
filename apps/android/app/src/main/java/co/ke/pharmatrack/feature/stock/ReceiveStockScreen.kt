@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.stock
 
+import co.ke.pharmatrack.domain.Words
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -189,7 +190,7 @@ fun ReceiveStockScreen(g: AppGraph, session: SessionState, fixedProductId: Strin
             if (lines.isEmpty() && relevant.isNotEmpty()) PtCard(Modifier.fillMaxWidth()) {
                 Text(if (supplier != null) "This supplier has an open order${if (relevant.size > 1) "s" else ""}" else "Is this delivery from an order?", style = MaterialTheme.typography.titleSmall)
                 Text("Receive it against the order: the drugs, quantities and costs are filled in for you.", color = c.textSecondary)
-                relevant.take(3).forEach { o -> PtButton("${o.poNumber} · ${if (supplier == null) "${o.supplierName ?: "No supplier"} · " else ""}${o.itemCount} items — Receive", { openOrder(o.id) }, Modifier.fillMaxWidth(), kind = ButtonKind.Ghost) }
+                relevant.take(3).forEach { o -> PtButton("${o.poNumber} · ${if (supplier == null) "${o.supplierName ?: "No supplier"} · " else ""}${Words.count(o.itemCount, "item")} — Receive", { openOrder(o.id) }, Modifier.fillMaxWidth(), kind = ButtonKind.Ghost) }
             }
             InvoiceFields(invoice, { invoice = it }, linesTotal, canCost, showErrors)
 
@@ -197,20 +198,20 @@ fun ReceiveStockScreen(g: AppGraph, session: SessionState, fixedProductId: Strin
                 Text("Add an item", style = MaterialTheme.typography.titleSmall)
                 PtTextField(barcode, { barcode = it }, "Scan, or type a barcode and press Enter", imeAction = ImeAction.Search, onDone = { if (barcode.trim().length >= 3) { lookup(barcode); barcode = "" } })
                 PtTextField(query, { query = it }, "Or search by name")
-                results.forEach { p -> Text("${p.name}${p.strength?.let { " $it" } ?: ""} · ${p.stockOnHand} in stock", Modifier.fillMaxWidth().clickable { select(p) }.padding(vertical = Space.sm)) }
+                results.forEach { p -> Text("${Words.withStrength(p.name, p.strength)} · ${p.stockOnHand} in stock", Modifier.fillMaxWidth().clickable { select(p) }.padding(vertical = Space.sm)) }
                 if (query.trim().length >= 2 && results.isEmpty()) Text("No products match “${query.trim()}”.", color = c.textSecondary)
                 picked?.let { p ->
                     val upp = maxOf(1, p.unitsPerPack)
                     val unitLabel = p.packLabel ?: if (upp > 1) "pack" else p.baseUnit
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${p.name}${p.strength?.let { " $it" } ?: ""}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        Text("${Words.withStrength(p.name, p.strength)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         if (fixedProductId == null) IconButton({ picked = null }) { Icon(Icons.Outlined.Close, "Change product") }
                     }
                     PtTextField(batch, { batch = it.take(80) }, "Batch number", placeholder = "As printed on the pack", error = if (lineErrors && batch.isBlank()) "Enter the batch number from the pack" else null)
                     val days = runCatching { ChronoUnit.DAYS.between(nairobiToday(), LocalDate.parse(expiry)) }.getOrNull()
                     DateField(expiry, { expiry = it }, "Expiry date", min = nairobiToday().plusDays(1),
                         error = if (lineErrors && expiry.isBlank()) "Enter the expiry date" else if (days != null && days <= 0) "This batch has already expired — don't receive it" else null)
-                    if (days != null && days in 1..181) Text(if (days < 60) "Short-dated — expires in $days days" else "Short-dated — expires in about ${days / 30} months", color = c.amber, style = MaterialTheme.typography.bodySmall)
+                    if (days != null && days in 1..181) Text(if (days < 60) "Short-dated — expires in ${Words.count(days, "day")}" else "Short-dated — expires in about ${days / 30} months", color = c.amber, style = MaterialTheme.typography.bodySmall)
                     PtTextField(packs, { packs = it.filter(Char::isDigit).take(6) }, "Qty (${unitLabel}s)", keyboardType = KeyboardType.Number,
                         error = if (lineErrors && (packs.toIntOrNull() ?: 0) <= 0) "Enter how many were delivered" else null)
                     if (upp > 1) Text("= ${(packs.toIntOrNull() ?: 0) * upp} ${p.baseUnit}s", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
@@ -233,7 +234,7 @@ fun ReceiveStockScreen(g: AppGraph, session: SessionState, fixedProductId: Strin
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(l.product.name, style = MaterialTheme.typography.titleSmall)
-                                Text("${l.packs} ${l.product.packLabel ?: "packs"} × ${maxOf(1, l.product.unitsPerPack)} = ${l.packs * maxOf(1, l.product.unitsPerPack)} units", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                                Text("${l.packs} ${l.product.packLabel ?: "packs"} × ${maxOf(1, l.product.unitsPerPack)} = ${Words.count(l.packs * maxOf(1, l.product.unitsPerPack), "unit")}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                                 Text("Batch ${l.batchNumber} · Exp ${prettyDate(l.expiryDate)}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                             }
                             l.packCostCents?.let { MoneyText(it * l.packs) }

@@ -1,5 +1,6 @@
 package co.ke.pharmatrack.feature.purchasing
 
+import co.ke.pharmatrack.domain.Words
 import co.ke.pharmatrack.designsystem.PtSwitch
 
 import android.content.Intent
@@ -150,7 +151,7 @@ private fun OrderDetail(g: AppGraph, session: SessionState, v: OrderView, onBack
                 o.items.filter { it.id !in gone }.forEach { i ->
                     Column(Modifier.fillMaxWidth().padding(vertical = Space.xs)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${i.name}${i.strength?.let { " $it" } ?: ""}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text("${Words.withStrength(i.name, i.strength)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             if (canCost) (costs[i.id])?.let { MoneyText(it * (draft[i.id] ?: i.ordered)) }
                             if (o.status == "draft" && manage) IconButton({ if (o.items.size - gone.size <= 1) toast("An order needs at least one item — delete the draft instead") else gone += i.id }) { Icon(Icons.Outlined.Close, "Remove ${i.name}") }
                         }
@@ -177,7 +178,7 @@ private fun OrderDetail(g: AppGraph, session: SessionState, v: OrderView, onBack
                 Text("Deliveries", style = MaterialTheme.typography.titleSmall)
                 if (v.deliveries.isEmpty()) Text("No deliveries received against this order yet.", color = c.textSecondary)
                 v.deliveries.forEach { d -> Row(Modifier.fillMaxWidth().clickable { openInvoice(d.id) }.padding(vertical = Space.xs)) {
-                    Text("${d.invoiceNumber ?: "No invoice number"} · ${prettyDate(d.invoiceDate)} · ${d.lineCount} lines", Modifier.weight(1f)); Text("Open", color = c.green600)
+                    Text("${d.invoiceNumber ?: "No invoice number"} · ${prettyDate(d.invoiceDate)} · ${Words.count(d.lineCount, "line")}", Modifier.weight(1f)); Text("Open", color = c.green600)
                 } }
             }
             if (manage && o.status == "draft") PtButton("Delete draft", { ask = "delete" }, Modifier.fillMaxWidth(), kind = ButtonKind.Ghost)
@@ -289,7 +290,7 @@ fun ReceiveDeliveryScreen(g: AppGraph, session: SessionState, o: PurchaseOrder, 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(on, { ticked[i.id] = it })
                         Column(Modifier.weight(1f)) {
-                            Text("${i.name}${i.strength?.let { " $it" } ?: ""}", style = MaterialTheme.typography.titleSmall)
+                            Text("${Words.withStrength(i.name, i.strength)}", style = MaterialTheme.typography.titleSmall)
                             val out = maxOf(0, i.ordered - i.received)
                             Text("Ordered ${i.ordered} × ${packText(i)}${if (i.received > 0) " · ${i.received} already received" else ""}${if (out == 0) " · complete" else " · $out outstanding"}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                         }
@@ -301,7 +302,7 @@ fun ReceiveDeliveryScreen(g: AppGraph, session: SessionState, o: PurchaseOrder, 
                 Text("Items not on the order", style = MaterialTheme.typography.titleSmall)
                 Text("A substitute or something extra on the same invoice? Scan it, or search for it here.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                 PtTextField(search, { search = it }, "Search a drug that came but wasn't ordered…")
-                results.forEach { p -> Text("${p.name}${p.strength?.let { " $it" } ?: ""} · ${p.stockOnHand} on hand", Modifier.fillMaxWidth().clickable { addExtra(p); search = "" }.padding(vertical = Space.sm)) }
+                results.forEach { p -> Text("${Words.withStrength(p.name, p.strength)} · ${p.stockOnHand} on hand", Modifier.fillMaxWidth().clickable { addExtra(p); search = "" }.padding(vertical = Space.sm)) }
                 extras.forEachIndexed { idx, x ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(x.product.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f)); StatusBadge("Not ordered")
