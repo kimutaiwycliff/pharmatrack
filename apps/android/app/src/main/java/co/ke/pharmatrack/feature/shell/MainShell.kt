@@ -97,8 +97,12 @@ fun MainShell(graph: AppGraph, onSignOut: () -> Unit, onSignIn: () -> Unit) {
     val staffRead by remember { graph.store.observeStaff().map { listOf(it) } }.collectAsState(null)
     val staff = staffRead?.firstOrNull()
     // Whoever is selling now (PIN switch) decides what shows; the session's list is the fallback.
+    // Unlocked by PIN with nobody signed in: the pharmacy as last seen online (plan, subscription), this person's role.
     val session = sessionRaw.copy(me = sessionRaw.me?.let { m -> staff?.let { st -> m.copy(permissions = st.permissions, role = st.role) } ?: m }
-        ?: staff?.let { st -> co.ke.pharmatrack.data.model.Me(organizationId = "", role = st.role, permissions = st.permissions) })
+        ?: staff?.let { st ->
+            sessionRaw.pharmacy?.copy(role = st.role, permissions = st.permissions, branchLocked = false, branchId = null, branches = emptyList())
+                ?: co.ke.pharmatrack.data.model.Me(organizationId = "", role = st.role, permissions = st.permissions)
+        })
     if (!session.subscriptionOk) { SubscriptionGate(session, onSignOut); return }
     // Navigation 3 keeps each entry's content from when it was first built, so screens
     // must read the session when they draw — not capture it — or a PIN switch to

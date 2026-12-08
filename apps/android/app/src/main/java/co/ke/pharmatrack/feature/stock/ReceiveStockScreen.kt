@@ -182,11 +182,9 @@ fun ReceiveStockScreen(g: AppGraph, session: SessionState, fixedProductId: Strin
                 branches.forEach { b -> PtButton(b.name, { branch = b.id }, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary) }
                 return@Column
             }
-            Text("Supplier", style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                FilterChip(supplier == null, { supplier = null }, { Text("No supplier") })
-                suppliers.forEach { s -> FilterChip(supplier == s.id, { supplier = s.id }, { Text(s.name) }) }
-            }
+            co.ke.pharmatrack.ui.PickerField("Supplier",
+                remember(suppliers) { listOf(co.ke.pharmatrack.ui.PickOption(null, "No supplier")) + suppliers.sortedBy { it.name.lowercase() }.map { co.ke.pharmatrack.ui.PickOption(it.id, it.name, detail = it.phone) } },
+                supplier, { supplier = it }, placeholder = "No supplier")
             val relevant = openOrders.filter { supplier == null || it.supplierId == supplier }.sortedBy { it.status == "draft" }
             if (lines.isEmpty() && relevant.isNotEmpty()) PtCard(Modifier.fillMaxWidth()) {
                 Text(if (supplier != null) "This supplier has an open order${if (relevant.size > 1) "s" else ""}" else "Is this delivery from an order?", style = MaterialTheme.typography.titleSmall)

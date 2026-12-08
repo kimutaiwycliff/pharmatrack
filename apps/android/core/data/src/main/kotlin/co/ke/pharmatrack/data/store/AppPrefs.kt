@@ -19,6 +19,7 @@ class AppPrefs(private val context: Context) {
         val THEME = stringPreferencesKey("theme")
         val UPDATE_CHANNEL = stringPreferencesKey("update_channel")
         val DEVICE = stringPreferencesKey("device")
+        val PHARMACY = stringPreferencesKey("pharmacy")
     }
 
     private suspend fun get(key: Preferences.Key<String>) = context.dataStore.data.first()[key]
@@ -28,6 +29,10 @@ class AppPrefs(private val context: Context) {
 
     suspend fun me() = get(K.ME)
     suspend fun saveMe(json: String?) = set(K.ME, json)
+
+    /** The last /me this phone saw, kept through "Log out": the pharmacy's plan and subscription for PIN-only selling. */
+    suspend fun pharmacy() = get(K.PHARMACY)
+    suspend fun savePharmacy(json: String) = set(K.PHARMACY, json)
     suspend fun branchId() = get(K.BRANCH)
     suspend fun setBranchId(id: String?) = set(K.BRANCH, id)
 
